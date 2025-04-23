@@ -1,0 +1,92 @@
+﻿using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Windows.Forms;
+
+namespace AiProjects {
+    public partial class MainForm : Form {
+        private Panel sidebar;
+        public class ButtonItem {
+            public string ButtonName { get; set; }
+            public string ButtonText { get; set; }
+            public Image ButtonImage { get; set; }
+            public string FormName { get; set; }
+        }
+
+        public MainForm() {
+            this.Text = "منوی عمودی در WinForms";
+            WindowState = FormWindowState.Maximized;
+            ShowInTaskbar = false;
+            // ایجاد پنل عمودی به عنوان منو
+            sidebar = new Panel();
+            sidebar.Size = new Size(400, this.Height);
+            sidebar.BackColor = Color.DarkSlateGray;
+            sidebar.Dock = DockStyle.Right;
+            IList<ButtonItem> lst = new List<ButtonItem>();
+            // دکمه‌های منو
+            lst.Add(new ButtonItem() { ButtonText = "Picture To Character", ButtonName = "btnPicToChar", FormName = "frmPictureToCharacter", ButtonImage = Properties.Resources.add });
+            lst.Add(new ButtonItem() { ButtonText = "Text To Speak", ButtonName = "btnTextToSpeak", FormName = "frmSpeakFromText", ButtonImage = Properties.Resources.add });
+            lst.Add(new ButtonItem() { ButtonText = "Runtime Compile", ButtonName = "btnRuntimeCompile", FormName = "", ButtonImage = Properties.Resources.add });
+            lst.Add(new ButtonItem() { ButtonText = "ExportTextFromImage", ButtonName = "btnExportTextFromImage", FormName = "frmExportTextFromImage", ButtonImage = Properties.Resources.add });
+            lst.Add(new ButtonItem() { ButtonText = "Monitoring", ButtonName = "btnMonitoring", FormName = "frmMonitoring", ButtonImage = Properties.Resources.add });
+            lst.Add(new ButtonItem() { ButtonText = "Game", ButtonName = "btnGame", FormName = "frmGame", ButtonImage = Properties.Resources.add });
+            lst.Add(new ButtonItem() { ButtonText = "Pazzle", ButtonName = "btnPazzle", FormName = "frmPazzle", ButtonImage = Properties.Resources.add });
+            lst.Add(new ButtonItem() { ButtonText = "Fan", ButtonName = "btnFan", FormName = "frmFan", ButtonImage = Properties.Resources.add });
+            lst.Add(new ButtonItem() { ButtonText = "ImageEnhancement", ButtonName = "btnImageEnhancement", FormName = "frmImageEnhancement", ButtonImage = Properties.Resources.add });
+            lst.Add(new ButtonItem() { ButtonText = "Date Piker", ButtonName = "btnPersianDatePiker", FormName = "frmPersianDatePiker", ButtonImage = Properties.Resources.add });
+            lst.Add(new ButtonItem() { ButtonText = "Rounder", ButtonName = "btnRounder", FormName = "frmRounder", ButtonImage = Properties.Resources.add });
+            lst.Add(new ButtonItem() { ButtonText = "Speak From Text", ButtonName = "btnSpeakFromText", FormName = "frmSpeakFromText", ButtonImage = Properties.Resources.add });
+            lst.Add(new ButtonItem() { ButtonText = "Analog Clock", ButtonName = "btnAnalogClock", FormName = "frmAnalogClock", ButtonImage = Properties.Resources.add });
+
+            this.Controls.Add(sidebar);
+
+            foreach (ButtonItem item in lst) {
+                var btn = new Button();
+                btn = CreateMenuButton(item.ButtonName, item.ButtonText, Properties.Resources.add);
+                btn.Location = new Point(20, 170);
+
+                btn.Click += ((sender, e) => {
+                    //new frmSpeakFromText().Show(Owner == null ? this : Owner);
+                    OpenFormByName(item.FormName);
+                });
+
+                sidebar.Controls.Add(btn);
+            }
+        }
+
+        private Button CreateMenuButton(string name, string text, Image icon) {
+            Button btn = new Button();
+            btn.Name = name;
+            btn.Text = "   " + text; // فاصله برای تنظیم آیکون
+            btn.TextAlign = ContentAlignment.MiddleLeft;
+            btn.Image = icon;
+            btn.ImageAlign = ContentAlignment.MiddleLeft;
+            btn.Size = new Size(160, 50);
+            btn.FlatStyle = FlatStyle.Flat;
+            btn.ForeColor = Color.White;
+            btn.Font = new Font("Tahoma", 10, FontStyle.Bold);
+            btn.FlatAppearance.BorderSize = 0;
+            btn.Dock = DockStyle.Top;
+            btn.MouseEnter += (s, e) => { btn.BackColor = Color.Teal; }; // افکت Hover
+            btn.MouseLeave += (s, e) => { btn.BackColor = Color.DarkSlateGray; };
+            btn.ImageAlign = ContentAlignment.MiddleLeft;
+            btn.TextAlign = ContentAlignment.MiddleRight;
+            return btn;
+        }
+
+        private void OpenFormByName(string formName) {
+            try {
+                Type type = Type.GetType($"AiProjects.{formName}");
+                if (type != null) {
+                    Form formInstance = (Form)Activator.CreateInstance(type);
+                    formInstance.ShowDialog();
+                } else {
+                    MessageBox.Show($"فرم با نام '{formName}' پیدا نشد.");
+                }
+            } catch (Exception ex) {
+                MessageBox.Show($"خطایی رخ داد: {ex.Message}");
+            }
+        }
+    }
+}
