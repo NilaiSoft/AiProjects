@@ -90,8 +90,8 @@ namespace AiProjects {
             int radius = 100; // شعاع ساعت
 
             // رسم دایره ساعت
-            g.DrawEllipse(Pens.Black, centerX - radius, centerY - radius, radius * 2, radius * 2);
-            this.Width = radius * 2;
+            g.DrawEllipse(Pens.LightPink, centerX - radius, centerY - radius, radius * 2, radius * 2);
+            //this.Width = radius * 2;
             // تنظیم فونت و رنگ قرمز برای شماره‌ها
             Font font = new Font("Arial", 14, FontStyle.Bold); // فونت واضح‌تر
             Brush brush = Brushes.Pink; // رنگ قرمز برای شماره‌های ساعت
