@@ -3,17 +3,20 @@ using System;
 using System.Drawing;
 using System.Windows.Forms;
 
-namespace AiProjects {
-    public partial class frmAnalogWidget : Form {
+namespace AiProjects
+{
+    public partial class frmAnalogWidget : Form
+    {
         private Timer timer;
         private float pendulumAngle = 0;
         private bool pendulumDirection = true; // راست یا چپ
         private Point mouseDownLocation; // موقعیت ماوس هنگام کلیک
-        public frmAnalogWidget() {
+        public frmAnalogWidget()
+        {
             InitializeComponent();
             this.DoubleBuffered = true;
             Label label = new Label();
-
+            this.MouseUp += frmAnalogWidget_MouseUp;
             label.Text = $"{DateTime.Now.ToPersianDateTime().ToPersianNumbers()} " +
                 $"{Environment.NewLine}{DateTime.Now.ToPersianDayOfWeek()}";
 
@@ -23,7 +26,7 @@ namespace AiProjects {
             // قرار دادن لیبل در مرکز فرم
             label.Location = new Point(
                 (this.ClientSize.Width - label.Width) / 2,
-                (this.ClientSize.Height - label.Height-50)
+                (this.ClientSize.Height - label.Height - 50)
             );
 
             label.TextAlign = ContentAlignment.MiddleCenter; // تراز متن در مرکز
@@ -37,7 +40,8 @@ namespace AiProjects {
             this.TransparencyKey = Color.White; // شفاف کردن پس‌زمینه
 
             // تایمر برای به‌روزرسانی ساعت و آونگ
-            timer = new Timer {
+            timer = new Timer
+            {
                 Interval = 20 // به‌روزرسانی هر 20 میلی‌ثانیه
             };
             timer.Tick += Timer_Tick;
@@ -54,10 +58,18 @@ namespace AiProjects {
             int formHeight = this.Height; // ارتفاع فرم
 
             // محاسبه موقعیت گوشه بالا سمت راست
-            this.Location = new Point(screenWidth - formWidth, 0); // X = عرض صفحه - عرض فرم، Y = 0
+            //this.Location = new Point(screenWidth - formWidth, 0); // X = عرض صفحه - عرض فرم، Y = 0
+            this.Location = Properties.Settings.Default.FormLocation;
         }
 
-        private void Timer_Tick(object sender, EventArgs e) {
+        private void frmAnalogWidget_MouseUp(object sender, EventArgs e)
+        {
+            Properties.Settings.Default.FormLocation = this.Location;
+            Properties.Settings.Default.Save();
+        }
+
+        private void Timer_Tick(object sender, EventArgs e)
+        {
             // به‌روزرسانی زاویه آونگ
             if (pendulumDirection)
                 pendulumAngle += 1;
@@ -70,7 +82,8 @@ namespace AiProjects {
             this.Invalidate();
         }
 
-        protected override void OnPaint(PaintEventArgs e) {
+        protected override void OnPaint(PaintEventArgs e)
+        {
             base.OnPaint(e);
             Graphics g = e.Graphics;
 
@@ -84,20 +97,22 @@ namespace AiProjects {
             DrawPendulum(g);
         }
 
-        private void DrawClockFace(Graphics g) {
+        private void DrawClockFace(Graphics g)
+        {
             int centerX = this.Width / 2; // مرکز ساعت
             int centerY = 150; // مرکز عمودی ساعت
             int radius = 100; // شعاع ساعت
 
             // رسم دایره ساعت
-            g.DrawEllipse(Pens.LightPink, centerX - radius, centerY - radius, radius * 2, radius * 2);
+            g.DrawEllipse(Pens.DarkBlue, centerX - radius, centerY - radius, radius * 2, radius * 2);
             //this.Width = radius * 2;
             // تنظیم فونت و رنگ قرمز برای شماره‌ها
             Font font = new Font("Arial", 14, FontStyle.Bold); // فونت واضح‌تر
             Brush brush = Brushes.Pink; // رنگ قرمز برای شماره‌های ساعت
 
             // رسم اعداد ساعت
-            for (int i = 1; i <= 12; i++) {
+            for (int i = 1; i <= 12; i++)
+            {
                 double angle = (i * 30) * Math.PI / 180; // زاویه اعداد
                 int x = centerX + (int)(Math.Cos(angle - Math.PI / 2) * (radius - 20));
                 int y = centerY + (int)(Math.Sin(angle - Math.PI / 2) * (radius - 20));
@@ -111,7 +126,8 @@ namespace AiProjects {
 
 
 
-        private void DrawClockHands(Graphics g) {
+        private void DrawClockHands(Graphics g)
+        {
             int centerX = this.Width / 2;
             int centerY = 150;
             DateTime now = DateTime.Now;
@@ -126,13 +142,15 @@ namespace AiProjects {
             DrawHand(g, centerX, centerY, secondAngle, 90, Pens.Red);
         }
 
-        private void DrawHand(Graphics g, int centerX, int centerY, double angle, int length, Pen pen) {
+        private void DrawHand(Graphics g, int centerX, int centerY, double angle, int length, Pen pen)
+        {
             int x = centerX + (int)(Math.Cos(angle - Math.PI / 2) * length);
             int y = centerY + (int)(Math.Sin(angle - Math.PI / 2) * length);
             g.DrawLine(pen, centerX, centerY, x, y);
         }
 
-        private void DrawPendulum(Graphics g) {
+        private void DrawPendulum(Graphics g)
+        {
             int centerX = this.Width / 2;
             int centerY = 250; // دقیقاً زیر ساعت
             int pendulumLength = 100;
@@ -145,36 +163,46 @@ namespace AiProjects {
             g.FillEllipse(Brushes.DarkGray, pendulumX - 10, pendulumY - 10, 20, 20);
         }
 
-        private void ClockWidget_MouseDown(object sender, MouseEventArgs e) {
-            if (e.Button == MouseButtons.Left) {
+        private void ClockWidget_MouseDown(object sender, MouseEventArgs e)
+        {
+            if (e.Button == MouseButtons.Left)
+            {
                 mouseDownLocation = e.Location; // ذخیره موقعیت کلیک ماوس
             }
         }
 
-        private void ClockWidget_MouseMove(object sender, MouseEventArgs e) {
-            if (e.Button == MouseButtons.Left) {
+        private void ClockWidget_MouseMove(object sender, MouseEventArgs e)
+        {
+            if (e.Button == MouseButtons.Left)
+            {
                 // تغییر مکان فرم براساس حرکت ماوس
                 this.Left += e.X - mouseDownLocation.X;
                 this.Top += e.Y - mouseDownLocation.Y;
             }
         }
 
-        private void mnuExit_Click(object sender, EventArgs e) {
+        private void mnuExit_Click(object sender, EventArgs e)
+        {
             Application.Exit();
         }
 
-        private void mnuRunAsStartup_Click(object sender, EventArgs e) {
-            try {
+        private void mnuRunAsStartup_Click(object sender, EventArgs e)
+        {
+            try
+            {
                 string appName = @"D:\E\Projects\Exec\AiProjects.exe"; // نام برنامه
                 string appPath = System.Reflection.Assembly.GetExecutingAssembly().Location; // مسیر اجرایی برنامه
                 // باز کردن کلید رجیستری
                 RegistryKey registryKey = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true);
-                if (registryKey != null) {
+                if (registryKey != null)
+                {
                     // اضافه کردن برنامه به رجیستری
                     registryKey.SetValue(appName, appPath);
                     registryKey.Close();
                 }
-            } catch (Exception ex) {
+            }
+            catch (Exception ex)
+            {
                 Console.WriteLine($"خطا: {ex.Message}");
             }
         }
