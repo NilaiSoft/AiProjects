@@ -3,6 +3,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Linq;
 using System.Windows.Forms;
 
 namespace AiProjects
@@ -46,6 +47,17 @@ namespace AiProjects
             lst.Add(new ButtonItem() { ButtonText = "Rounder", ButtonName = "btnRounder", FormName = "frmRounder", ButtonImage = Properties.Resources.add });
             lst.Add(new ButtonItem() { ButtonText = "Speak From Text", ButtonName = "btnSpeakFromText", FormName = "frmSpeakFromText", ButtonImage = Properties.Resources.add });
             lst.Add(new ButtonItem() { ButtonText = "Analog Clock", ButtonName = "btnAnalogClock", FormName = "frmAnalogClock", ButtonImage = Properties.Resources.add });
+
+            lst = lst.GroupBy(x => x.ButtonName)
+                .Select(g => new ButtonItem
+                {
+                    ButtonName = g.Key,
+                    ButtonImage = g.FirstOrDefault().ButtonImage,
+                    ButtonText = g.FirstOrDefault().ButtonText,
+                    FormName = g.FirstOrDefault().FormName
+                }).ToList();
+
+            lst = lst.OrderByDescending(x => lst.IndexOf(x)).ToList();
 
             this.Controls.Add(sidebar);
 
