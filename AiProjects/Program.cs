@@ -13,7 +13,7 @@ namespace AiProjects {
         static void Main() {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            Application.Run(new frmAnalogWidget());
+            Application.Run(new MainForm());
         }
     }
 }

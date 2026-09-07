@@ -1,20 +1,28 @@
-﻿using System;
+﻿using AForge.Math;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
 
-namespace AiProjects {
-    public partial class MainForm : Form {
+namespace AiProjects
+{
+    public partial class MainForm : Form
+    {
         private Panel sidebar;
-        public class ButtonItem {
+        public class ButtonItem
+        {
             public string ButtonName { get; set; }
             public string ButtonText { get; set; }
             public Image ButtonImage { get; set; }
             public string FormName { get; set; }
         }
 
-        public MainForm() {
+        public MainForm()
+        {
+            var complex = new Complex(3, 4);
+            var tets = complex.Re;
+            var tets2 = complex.Im;
             this.Text = "منوی عمودی در WinForms";
             WindowState = FormWindowState.Maximized;
             ShowInTaskbar = false;
@@ -41,12 +49,14 @@ namespace AiProjects {
 
             this.Controls.Add(sidebar);
 
-            foreach (ButtonItem item in lst) {
+            foreach (ButtonItem item in lst)
+            {
                 var btn = new Button();
                 btn = CreateMenuButton(item.ButtonName, item.ButtonText, Properties.Resources.add);
                 btn.Location = new Point(20, 170);
 
-                btn.Click += ((sender, e) => {
+                btn.Click += ((sender, e) =>
+                {
                     //new frmSpeakFromText().Show(Owner == null ? this : Owner);
                     OpenFormByName(item.FormName);
                 });
@@ -55,7 +65,8 @@ namespace AiProjects {
             }
         }
 
-        private Button CreateMenuButton(string name, string text, Image icon) {
+        private Button CreateMenuButton(string name, string text, Image icon)
+        {
             Button btn = new Button();
             btn.Name = name;
             btn.Text = "   " + text; // فاصله برای تنظیم آیکون
@@ -75,16 +86,23 @@ namespace AiProjects {
             return btn;
         }
 
-        private void OpenFormByName(string formName) {
-            try {
+        private void OpenFormByName(string formName)
+        {
+            try
+            {
                 Type type = Type.GetType($"AiProjects.{formName}");
-                if (type != null) {
+                if (type != null)
+                {
                     Form formInstance = (Form)Activator.CreateInstance(type);
                     formInstance.ShowDialog();
-                } else {
+                }
+                else
+                {
                     MessageBox.Show($"فرم با نام '{formName}' پیدا نشد.");
                 }
-            } catch (Exception ex) {
+            }
+            catch (Exception ex)
+            {
                 MessageBox.Show($"خطایی رخ داد: {ex.Message}");
             }
         }
