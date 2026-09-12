@@ -59,6 +59,10 @@ namespace AiProjects
                     SortOrder = g.FirstOrDefault().SortOrder
                 }).ToList();
 
+            lst.ToList().ForEach(x => { x.ButtonText = $"{ x.ButtonText} - ❤💕";
+                x.ButtonImage = null; 
+            });
+
             //lst = lst.OrderByDescending(x => lst.IndexOf(x)).ToList();
             lst = lst.OrderByDescending(x => x.SortOrder).ToList();
 
