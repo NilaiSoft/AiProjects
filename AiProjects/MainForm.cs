@@ -200,8 +200,6 @@ namespace AiProjects
 
             menuStrip1.Items.Clear();
 
-            // Search
-            menuStrip1.Items.Add(txtMenuSearch);
 
             // فقط Root ها
             var roots = _menuItems
@@ -220,6 +218,9 @@ namespace AiProjects
 
                 menuStrip1.Items.Add(rootMenu);
             }
+
+            // Search
+            menuStrip1.Items.Add(txtMenuSearch);
         }
 
         // =================================================
