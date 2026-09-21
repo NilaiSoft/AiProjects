@@ -101,19 +101,8 @@ namespace AiProjects.Database
 
             lst.Add(new ButtonItem()
             {
-                Id = 6,
-                ParentId = 1,
-                ButtonText = "Game",
-                ButtonName = "btnGame",
-                FormName = "frmGame",
-                ButtonImage = Properties.Resources.add,
-                SortOrder = 6
-            });
-
-            lst.Add(new ButtonItem()
-            {
                 Id = 7,
-                ParentId = 19,
+                ParentId = 6,
                 ButtonText = "Pazzle",
                 ButtonName = "btnPazzle",
                 FormName = "frmPazzle",
@@ -157,7 +146,7 @@ namespace AiProjects.Database
             lst.Add(new ButtonItem()
             {
                 Id = 11,
-                ParentId = 18,
+                ParentId = 6,
                 ButtonText = "Rounder",
                 ButtonName = "btnRounder",
                 FormName = "frmRounder",
@@ -216,6 +205,15 @@ namespace AiProjects.Database
                 ButtonText = "About Me",
                 ButtonName = "btnAboutMe",
                 FormName = "frmAboutMe",
+                ButtonImage = Properties.Resources.add,
+                SortOrder = 1
+            });
+
+            lst.Add(new ButtonItem()
+            {
+                Id = 6,
+                ParentId = 1,
+                ButtonText = "Game",
                 ButtonImage = Properties.Resources.add,
                 SortOrder = 1
             });
