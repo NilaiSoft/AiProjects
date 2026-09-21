@@ -250,6 +250,8 @@
     <Compile Include="AnalogClock.Designer.cs">
       <DependentUpon>AnalogClock.cs</DependentUpon>
     </Compile>
+    <Compile Include="Database\ButtonItem.cs" />
+    <Compile Include="Database\TableMenu.cs" />
     <Compile Include="frmAboutMe.cs">
       <SubType>Form</SubType>
     </Compile>

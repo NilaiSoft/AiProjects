@@ -1,4 +1,5 @@
 ﻿using AForge.Math;
+using AiProjects.Database;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -12,24 +13,6 @@ namespace AiProjects
     public partial class MainForm : Form
     {
         private Panel sidebar;
-        public class ButtonItem
-        {
-            public int Id { get; set; }
-            public int ParentId { get; set; }
-            public string ButtonName { get; set; }
-            public string ButtonText { get; set; }
-            public Image ButtonImage { get; set; }
-            public string FormName { get; set; }
-            public int SortOrder { get; set; }
-
-            public List<ButtonItem> Children { get; set; }
-
-            public ButtonItem()
-            {
-                Children = new List<ButtonItem>();
-            }
-            //public Type FormType { get; set; }
-        }
 
         public MainForm()
         {
@@ -45,24 +28,10 @@ namespace AiProjects
             sidebar.Size = new Size(400, this.Height);
             sidebar.BackColor = Color.DarkSlateGray;
             sidebar.Dock = DockStyle.Right;
-            IList<ButtonItem> lst = new List<ButtonItem>();
+
+            var lst = new TableMenu().GetMenu();
             // دکمه‌های منو
-            lst.Add(new ButtonItem() { Id = 1, ParentId = 0, ButtonText = "Tools", ButtonName = "btnTools", FormName = "", ButtonImage = Properties.Resources.add, SortOrder = 1 });
-            lst.Add(new ButtonItem() { Id = 2, ParentId = 1, ButtonText = "Text To Speak", ButtonName = "btnTextToSpeak", FormName = "frmSpeakFromText", ButtonImage = Properties.Resources.add, SortOrder = 2 });
-            lst.Add(new ButtonItem() { Id = 3, ParentId = 1, ButtonText = "Runtime Compile", ButtonName = "btnRuntimeCompile", FormName = "", ButtonImage = Properties.Resources.add, SortOrder = 3 });
-            lst.Add(new ButtonItem() { Id = 4, ParentId = 1, ButtonText = "ExportTextFromImage", ButtonName = "btnExportTextFromImage", FormName = "frmExportTextFromImage", ButtonImage = Properties.Resources.add, SortOrder = 4 });
-            lst.Add(new ButtonItem() { Id = 5, ParentId = 1, ButtonText = "Monitoring", ButtonName = "btnMonitoring", FormName = "frmMonitoring", ButtonImage = Properties.Resources.add, SortOrder = 5 });
-            lst.Add(new ButtonItem() { Id = 6, ParentId = 1, ButtonText = "Game", ButtonName = "btnGame", FormName = "frmGame", ButtonImage = Properties.Resources.add, SortOrder = 6 });
-            lst.Add(new ButtonItem() { Id = 7, ParentId = 1, ButtonText = "Pazzle", ButtonName = "btnPazzle", FormName = "frmPazzle", ButtonImage = Properties.Resources.add, SortOrder = 7 });
-            lst.Add(new ButtonItem() { Id = 8, ParentId = 1, ButtonText = "Fan", ButtonName = "btnFan", FormName = "frmFan", ButtonImage = Properties.Resources.add, SortOrder = 8 });
-            lst.Add(new ButtonItem() { Id = 9, ParentId = 1, ButtonText = "ImageEnhancement", ButtonName = "btnImageEnhancement", FormName = "frmImageEnhancement", ButtonImage = Properties.Resources.add, SortOrder = 9 });
-            lst.Add(new ButtonItem() { Id = 10, ParentId = 1, ButtonText = "Date Piker", ButtonName = "btnPersianDatePiker", FormName = "frmPersianDatePiker", ButtonImage = Properties.Resources.add, SortOrder = 10 });
-            lst.Add(new ButtonItem() { Id = 11, ParentId = 1, ButtonText = "Rounder", ButtonName = "btnRounder", FormName = "frmRounder", ButtonImage = Properties.Resources.add, SortOrder = 11 });
-            lst.Add(new ButtonItem() { Id = 12, ParentId = 1, ButtonText = "Speak From Text", ButtonName = "btnSpeakFromText", FormName = "frmSpeakFromText", ButtonImage = Properties.Resources.add, SortOrder = 12 });
-            lst.Add(new ButtonItem() { Id = 13, ParentId = 1, ButtonText = "Analog Clock", ButtonName = "btnAnalogClock", FormName = "frmAnalogClock", ButtonImage = Properties.Resources.add, SortOrder = 13 });
-            lst.Add(new ButtonItem() { Id = 14, ParentId = 1, ButtonText = "Picture To Character", ButtonName = "btnPicToChar", FormName = "frmPictureToCharacter", ButtonImage = Properties.Resources.add, SortOrder = 1 });
-            lst.Add(new ButtonItem() { Id = 15, ParentId = 0, ButtonText = "Help", ButtonName = "btnHelp", FormName = "", ButtonImage = Properties.Resources.add, SortOrder = 1 });
-            lst.Add(new ButtonItem() { Id = 16, ParentId = 15, ButtonText = "About Me", ButtonName = "btnAboutMe", FormName = "frmAboutMe", ButtonImage = Properties.Resources.add, SortOrder = 1 });
+
 
             lst = lst.GroupBy(x => x.ButtonName)
                 .Select(g => new ButtonItem
@@ -74,7 +43,6 @@ namespace AiProjects
                     FormName = g.FirstOrDefault().FormName,
                     SortOrder = g.FirstOrDefault().SortOrder,
                     ParentId = g.FirstOrDefault().ParentId,
-                    //FormType = g.FirstOrDefault().FormType
                 }).ToList();
 
             lst.ToList().ForEach(x =>
@@ -83,7 +51,6 @@ namespace AiProjects
                 x.ButtonImage = null;
             });
 
-            //lst = lst.OrderByDescending(x => lst.IndexOf(x)).ToList();
             lst = lst.OrderByDescending(x => x.SortOrder).ToList();
 
             LoadMainMenu(lst);
