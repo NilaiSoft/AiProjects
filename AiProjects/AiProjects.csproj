@@ -250,6 +250,12 @@
     <Compile Include="AnalogClock.Designer.cs">
       <DependentUpon>AnalogClock.cs</DependentUpon>
     </Compile>
+    <Compile Include="frmAboutMe.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmAboutMe.Designer.cs">
+      <DependentUpon>frmAboutMe.cs</DependentUpon>
+    </Compile>
     <Compile Include="frmAnalogWidgetLow.cs">
       <SubType>Form</SubType>
     </Compile>
