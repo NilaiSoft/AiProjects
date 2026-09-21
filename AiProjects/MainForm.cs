@@ -38,7 +38,7 @@ namespace AiProjects
 
             this.Text = "منوی عمودی در WinForms";
             this.WindowState = FormWindowState.Maximized;
-            this.ShowInTaskbar = false;
+            //this.ShowInTaskbar = false;
 
             // ---------------------------------------------
             // Sidebar
