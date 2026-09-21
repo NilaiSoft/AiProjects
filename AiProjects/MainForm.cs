@@ -615,7 +615,7 @@ namespace AiProjects
                 Form newForm =
                     (Form)Activator.CreateInstance(
                         formType);
-
+                txtMenuSearch.Clear();
                 newForm.Show();
             }
             catch (Exception ex)
