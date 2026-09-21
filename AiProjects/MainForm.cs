@@ -197,49 +197,5 @@ namespace AiProjects
             Form newForm = (Form)Activator.CreateInstance(formType);
             newForm.Show();
         }
-
-
-
-        private Button CreateMenuButton(string name, string text, Image icon)
-        {
-            Button btn = new Button();
-            btn.Name = name;
-            btn.Text = "   " + text; // فاصله برای تنظیم آیکون
-            btn.TextAlign = ContentAlignment.MiddleLeft;
-            btn.Image = icon;
-            btn.ImageAlign = ContentAlignment.MiddleLeft;
-            btn.Size = new Size(160, 50);
-            btn.FlatStyle = FlatStyle.Flat;
-            btn.ForeColor = Color.White;
-            btn.Font = new Font("Tahoma", 10, FontStyle.Bold);
-            btn.FlatAppearance.BorderSize = 0;
-            btn.Dock = DockStyle.Top;
-            btn.MouseEnter += (s, e) => { btn.BackColor = Color.Teal; }; // افکت Hover
-            btn.MouseLeave += (s, e) => { btn.BackColor = Color.DarkSlateGray; };
-            btn.ImageAlign = ContentAlignment.MiddleLeft;
-            btn.TextAlign = ContentAlignment.MiddleRight;
-            return btn;
-        }
-
-        private void OpenFormByName(string formName)
-        {
-            try
-            {
-                Type type = Type.GetType($"AiProjects.{formName}");
-                if (type != null)
-                {
-                    Form formInstance = (Form)Activator.CreateInstance(type);
-                    formInstance.ShowDialog();
-                }
-                else
-                {
-                    MessageBox.Show($"فرم با نام '{formName}' پیدا نشد.");
-                }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"خطایی رخ داد: {ex.Message}");
-            }
-        }
     }
 }
