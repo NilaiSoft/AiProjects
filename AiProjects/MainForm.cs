@@ -1083,7 +1083,7 @@ namespace AiProjects
                 // -------------------------------------------------
                 // نمایش
                 // -------------------------------------------------
-
+                newForm.StartPosition = FormStartPosition.CenterScreen;
                 newForm.Show();
             }
             catch (Exception ex)
