@@ -13,12 +13,9 @@ public class ButtonItem
     public Image ButtonImage { get; set; }
     public string FormName { get; set; }
     public int SortOrder { get; set; }
-
     public List<ButtonItem> Children { get; set; }
-
     public ButtonItem()
     {
         Children = new List<ButtonItem>();
     }
-    //public Type FormType { get; set; }
 }
