@@ -69,7 +69,7 @@ namespace AiProjects
             // -----------------------------------------------------
 
             var lst =
-                new TableMenu().GetMenu();
+                new TableMenu().GetMenu().Where(x => x.IsAllowed).ToList();
 
 
             // -----------------------------------------------------

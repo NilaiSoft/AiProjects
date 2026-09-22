@@ -14,7 +14,8 @@ namespace AiProjects.Database
                 ButtonName = "btnTools",
                 FormName = "",
                 ButtonImage = Properties.Resources.add,
-                SortOrder = 1
+                SortOrder = 1,
+                IsAllowed = true
             });
 
             lst.Add(new ButtonItem()
@@ -25,7 +26,8 @@ namespace AiProjects.Database
                 ButtonName = "btnTextTools",
                 FormName = "",
                 ButtonImage = Properties.Resources.add,
-                SortOrder = 1
+                SortOrder = 1,
+                IsAllowed = true
             });
 
             lst.Add(new ButtonItem()
@@ -36,7 +38,8 @@ namespace AiProjects.Database
                 ButtonName = "btnUtilityTools",
                 FormName = "",
                 ButtonImage = Properties.Resources.add,
-                SortOrder = 1
+                SortOrder = 1,
+                IsAllowed = true
             });
 
             lst.Add(new ButtonItem()
@@ -47,7 +50,8 @@ namespace AiProjects.Database
                 ButtonName = "btnPictureTools",
                 FormName = "",
                 ButtonImage = Properties.Resources.add,
-                SortOrder = 1
+                SortOrder = 1,
+                IsAllowed = true
             });
 
             lst.Add(new ButtonItem()
@@ -58,7 +62,8 @@ namespace AiProjects.Database
                 ButtonName = "btnTextToSpeak",
                 FormName = "frmSpeakFromText",
                 ButtonImage = Properties.Resources.add,
-                SortOrder = 2
+                SortOrder = 2,
+                IsAllowed = true
             });
 
             lst.Add(new ButtonItem()
@@ -69,7 +74,8 @@ namespace AiProjects.Database
                 ButtonName = "btnRuntimeCompile",
                 FormName = "",
                 ButtonImage = Properties.Resources.add,
-                SortOrder = 3
+                SortOrder = 3,
+                IsAllowed = true
             });
 
             lst.Add(new ButtonItem()
@@ -80,7 +86,8 @@ namespace AiProjects.Database
                 ButtonName = "btnExportTextFromImage",
                 FormName = "frmExportTextFromImage",
                 ButtonImage = Properties.Resources.add,
-                SortOrder = 4
+                SortOrder = 4,
+                IsAllowed = false
             });
 
             lst.Add(new ButtonItem()
@@ -91,7 +98,8 @@ namespace AiProjects.Database
                 ButtonName = "btnMonitoring",
                 FormName = "frmMonitoring",
                 ButtonImage = Properties.Resources.add,
-                SortOrder = 5
+                SortOrder = 5,
+                IsAllowed = true
             });
 
             lst.Add(new ButtonItem()
@@ -102,7 +110,8 @@ namespace AiProjects.Database
                 ButtonName = "btnPazzle",
                 FormName = "frmPazzle",
                 ButtonImage = Properties.Resources.add,
-                SortOrder = 7
+                SortOrder = 7,
+                IsAllowed = true
             });
 
             lst.Add(new ButtonItem()
@@ -113,7 +122,8 @@ namespace AiProjects.Database
                 ButtonName = "btnFan",
                 FormName = "frmFan",
                 ButtonImage = Properties.Resources.add,
-                SortOrder = 8
+                SortOrder = 8,
+                IsAllowed = true
             });
 
             lst.Add(new ButtonItem()
@@ -124,7 +134,8 @@ namespace AiProjects.Database
                 ButtonName = "btnImageEnhancement",
                 FormName = "frmImageEnhancement",
                 ButtonImage = Properties.Resources.add,
-                SortOrder = 9
+                SortOrder = 9,
+                IsAllowed = true
             });
 
             lst.Add(new ButtonItem()
@@ -135,7 +146,8 @@ namespace AiProjects.Database
                 ButtonName = "btnPersianDatePiker",
                 FormName = "frmPersianDatePiker",
                 ButtonImage = Properties.Resources.add,
-                SortOrder = 10
+                SortOrder = 10,
+                IsAllowed = true
             });
 
             lst.Add(new ButtonItem()
@@ -146,7 +158,8 @@ namespace AiProjects.Database
                 ButtonName = "btnRounder",
                 FormName = "frmRounder",
                 ButtonImage = Properties.Resources.add,
-                SortOrder = 11
+                SortOrder = 11,
+                IsAllowed = true
             });
 
             lst.Add(new ButtonItem()
@@ -157,7 +170,8 @@ namespace AiProjects.Database
                 ButtonName = "btnSpeakFromText",
                 FormName = "frmSpeakFromText",
                 ButtonImage = Properties.Resources.add,
-                SortOrder = 12
+                SortOrder = 12,
+                IsAllowed = true
             });
 
             lst.Add(new ButtonItem()
@@ -168,7 +182,8 @@ namespace AiProjects.Database
                 ButtonName = "btnAnalogClock",
                 FormName = "frmAnalogClock",
                 ButtonImage = Properties.Resources.add,
-                SortOrder = 13
+                SortOrder = 13,
+                IsAllowed = true
             });
 
             lst.Add(new ButtonItem()
@@ -179,7 +194,8 @@ namespace AiProjects.Database
                 ButtonName = "btnPicToChar",
                 FormName = "frmPictureToCharacter",
                 ButtonImage = Properties.Resources.add,
-                SortOrder = 1
+                SortOrder = 1,
+                IsAllowed = true
             });
 
             lst.Add(new ButtonItem()
@@ -190,7 +206,8 @@ namespace AiProjects.Database
                 ButtonName = "btnHelp",
                 FormName = "",
                 ButtonImage = Properties.Resources.add,
-                SortOrder = 1
+                SortOrder = 1,
+                IsAllowed = true
             });
 
             lst.Add(new ButtonItem()
@@ -201,7 +218,8 @@ namespace AiProjects.Database
                 ButtonName = "btnAboutMe",
                 FormName = "frmAboutMe",
                 ButtonImage = Properties.Resources.add,
-                SortOrder = 1
+                SortOrder = 1,
+                IsAllowed = true
             });
 
             lst.Add(new ButtonItem()
@@ -210,7 +228,8 @@ namespace AiProjects.Database
                 ParentId = 1,
                 ButtonText = "Game",
                 ButtonImage = Properties.Resources.add,
-                SortOrder = 1
+                SortOrder = 1,
+                IsAllowed = true
             });
 
             return lst;

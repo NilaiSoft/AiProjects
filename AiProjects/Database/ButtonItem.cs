@@ -9,6 +9,7 @@ public class ButtonItem
     public Image ButtonImage { get; set; }
     public string FormName { get; set; }
     public int SortOrder { get; set; }
+    public bool IsAllowed { get; set; }
     public List<ButtonItem> Children { get; set; }
     public ButtonItem()
     {
