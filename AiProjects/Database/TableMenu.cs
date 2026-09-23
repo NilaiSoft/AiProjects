@@ -3,10 +3,10 @@ namespace AiProjects.Database
 {
     public class TableMenu
     {
-        public IList<ButtonItem> GetMenu()
+        public IList<ManuModel> tbMenu()
         {
-            var lst = new List<ButtonItem>();
-            lst.Add(new ButtonItem()
+            var lst = new List<ManuModel>();
+            lst.Add(new ManuModel()
             {
                 Id = 1,
                 ParentId = 0,
@@ -18,7 +18,7 @@ namespace AiProjects.Database
                 IsAllowed = true
             });
 
-            lst.Add(new ButtonItem()
+            lst.Add(new ManuModel()
             {
                 Id = 17,
                 ParentId = 1,
@@ -30,7 +30,7 @@ namespace AiProjects.Database
                 IsAllowed = true
             });
 
-            lst.Add(new ButtonItem()
+            lst.Add(new ManuModel()
             {
                 Id = 18,
                 ParentId = 1,
@@ -42,7 +42,7 @@ namespace AiProjects.Database
                 IsAllowed = true
             });
 
-            lst.Add(new ButtonItem()
+            lst.Add(new ManuModel()
             {
                 Id = 19,
                 ParentId = 1,
@@ -54,7 +54,7 @@ namespace AiProjects.Database
                 IsAllowed = true
             });
 
-            lst.Add(new ButtonItem()
+            lst.Add(new ManuModel()
             {
                 Id = 2,
                 ParentId = 17,
@@ -66,7 +66,7 @@ namespace AiProjects.Database
                 IsAllowed = true
             });
 
-            lst.Add(new ButtonItem()
+            lst.Add(new ManuModel()
             {
                 Id = 3,
                 ParentId = 18,
@@ -78,7 +78,7 @@ namespace AiProjects.Database
                 IsAllowed = true
             });
 
-            lst.Add(new ButtonItem()
+            lst.Add(new ManuModel()
             {
                 Id = 4,
                 ParentId = 17,
@@ -90,7 +90,7 @@ namespace AiProjects.Database
                 IsAllowed = false
             });
 
-            lst.Add(new ButtonItem()
+            lst.Add(new ManuModel()
             {
                 Id = 5,
                 ParentId = 18,
@@ -102,7 +102,7 @@ namespace AiProjects.Database
                 IsAllowed = true
             });
 
-            lst.Add(new ButtonItem()
+            lst.Add(new ManuModel()
             {
                 Id = 7,
                 ParentId = 6,
@@ -114,7 +114,7 @@ namespace AiProjects.Database
                 IsAllowed = true
             });
 
-            lst.Add(new ButtonItem()
+            lst.Add(new ManuModel()
             {
                 Id = 8,
                 ParentId = 18,
@@ -126,7 +126,7 @@ namespace AiProjects.Database
                 IsAllowed = true
             });
 
-            lst.Add(new ButtonItem()
+            lst.Add(new ManuModel()
             {
                 Id = 9,
                 ParentId = 19,
@@ -138,7 +138,7 @@ namespace AiProjects.Database
                 IsAllowed = true
             });
 
-            lst.Add(new ButtonItem()
+            lst.Add(new ManuModel()
             {
                 Id = 10,
                 ParentId = 18,
@@ -150,7 +150,7 @@ namespace AiProjects.Database
                 IsAllowed = true
             });
 
-            lst.Add(new ButtonItem()
+            lst.Add(new ManuModel()
             {
                 Id = 11,
                 ParentId = 6,
@@ -162,7 +162,7 @@ namespace AiProjects.Database
                 IsAllowed = true
             });
 
-            lst.Add(new ButtonItem()
+            lst.Add(new ManuModel()
             {
                 Id = 12,
                 ParentId = 17,
@@ -174,7 +174,7 @@ namespace AiProjects.Database
                 IsAllowed = true
             });
 
-            lst.Add(new ButtonItem()
+            lst.Add(new ManuModel()
             {
                 Id = 13,
                 ParentId = 18,
@@ -186,7 +186,7 @@ namespace AiProjects.Database
                 IsAllowed = true
             });
 
-            lst.Add(new ButtonItem()
+            lst.Add(new ManuModel()
             {
                 Id = 14,
                 ParentId = 19,
@@ -198,7 +198,7 @@ namespace AiProjects.Database
                 IsAllowed = true
             });
 
-            lst.Add(new ButtonItem()
+            lst.Add(new ManuModel()
             {
                 Id = 15,
                 ParentId = 0,
@@ -210,7 +210,7 @@ namespace AiProjects.Database
                 IsAllowed = true
             });
 
-            lst.Add(new ButtonItem()
+            lst.Add(new ManuModel()
             {
                 Id = 16,
                 ParentId = 15,
@@ -222,7 +222,7 @@ namespace AiProjects.Database
                 IsAllowed = true
             });
 
-            lst.Add(new ButtonItem()
+            lst.Add(new ManuModel()
             {
                 Id = 6,
                 ParentId = 1,

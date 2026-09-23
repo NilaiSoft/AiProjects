@@ -18,7 +18,7 @@ namespace AiProjects
         private Panel sidebar;
 
         // تمام آیتم‌های منو
-        private IList<ButtonItem> _menuItems;
+        private IList<ManuModel> _menuItems;
 
         // SearchBox
         private ToolStripTextBox txtMenuSearch;
@@ -68,8 +68,26 @@ namespace AiProjects
             // دریافت Menu
             // -----------------------------------------------------
 
-            var lst =
-                new TableMenu().GetMenu().Where(x => x.IsAllowed).ToList();
+            var menus = new TableMenu().tbMenu().Where(x => x.IsAllowed).ToList();
+            var userMenus = new TableUserMenu().tbUserMenu().Where(x => x.UserId == 1).ToList();
+            var users = new TableUser().tbUser().Where(x => x.IsActive).ToList();
+
+            var lst = (from m in menus
+                       join um in userMenus on m.Id equals um.MenuIds
+                       join u in users on um.UserId equals u.Id
+                       where um.IsAllowed
+                       select new ManuModel
+                       {
+                           ButtonImage = m.ButtonImage,
+                           ButtonName = m.ButtonName,
+                           ButtonText = m.ButtonText,
+                           Children = m.Children,
+                           FormName = m.FormName,
+                           Id = m.Id,
+                           IsAllowed = m.IsAllowed,
+                           ParentId = m.ParentId,
+                           SortOrder = m.SortOrder
+                       }).ToList();
 
 
             // -----------------------------------------------------
@@ -78,7 +96,7 @@ namespace AiProjects
 
             lst = lst
                 .GroupBy(x => x.ButtonName)
-                .Select(g => new ButtonItem
+                .Select(g => new ManuModel
                 {
                     ButtonName =
                         g.Key,
@@ -139,7 +157,7 @@ namespace AiProjects
         // =========================================================
 
         private void LoadMainMenu(
-            IList<ButtonItem> items)
+            IList<ManuModel> items)
         {
             if (menuStrip1 == null)
                 throw new Exception(
@@ -327,8 +345,8 @@ namespace AiProjects
         // =========================================================
 
         private ToolStripMenuItem CreateMenuItem(
-            ButtonItem item,
-            IList<ButtonItem> allItems,
+            ManuModel item,
+            IList<ManuModel> allItems,
             HashSet<int> parents)
         {
             if (item == null)
@@ -687,7 +705,7 @@ namespace AiProjects
         // =========================================================
 
         private void AddParentsToResult(
-            ButtonItem item,
+            ManuModel item,
             HashSet<int> resultItems)
         {
             if (item == null)
@@ -752,7 +770,7 @@ namespace AiProjects
         // =========================================================
 
         private void AddChildrenToResult(
-            ButtonItem parent,
+            ManuModel parent,
             HashSet<int> resultItems)
         {
             if (parent == null)
@@ -771,7 +789,7 @@ namespace AiProjects
         // =========================================================
 
         private void AddChildrenToResultInternal(
-            ButtonItem parent,
+            ManuModel parent,
             HashSet<int> resultItems,
             HashSet<int> visited)
         {
@@ -833,7 +851,7 @@ namespace AiProjects
         // =========================================================
 
         private ToolStripMenuItem CreateSearchMenuItem(
-            ButtonItem item,
+            ManuModel item,
             HashSet<int> resultItems,
             HashSet<int> parents)
         {
