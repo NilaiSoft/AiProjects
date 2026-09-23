@@ -1102,7 +1102,7 @@ namespace AiProjects
                 // نمایش
                 // -------------------------------------------------
                 newForm.StartPosition = FormStartPosition.CenterScreen;
-                newForm.Show();
+                newForm.Show(Owner == null ? this : Owner);
             }
             catch (Exception ex)
             {

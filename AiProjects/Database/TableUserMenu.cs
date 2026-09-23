@@ -11,6 +11,7 @@ namespace AiProjects.Database
         public IList<UserMenuModel> tbUserMenu()
         {
             var lst = new List<UserMenuModel>();
+
             lst.AddRange(new List<UserMenuModel>(){new UserMenuModel()
                 {
                     Id = 1,
