@@ -26,12 +26,12 @@ namespace AiProjects {
         private void InitializeComponent() {
             this.txtText = new System.Windows.Forms.TextBox();
             this.btnSpeaking = new System.Windows.Forms.Button();
-            this.tbRate = new System.Windows.Forms.TrackBar();
-            this.tbVolume = new System.Windows.Forms.TrackBar();
             this.lblRateValue = new System.Windows.Forms.Label();
             this.lblVolumValue = new System.Windows.Forms.Label();
-            ((System.ComponentModel.ISupportInitialize)(this.tbRate)).BeginInit();
+            this.tbVolume = new System.Windows.Forms.TrackBar();
+            this.tbRate = new System.Windows.Forms.TrackBar();
             ((System.ComponentModel.ISupportInitialize)(this.tbVolume)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.tbRate)).BeginInit();
             this.SuspendLayout();
             // 
             // txtText
@@ -55,30 +55,6 @@ namespace AiProjects {
             this.btnSpeaking.UseVisualStyleBackColor = true;
             this.btnSpeaking.Click += new System.EventHandler(this.btnSpeaking_Click);
             // 
-            // tbRate
-            // 
-            this.tbRate.DataBindings.Add(new System.Windows.Forms.Binding("Value", global::AiProjects.Properties.Settings.Default, "TrackBarRateValue", true, System.Windows.Forms.DataSourceUpdateMode.OnPropertyChanged));
-            this.tbRate.Dock = System.Windows.Forms.DockStyle.Bottom;
-            this.tbRate.Location = new System.Drawing.Point(0, 468);
-            this.tbRate.Minimum = -10;
-            this.tbRate.Name = "tbRate";
-            this.tbRate.Size = new System.Drawing.Size(800, 45);
-            this.tbRate.TabIndex = 3;
-            this.tbRate.Value = global::AiProjects.Properties.Settings.Default.TrackBarRateValue;
-            this.tbRate.Scroll += new System.EventHandler(this.tbRate_Scroll);
-            // 
-            // tbVolume
-            // 
-            this.tbVolume.DataBindings.Add(new System.Windows.Forms.Binding("Value", global::AiProjects.Properties.Settings.Default, "TrackBarVolumValue", true, System.Windows.Forms.DataSourceUpdateMode.OnPropertyChanged));
-            this.tbVolume.Dock = System.Windows.Forms.DockStyle.Bottom;
-            this.tbVolume.Location = new System.Drawing.Point(0, 410);
-            this.tbVolume.Maximum = 100;
-            this.tbVolume.Name = "tbVolume";
-            this.tbVolume.Size = new System.Drawing.Size(800, 45);
-            this.tbVolume.TabIndex = 2;
-            this.tbVolume.Value = global::AiProjects.Properties.Settings.Default.TrackBarVolumValue;
-            this.tbVolume.Scroll += new System.EventHandler(this.tbVolume_Scroll);
-            // 
             // lblRateValue
             // 
             this.lblRateValue.AutoSize = true;
@@ -99,6 +75,30 @@ namespace AiProjects {
             this.lblVolumValue.TabIndex = 5;
             this.lblVolumValue.Text = "label2";
             // 
+            // tbVolume
+            // 
+            this.tbVolume.DataBindings.Add(new System.Windows.Forms.Binding("Value", global::AiProjects.Properties.Settings.Default, "TrackBarVolumValue", true, System.Windows.Forms.DataSourceUpdateMode.OnPropertyChanged));
+            this.tbVolume.Dock = System.Windows.Forms.DockStyle.Bottom;
+            this.tbVolume.Location = new System.Drawing.Point(0, 410);
+            this.tbVolume.Maximum = 100;
+            this.tbVolume.Name = "tbVolume";
+            this.tbVolume.Size = new System.Drawing.Size(800, 45);
+            this.tbVolume.TabIndex = 2;
+            this.tbVolume.Value = global::AiProjects.Properties.Settings.Default.TrackBarVolumValue;
+            this.tbVolume.Scroll += new System.EventHandler(this.tbVolume_Scroll);
+            // 
+            // tbRate
+            // 
+            this.tbRate.DataBindings.Add(new System.Windows.Forms.Binding("Value", global::AiProjects.Properties.Settings.Default, "TrackBarRateValue", true, System.Windows.Forms.DataSourceUpdateMode.OnPropertyChanged));
+            this.tbRate.Dock = System.Windows.Forms.DockStyle.Bottom;
+            this.tbRate.Location = new System.Drawing.Point(0, 468);
+            this.tbRate.Minimum = -10;
+            this.tbRate.Name = "tbRate";
+            this.tbRate.Size = new System.Drawing.Size(800, 45);
+            this.tbRate.TabIndex = 3;
+            this.tbRate.Value = global::AiProjects.Properties.Settings.Default.TrackBarRateValue;
+            this.tbRate.Scroll += new System.EventHandler(this.tbRate_Scroll);
+            // 
             // frmSpeakFromText
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
@@ -112,8 +112,8 @@ namespace AiProjects {
             this.Controls.Add(this.btnSpeaking);
             this.Name = "frmSpeakFromText";
             this.Text = "WathsAppMessage";
-            ((System.ComponentModel.ISupportInitialize)(this.tbRate)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.tbVolume)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.tbRate)).EndInit();
             this.ResumeLayout(false);
             this.PerformLayout();
 
