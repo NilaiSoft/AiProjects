@@ -171,7 +171,7 @@ namespace AiProjects.Database
                 FormName = "frmSpeakFromText",
                 ButtonImage = Properties.Resources.add,
                 SortOrder = 12,
-                IsAllowed = true
+                IsAllowed = false
             });
 
             lst.Add(new ManuModel()

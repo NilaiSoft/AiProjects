@@ -40,7 +40,6 @@ namespace AiProjects
         {
             InitializeComponent();
 
-
             // =====================================================
             // AForge Test
             // =====================================================
@@ -220,6 +219,15 @@ namespace AiProjects
             // =====================================================
 
             InitializeCustomTaskbar();
+            taskbarFlow.Resize += TaskbarFlow_Resize;
+            taskbarFlow.AutoScroll = false;
+        }
+
+        private void TaskbarFlow_Resize(
+    object sender,
+    EventArgs e)
+        {
+            ResizeTaskbarButtons();
         }
 
 
@@ -1340,8 +1348,58 @@ namespace AiProjects
 
             UpdateTaskbarButton(
                 form);
+
+            ResizeTaskbarButtons();
         }
 
+        private void ResizeTaskbarButtons()
+        {
+            if (taskbarFlow == null)
+                return;
+
+            int count = taskbarFlow.Controls.Count;
+
+            if (count == 0)
+                return;
+
+            const int defaultWidth = 160;
+            const int minWidth = 60;
+
+            int marginWidth = 4;
+
+            int availableWidth =
+                taskbarFlow.ClientSize.Width;
+
+            // عرض موردنیاز با اندازه پیشفرض
+            int requiredWidth =
+                (defaultWidth + marginWidth) * count;
+
+            int buttonWidth;
+
+            // اگر جا داریم، همان 160 باقی بماند
+            if (requiredWidth <= availableWidth)
+            {
+                buttonWidth = defaultWidth;
+            }
+            else
+            {
+                // اگر جا نداریم، Buttonها کوچک شوند
+                buttonWidth =
+                    (availableWidth - (count * marginWidth))
+                    / count;
+
+                if (buttonWidth < minWidth)
+                    buttonWidth = minWidth;
+            }
+
+            foreach (Control control in taskbarFlow.Controls)
+            {
+                if (control is Button button)
+                {
+                    button.Width = buttonWidth;
+                }
+            }
+        }
 
         // =========================================================
         // TASKBAR BUTTON CLICK
