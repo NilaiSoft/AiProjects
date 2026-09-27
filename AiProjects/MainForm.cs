@@ -1497,7 +1497,7 @@ namespace AiProjects
             {
                 if (!form.Visible)
                     form.Visible = true;
-                else
+                else if(activeTaskbarForm == form)
                     form.Visible = false;
             }
 
@@ -1598,6 +1598,7 @@ namespace AiProjects
         // =========================================================
         // CHILD FORM ACTIVATED
         // =========================================================
+        private Form activeTaskbarForm = null;
 
         private void ChildForm_Activated(
             object sender,
@@ -1610,6 +1611,7 @@ namespace AiProjects
             if (form == null)
                 return;
 
+            activeTaskbarForm = form;
 
             form.ShowInTaskbar =
                 false;
