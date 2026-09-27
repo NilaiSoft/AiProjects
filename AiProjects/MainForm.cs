@@ -1350,6 +1350,64 @@ namespace AiProjects
                 form);
 
             ResizeTaskbarButtons();
+
+            AddFormIconToTaskbarItem(form, taskButton);
+        }
+
+        void AddFormIconToTaskbarItem(Form form, Button taskButton)
+        {
+            // =====================================================
+            // آیکون Form
+            // =====================================================
+
+            if (form.Icon != null)
+            {
+                int imageWidth = taskButton.Width / 6;
+
+                using (Bitmap original = form.Icon.ToBitmap())
+                {
+                    double ratio =
+                        (double)original.Height /
+                        original.Width;
+
+                    int imageHeight =
+                        (int)(imageWidth * ratio);
+
+                    Bitmap resized =
+                        new Bitmap(
+                            imageWidth,
+                            imageHeight);
+
+                    using (Graphics g =
+                        Graphics.FromImage(resized))
+                    {
+                        g.InterpolationMode =
+                            System.Drawing.Drawing2D
+                                .InterpolationMode.HighQualityBicubic;
+
+                        g.DrawImage(
+                            original,
+                            0,
+                            0,
+                            imageWidth,
+                            imageHeight);
+                    }
+
+                    taskButton.Image = resized;
+                }
+
+                //taskButton.Padding =
+                //    new Padding(8, 0, 8, 0);
+
+                taskButton.ImageAlign =
+                    ContentAlignment.MiddleLeft;
+
+                taskButton.TextImageRelation =
+                    TextImageRelation.ImageBeforeText;
+
+                taskButton.TextAlign =
+                    ContentAlignment.MiddleCenter;
+            }
         }
 
         private void ResizeTaskbarButtons()
