@@ -17,11 +17,19 @@ namespace AiProjects
 
         private Panel sidebar;
 
-        // تمام آیتم‌های منو
         private IList<ManuModel> _menuItems;
 
-        // SearchBox
         private ToolStripTextBox txtMenuSearch;
+
+
+        // =========================================================
+        // Custom Taskbar
+        // =========================================================
+
+        private Panel customTaskbar;
+
+        private readonly Dictionary<Form, Button> taskbarItems =
+            new Dictionary<Form, Button>();
 
 
         // =========================================================
@@ -32,9 +40,10 @@ namespace AiProjects
         {
             InitializeComponent();
 
-            // -----------------------------------------------------
+
+            // =====================================================
             // AForge Test
-            // -----------------------------------------------------
+            // =====================================================
 
             var complex = new Complex(3, 4);
 
@@ -42,89 +51,143 @@ namespace AiProjects
             var tets2 = complex.Im;
 
 
-            // -----------------------------------------------------
-            // Form
-            // -----------------------------------------------------
+            // =====================================================
+            // Main Form
+            // =====================================================
 
-            this.Text = "منوی عمودی در WinForms";
+            this.Text =
+                "منوی عمودی در WinForms";
 
             this.WindowState =
                 FormWindowState.Maximized;
 
 
-            // -----------------------------------------------------
+            // =====================================================
             // Sidebar
-            // -----------------------------------------------------
+            // =====================================================
 
-            sidebar = new Panel
-            {
-                Size = new Size(400, this.Height),
-                BackColor = Color.DarkSlateGray,
-                Dock = DockStyle.Right
-            };
-
-
-            // -----------------------------------------------------
-            // دریافت Menu
-            // -----------------------------------------------------
-
-            var menus = new TableMenu().tbMenu().Where(x => x.IsAllowed).ToList();
-            var userMenus = new TableUserMenu().tbUserMenu().Where(x => x.UserId == 1).ToList();
-            var users = new TableUser().tbUser().Where(x => x.IsActive).ToList();
-
-            var lst = (from m in menus
-                       join um in userMenus on m.Id equals um.MenuIds
-                       join u in users on um.UserId equals u.Id
-                       where um.IsAllowed
-                       select new ManuModel
-                       {
-                           ButtonImage = m.ButtonImage,
-                           ButtonName = m.ButtonName,
-                           ButtonText = m.ButtonText,
-                           Children = m.Children,
-                           FormName = m.FormName,
-                           Id = m.Id,
-                           IsAllowed = m.IsAllowed,
-                           ParentId = m.ParentId,
-                           SortOrder = m.SortOrder
-                       }).ToList();
-
-
-            // -----------------------------------------------------
-            // حذف آیتم‌های تکراری
-            // -----------------------------------------------------
-
-            lst = lst
-                .GroupBy(x => x.ButtonName)
-                .Select(g => new ManuModel
+            sidebar =
+                new Panel
                 {
-                    ButtonName =
-                        g.Key,
+                    Size =
+                        new Size(
+                            400,
+                            this.Height),
 
-                    Id =
-                        g.First().Id,
+                    BackColor =
+                        Color.DarkSlateGray,
 
-                    ButtonImage =
-                        g.First().ButtonImage,
+                    Dock =
+                        DockStyle.Right
+                };
 
-                    ButtonText =
-                        g.First().ButtonText,
 
-                    FormName =
-                        g.First().FormName,
+            // =====================================================
+            // دریافت Menu
+            // =====================================================
 
-                    SortOrder =
-                        g.First().SortOrder,
+            var menus =
+                new TableMenu()
+                    .tbMenu()
+                    .Where(x => x.IsAllowed)
+                    .ToList();
 
-                    ParentId =
-                        g.First().ParentId
-                })
+
+            var userMenus =
+                new TableUserMenu()
+                    .tbUserMenu()
+                    .Where(x => x.UserId == 1)
+                    .ToList();
+
+
+            var users =
+                new TableUser()
+                    .tbUser()
+                    .Where(x => x.IsActive)
+                    .ToList();
+
+
+            var lst =
+                (
+                    from m in menus
+
+                    join um in userMenus
+                        on m.Id equals um.MenuIds
+
+                    join u in users
+                        on um.UserId equals u.Id
+
+                    where um.IsAllowed
+
+                    select new ManuModel
+                    {
+                        ButtonImage =
+                            m.ButtonImage,
+
+                        ButtonName =
+                            m.ButtonName,
+
+                        ButtonText =
+                            m.ButtonText,
+
+                        Children =
+                            m.Children,
+
+                        FormName =
+                            m.FormName,
+
+                        Id =
+                            m.Id,
+
+                        IsAllowed =
+                            m.IsAllowed,
+
+                        ParentId =
+                            m.ParentId,
+
+                        SortOrder =
+                            m.SortOrder
+                    }
+                )
                 .ToList();
 
 
-            // -----------------------------------------------------
+            // =====================================================
+            // حذف آیتم‌های تکراری
+            // =====================================================
+
+            lst =
+                lst
+                    .GroupBy(x => x.ButtonName)
+                    .Select(g => new ManuModel
+                    {
+                        ButtonName =
+                            g.Key,
+
+                        Id =
+                            g.First().Id,
+
+                        ButtonImage =
+                            g.First().ButtonImage,
+
+                        ButtonText =
+                            g.First().ButtonText,
+
+                        FormName =
+                            g.First().FormName,
+
+                        SortOrder =
+                            g.First().SortOrder,
+
+                        ParentId =
+                            g.First().ParentId
+                    })
+                    .ToList();
+
+
+            // =====================================================
             // تغییرات شما
-            // -----------------------------------------------------
+            // =====================================================
 
             foreach (var x in lst)
             {
@@ -135,20 +198,28 @@ namespace AiProjects
             }
 
 
-            // -----------------------------------------------------
+            // =====================================================
             // Sort
-            // -----------------------------------------------------
+            // =====================================================
 
             lst =
-                lst.OrderBy(x => x.SortOrder)
-                   .ToList();
+                lst
+                    .OrderBy(x => x.SortOrder)
+                    .ToList();
 
 
-            // -----------------------------------------------------
+            // =====================================================
             // Load Menu
-            // -----------------------------------------------------
+            // =====================================================
 
             LoadMainMenu(lst);
+
+
+            // =====================================================
+            // Custom Taskbar
+            // =====================================================
+
+            InitializeCustomTaskbar();
         }
 
 
@@ -160,28 +231,24 @@ namespace AiProjects
             IList<ManuModel> items)
         {
             if (menuStrip1 == null)
+            {
                 throw new Exception(
                     "menuStrip1 is NULL");
+            }
 
 
             if (items == null)
+            {
                 throw new Exception(
                     "items is NULL");
+            }
 
 
-            _menuItems = items;
+            _menuItems =
+                items;
 
-
-            // -----------------------------------------------------
-            // SearchBox فقط یک بار ساخته می‌شود
-            // -----------------------------------------------------
 
             CreateSearchBox();
-
-
-            // -----------------------------------------------------
-            // ساخت Menu
-            // -----------------------------------------------------
 
             BuildNormalMenu();
         }
@@ -193,10 +260,6 @@ namespace AiProjects
 
         private void CreateSearchBox()
         {
-            // -----------------------------------------------------
-            // اگر قبلاً ساخته شده، دوباره نساز
-            // -----------------------------------------------------
-
             if (txtMenuSearch != null)
                 return;
 
@@ -218,10 +281,6 @@ namespace AiProjects
                 };
 
 
-            // -----------------------------------------------------
-            // Events
-            // -----------------------------------------------------
-
             txtMenuSearch.TextChanged +=
                 TxtMenuSearch_TextChanged;
 
@@ -229,10 +288,6 @@ namespace AiProjects
             txtMenuSearch.KeyDown +=
                 TxtMenuSearch_KeyDown;
 
-
-            // -----------------------------------------------------
-            // فقط یک بار اضافه شود
-            // -----------------------------------------------------
 
             menuStrip1.Items.Add(
                 txtMenuSearch);
@@ -248,22 +303,24 @@ namespace AiProjects
             if (_menuItems == null)
                 return;
 
+
             menuStrip1.SuspendLayout();
 
             try
             {
-                // همه آیتم‌ها به جز SearchBox پاک شوند
                 RemoveMenuItemsExceptSearch();
 
-                // Root ها
-                var roots = _menuItems
-                    .Where(x =>
-                        x != null &&
-                        x.ParentId == 0)
-                    .OrderBy(x => x.SortOrder)
-                    .ToList();
 
-                // ساخت Root ها
+                var roots =
+                    _menuItems
+                        .Where(x =>
+                            x != null &&
+                            x.ParentId == 0)
+                        .OrderBy(x =>
+                            x.SortOrder)
+                        .ToList();
+
+
                 foreach (var root in roots)
                 {
                     var rootMenu =
@@ -272,9 +329,11 @@ namespace AiProjects
                             _menuItems,
                             new HashSet<int>());
 
+
                     if (rootMenu != null)
                     {
-                        InsertBeforeSearchBox(rootMenu);
+                        InsertBeforeSearchBox(
+                            rootMenu);
                     }
                 }
             }
@@ -283,7 +342,7 @@ namespace AiProjects
                 menuStrip1.ResumeLayout();
             }
 
-            // فقط اگر فرم Handle ساخته شده باشد Focus بده
+
             if (IsHandleCreated)
             {
                 RestoreSearchFocus();
@@ -353,25 +412,16 @@ namespace AiProjects
                 return null;
 
 
-            // -----------------------------------------------------
-            // جلوگیری از Loop
-            // -----------------------------------------------------
-
             if (parents.Contains(item.Id))
-            {
                 return null;
-            }
 
 
             var currentParents =
                 new HashSet<int>(parents);
 
-            currentParents.Add(item.Id);
+            currentParents.Add(
+                item.Id);
 
-
-            // -----------------------------------------------------
-            // Menu
-            // -----------------------------------------------------
 
             ToolStripMenuItem menuItem =
                 new ToolStripMenuItem
@@ -389,10 +439,6 @@ namespace AiProjects
                         item.FormName
                 };
 
-
-            // -----------------------------------------------------
-            // Child ها
-            // -----------------------------------------------------
 
             var children =
                 allItems
@@ -420,10 +466,6 @@ namespace AiProjects
                 }
             }
 
-
-            // -----------------------------------------------------
-            // Click
-            // -----------------------------------------------------
 
             if (!string.IsNullOrWhiteSpace(
                 item.FormName))
@@ -453,10 +495,6 @@ namespace AiProjects
                 txtMenuSearch.Text.Trim();
 
 
-            // -----------------------------------------------------
-            // Search خالی
-            // -----------------------------------------------------
-
             if (string.IsNullOrWhiteSpace(
                 searchText))
             {
@@ -465,10 +503,6 @@ namespace AiProjects
                 return;
             }
 
-
-            // -----------------------------------------------------
-            // Search
-            // -----------------------------------------------------
 
             SearchMenu(searchText);
         }
@@ -482,10 +516,6 @@ namespace AiProjects
             object sender,
             KeyEventArgs e)
         {
-            // -----------------------------------------------------
-            // Escape
-            // -----------------------------------------------------
-
             if (e.KeyCode == Keys.Escape)
             {
                 txtMenuSearch.Clear();
@@ -502,10 +532,6 @@ namespace AiProjects
                 return;
             }
 
-
-            // -----------------------------------------------------
-            // Enter
-            // -----------------------------------------------------
 
             if (e.KeyCode == Keys.Enter)
             {
@@ -531,10 +557,6 @@ namespace AiProjects
                 searchText.Trim();
 
 
-            // -----------------------------------------------------
-            // پیدا کردن Match در تمام Level ها
-            // -----------------------------------------------------
-
             var matchedItems =
                 _menuItems
                     .Where(x =>
@@ -547,15 +569,6 @@ namespace AiProjects
                     .ToList();
 
 
-            // -----------------------------------------------------
-            // Result Items
-            //
-            // شامل:
-            // Match
-            // Parent
-            // Child
-            // -----------------------------------------------------
-
             var resultItems =
                 new HashSet<int>();
 
@@ -563,18 +576,10 @@ namespace AiProjects
             foreach (var matchedItem
                 in matchedItems)
             {
-                // -------------------------------------------------
-                // Match + Parent ها
-                // -------------------------------------------------
-
                 AddParentsToResult(
                     matchedItem,
                     resultItems);
 
-
-                // -------------------------------------------------
-                // Child های Match
-                // -------------------------------------------------
 
                 AddChildrenToResult(
                     matchedItem,
@@ -582,23 +587,12 @@ namespace AiProjects
             }
 
 
-            // -----------------------------------------------------
-            // ساخت Menu
-            // -----------------------------------------------------
-
             menuStrip1.SuspendLayout();
 
             try
             {
-                // فقط Menu ها پاک شوند
-                // SearchBox دست نخورده باقی می‌ماند
-
                 RemoveMenuItemsExceptSearch();
 
-
-                // -------------------------------------------------
-                // Not Found
-                // -------------------------------------------------
 
                 if (matchedItems.Count == 0)
                 {
@@ -616,14 +610,9 @@ namespace AiProjects
                     InsertBeforeSearchBox(
                         notFound);
 
-
                     return;
                 }
 
-
-                // -------------------------------------------------
-                // Finded
-                // -------------------------------------------------
 
                 ToolStripMenuItem findedMenu =
                     new ToolStripMenuItem
@@ -636,10 +625,6 @@ namespace AiProjects
                     };
 
 
-                // -------------------------------------------------
-                // Root ها
-                // -------------------------------------------------
-
                 var roots =
                     _menuItems
                         .Where(x =>
@@ -651,10 +636,6 @@ namespace AiProjects
                             x.SortOrder)
                         .ToList();
 
-
-                // -------------------------------------------------
-                // ساخت Tree
-                // -------------------------------------------------
 
                 foreach (var root in roots)
                 {
@@ -673,10 +654,6 @@ namespace AiProjects
                 }
 
 
-                // -------------------------------------------------
-                // اضافه کردن Finded
-                // -------------------------------------------------
-
                 if (findedMenu.DropDownItems.Count > 0)
                 {
                     InsertBeforeSearchBox(
@@ -688,10 +665,6 @@ namespace AiProjects
                 menuStrip1.ResumeLayout();
             }
 
-
-            // -----------------------------------------------------
-            // Focus
-            // -----------------------------------------------------
 
             BeginInvoke(new Action(() =>
             {
@@ -722,10 +695,6 @@ namespace AiProjects
 
             while (current != null)
             {
-                // -------------------------------------------------
-                // جلوگیری از Loop
-                // -------------------------------------------------
-
                 if (!visited.Add(
                     current.Id))
                 {
@@ -733,27 +702,15 @@ namespace AiProjects
                 }
 
 
-                // -------------------------------------------------
-                // Add
-                // -------------------------------------------------
-
                 resultItems.Add(
                     current.Id);
 
-
-                // -------------------------------------------------
-                // Root
-                // -------------------------------------------------
 
                 if (current.ParentId == 0)
                 {
                     break;
                 }
 
-
-                // -------------------------------------------------
-                // Parent
-                // -------------------------------------------------
 
                 current =
                     _menuItems
@@ -797,20 +754,12 @@ namespace AiProjects
                 return;
 
 
-            // -----------------------------------------------------
-            // Loop
-            // -----------------------------------------------------
-
             if (!visited.Add(
                 parent.Id))
             {
                 return;
             }
 
-
-            // -----------------------------------------------------
-            // Child ها
-            // -----------------------------------------------------
 
             var children =
                 _menuItems
@@ -825,17 +774,9 @@ namespace AiProjects
 
             foreach (var child in children)
             {
-                // -------------------------------------------------
-                // Child
-                // -------------------------------------------------
-
                 resultItems.Add(
                     child.Id);
 
-
-                // -------------------------------------------------
-                // Childهای Child
-                // -------------------------------------------------
 
                 AddChildrenToResultInternal(
                     child,
@@ -859,10 +800,6 @@ namespace AiProjects
                 return null;
 
 
-            // -----------------------------------------------------
-            // جلوگیری از Loop
-            // -----------------------------------------------------
-
             if (parents.Contains(
                 item.Id))
             {
@@ -874,14 +811,9 @@ namespace AiProjects
                 new HashSet<int>(
                     parents);
 
-
             currentParents.Add(
                 item.Id);
 
-
-            // -----------------------------------------------------
-            // Menu Item
-            // -----------------------------------------------------
 
             ToolStripMenuItem menuItem =
                 new ToolStripMenuItem
@@ -899,10 +831,6 @@ namespace AiProjects
                         item.FormName
                 };
 
-
-            // -----------------------------------------------------
-            // Child ها
-            // -----------------------------------------------------
 
             var children =
                 _menuItems
@@ -934,10 +862,6 @@ namespace AiProjects
             }
 
 
-            // -----------------------------------------------------
-            // Click
-            // -----------------------------------------------------
-
             if (!string.IsNullOrWhiteSpace(
                 item.FormName))
             {
@@ -966,10 +890,6 @@ namespace AiProjects
 
             txtMenuSearch.Focus();
 
-
-            // -----------------------------------------------------
-            // Cursor آخر متن
-            // -----------------------------------------------------
 
             txtMenuSearch.SelectionStart =
                 txtMenuSearch.Text.Length;
@@ -1018,6 +938,10 @@ namespace AiProjects
         private void OpenForm(
             string formName)
         {
+            // -----------------------------------------------------
+            // پیدا کردن Type
+            // -----------------------------------------------------
+
             Type formType =
                 Assembly
                     .GetExecutingAssembly()
@@ -1025,6 +949,7 @@ namespace AiProjects
                     .FirstOrDefault(t =>
                         typeof(Form)
                             .IsAssignableFrom(t) &&
+                        t != typeof(MainForm) &&
                         t.Name.Equals(
                             formName,
                             StringComparison.OrdinalIgnoreCase));
@@ -1058,9 +983,21 @@ namespace AiProjects
                 Form form
                 in Application.OpenForms)
             {
+                if (form == this)
+                    continue;
+
+
                 if (form.GetType() ==
                     formType)
                 {
+                    // اگر مخفی است
+                    if (!form.Visible)
+                    {
+                        form.Show(Owner == null ? this : Owner);
+                    }
+
+
+                    // اگر Minimize شده
                     if (form.WindowState ==
                         FormWindowState.Minimized)
                     {
@@ -1069,7 +1006,16 @@ namespace AiProjects
                     }
 
 
+                    form.ShowInTaskbar =
+                        false;
+
+
+                    form.BringToFront();
+
                     form.Activate();
+
+
+                    UpdateAllTaskbarButtons();
 
                     return;
                 }
@@ -1099,10 +1045,32 @@ namespace AiProjects
 
 
                 // -------------------------------------------------
-                // نمایش
+                // تنظیمات Form
                 // -------------------------------------------------
-                newForm.StartPosition = FormStartPosition.CenterScreen;
-                newForm.ShowInTaskbar = false;
+
+                newForm.StartPosition =
+                    FormStartPosition.CenterScreen;
+
+
+                // خیلی مهم:
+                // در Windows Taskbar نمایش داده نشود
+
+                newForm.ShowInTaskbar =
+                    false;
+
+
+                // -------------------------------------------------
+                // ثبت در Custom Taskbar
+                // -------------------------------------------------
+
+                RegisterFormInTaskbar(
+                    newForm);
+
+
+                // -------------------------------------------------
+                // نمایش بدون Owner
+                // -------------------------------------------------
+
                 newForm.Show(Owner == null ? this : Owner);
             }
             catch (Exception ex)
@@ -1117,6 +1085,652 @@ namespace AiProjects
 
                     MessageBoxIcon.Error);
             }
+        }
+
+
+        // =========================================================
+        // INITIALIZE CUSTOM TASKBAR
+        // =========================================================
+
+        // =========================================================
+        // INITIALIZE CUSTOM TASKBAR
+        // =========================================================
+        private FlowLayoutPanel taskbarFlow;
+
+        private void InitializeCustomTaskbar()
+        {
+            if (customTaskbar != null)
+                return;
+
+
+            // =====================================================
+            // Main Taskbar Panel
+            // =====================================================
+
+            customTaskbar =
+                new Panel
+                {
+                    Name =
+                        "customTaskbar",
+
+                    Dock =
+                        DockStyle.Bottom,
+
+                    Height =
+                        45,
+
+                    BackColor =
+                        Color.FromArgb(
+                            35,
+                            35,
+                            35),
+
+                    Padding =
+                        new Padding(5)
+                };
+
+
+            // =====================================================
+            // FlowLayout
+            // =====================================================
+
+            taskbarFlow =
+                new FlowLayoutPanel
+                {
+                    Name =
+                        "taskbarFlow",
+
+                    Dock =
+                        DockStyle.Fill,
+
+                    BackColor =
+                        Color.Transparent,
+
+                    FlowDirection =
+                        FlowDirection.LeftToRight,
+
+                    WrapContents =
+                        false,
+
+                    AutoScroll =
+                        true,
+
+                    Padding =
+                        new Padding(0),
+
+                    Margin =
+                        new Padding(0)
+                };
+
+
+            // =====================================================
+            // اضافه کردن Flow به Taskbar
+            // =====================================================
+
+            customTaskbar.Controls.Add(
+                taskbarFlow);
+
+
+            // =====================================================
+            // اضافه کردن Taskbar به MainForm
+            // =====================================================
+
+            Controls.Add(
+                customTaskbar);
+
+
+            customTaskbar.BringToFront();
+        }
+
+
+
+        // =========================================================
+        // REGISTER FORM IN CUSTOM TASKBAR
+        // =========================================================
+
+        private void RegisterFormInTaskbar(
+            Form form)
+        {
+            if (form == null)
+                return;
+
+
+            if (form.IsDisposed)
+                return;
+
+
+            if (taskbarItems.ContainsKey(form))
+                return;
+
+
+            // =====================================================
+            // خیلی مهم
+            // =====================================================
+
+            form.ShowInTaskbar =
+                false;
+
+
+            // =====================================================
+            // Button
+            // =====================================================
+
+            Button taskButton =
+                new Button
+                {
+                    Name =
+                        "taskButton_" +
+                        form.Name,
+
+                    Width =
+                        160,
+
+                    Height =
+                        35,
+
+                    AutoSize =
+                        false,
+
+                    Text =
+                        string.IsNullOrWhiteSpace(
+                            form.Text)
+                            ? form.Name
+                            : form.Text,
+
+                    Tag =
+                        form,
+
+                    FlatStyle =
+                        FlatStyle.Flat,
+
+                    BackColor =
+                        Color.FromArgb(
+                            55,
+                            55,
+                            55),
+
+                    ForeColor =
+                        Color.White,
+
+                    Cursor =
+                        Cursors.Hand,
+
+                    Margin =
+                        new Padding(2),
+
+                    TextAlign =
+                        ContentAlignment.MiddleCenter
+                };
+
+
+            // -----------------------------------------------------
+            // Border
+            // -----------------------------------------------------
+
+            taskButton.FlatAppearance.BorderSize =
+                0;
+
+
+            taskButton.FlatAppearance.MouseOverBackColor =
+                Color.FromArgb(
+                    75,
+                    75,
+                    75);
+
+
+            taskButton.FlatAppearance.MouseDownBackColor =
+                Color.FromArgb(
+                    90,
+                    90,
+                    90);
+
+
+            // -----------------------------------------------------
+            // Click
+            // -----------------------------------------------------
+
+            taskButton.Click +=
+                TaskbarButton_Click;
+
+
+            // -----------------------------------------------------
+            // Form Events
+            // -----------------------------------------------------
+
+            form.Resize +=
+                ChildForm_Resize;
+
+
+            form.Activated +=
+                ChildForm_Activated;
+
+
+            form.Deactivate +=
+                ChildForm_Deactivate;
+
+
+            form.FormClosed +=
+                ChildForm_FormClosed;
+
+
+            // -----------------------------------------------------
+            // اضافه کردن به Dictionary
+            // -----------------------------------------------------
+
+            // =====================================================
+            // اضافه کردن به Dictionary
+            // =====================================================
+
+            taskbarItems.Add(
+                form,
+                taskButton);
+
+
+            // =====================================================
+            // اضافه کردن Button به FlowLayout
+            // =====================================================
+
+            taskbarFlow.Controls.Add(
+                taskButton);
+
+
+            // =====================================================
+            // وضعیت اولیه
+            // =====================================================
+
+            UpdateTaskbarButton(
+                form);
+        }
+
+
+        // =========================================================
+        // TASKBAR BUTTON CLICK
+        // =========================================================
+
+        private void TaskbarButton_Click(
+            object sender,
+            EventArgs e)
+        {
+            Button button =
+                sender as Button;
+
+
+            if (button == null)
+                return;
+
+
+            Form form =
+                button.Tag as Form;
+
+
+            if (form == null)
+                return;
+
+
+            if (form.IsDisposed)
+                return;
+
+
+            // -----------------------------------------------------
+            // نمایش
+            // -----------------------------------------------------
+
+            if (Application.OpenForms[form.Name] == null)
+                form.Show(Owner == null ? this : Owner);
+            else
+            {
+
+            }
+
+
+            // -----------------------------------------------------
+            // جلوگیری از Windows Taskbar
+            // -----------------------------------------------------
+
+            form.ShowInTaskbar =
+                false;
+
+
+            // -----------------------------------------------------
+            // Normal
+            // -----------------------------------------------------
+
+            form.WindowState =
+                FormWindowState.Normal;
+
+
+            // -----------------------------------------------------
+            // فعال
+            // -----------------------------------------------------
+
+            form.BringToFront();
+
+            form.Activate();
+
+
+            // -----------------------------------------------------
+            // Update
+            // -----------------------------------------------------
+
+            UpdateAllTaskbarButtons();
+        }
+
+
+        // =========================================================
+        // CHILD FORM RESIZE
+        // =========================================================
+
+        private void ChildForm_Resize(
+            object sender,
+            EventArgs e)
+        {
+            Form form =
+                sender as Form;
+
+
+            if (form == null)
+                return;
+
+
+            if (!taskbarItems.ContainsKey(
+                form))
+            {
+                return;
+            }
+
+
+            // =====================================================
+            // Minimize
+            // =====================================================
+
+            if (form.WindowState ==
+                FormWindowState.Minimized)
+            {
+                // اول Normal
+                form.WindowState =
+                    FormWindowState.Normal;
+
+
+                // سپس Hide
+                form.Hide();
+
+
+                // مهم:
+                // دوباره Windows Taskbar را خاموش کن
+
+                form.ShowInTaskbar =
+                    false;
+
+
+                // Custom Taskbar باقی می‌ماند
+
+                UpdateTaskbarButton(
+                    form);
+
+                return;
+            }
+
+
+            UpdateTaskbarButton(
+                form);
+        }
+
+
+        // =========================================================
+        // CHILD FORM ACTIVATED
+        // =========================================================
+
+        private void ChildForm_Activated(
+            object sender,
+            EventArgs e)
+        {
+            Form form =
+                sender as Form;
+
+
+            if (form == null)
+                return;
+
+
+            form.ShowInTaskbar =
+                false;
+
+
+            UpdateAllTaskbarButtons();
+        }
+
+
+        // =========================================================
+        // CHILD FORM DEACTIVATED
+        // =========================================================
+
+        private void ChildForm_Deactivate(
+            object sender,
+            EventArgs e)
+        {
+            Form form =
+                sender as Form;
+
+
+            if (form == null)
+                return;
+
+
+            UpdateAllTaskbarButtons();
+        }
+
+
+        // =========================================================
+        // CHILD FORM CLOSED
+        // =========================================================
+
+        private void ChildForm_FormClosed(
+            object sender,
+            FormClosedEventArgs e)
+        {
+            Form form =
+                sender as Form;
+
+
+            if (form == null)
+                return;
+
+
+            Button button;
+
+
+            if (taskbarItems.TryGetValue(
+                form,
+                out button))
+            {
+                if (customTaskbar != null)
+                {
+                    customTaskbar.Controls.Remove(
+                        button);
+                }
+
+
+                button.Dispose();
+
+
+                taskbarItems.Remove(
+                    form);
+            }
+
+
+            // -----------------------------------------------------
+            // Event ها
+            // -----------------------------------------------------
+
+            form.Resize -=
+                ChildForm_Resize;
+
+            form.Activated -=
+                ChildForm_Activated;
+
+            form.Deactivate -=
+                ChildForm_Deactivate;
+
+            form.FormClosed -=
+                ChildForm_FormClosed;
+        }
+
+
+        // =========================================================
+        // UPDATE TASKBAR BUTTON
+        // =========================================================
+
+        private void UpdateTaskbarButton(
+            Form form)
+        {
+            if (form == null)
+                return;
+
+
+            Button button;
+
+
+            if (!taskbarItems.TryGetValue(
+                form,
+                out button))
+            {
+                return;
+            }
+
+
+            // -----------------------------------------------------
+            // Text
+            // -----------------------------------------------------
+
+            button.Text =
+                string.IsNullOrWhiteSpace(
+                    form.Text)
+                    ? form.Name
+                    : form.Text;
+
+
+            // -----------------------------------------------------
+            // Minimized / Hidden
+            // -----------------------------------------------------
+
+            if (!form.Visible ||
+                form.WindowState ==
+                FormWindowState.Minimized)
+            {
+                button.BackColor =
+                    Color.FromArgb(
+                        70,
+                        70,
+                        70);
+
+                button.ForeColor =
+                    Color.LightGray;
+
+                return;
+            }
+
+
+            // -----------------------------------------------------
+            // Active
+            // -----------------------------------------------------
+
+            if (Form.ActiveForm == form)
+            {
+                button.BackColor =
+                    Color.FromArgb(
+                        0,
+                        120,
+                        215);
+
+                button.ForeColor =
+                    Color.White;
+            }
+            else
+            {
+                button.BackColor =
+                    Color.FromArgb(
+                        55,
+                        55,
+                        55);
+
+                button.ForeColor =
+                    Color.White;
+            }
+        }
+
+
+        // =========================================================
+        // UPDATE ALL TASKBAR BUTTONS
+        // =========================================================
+
+        private void UpdateAllTaskbarButtons()
+        {
+            foreach (
+                Form form
+                in taskbarItems.Keys.ToList())
+            {
+                if (form == null ||
+                    form.IsDisposed)
+                {
+                    continue;
+                }
+
+
+                UpdateTaskbarButton(
+                    form);
+            }
+        }
+
+
+        // =========================================================
+        // MAIN FORM CLOSED
+        // =========================================================
+
+        protected override void OnFormClosed(
+            FormClosedEventArgs e)
+        {
+            // -----------------------------------------------------
+            // پاک کردن Event ها
+            // -----------------------------------------------------
+
+            foreach (
+                Form form
+                in taskbarItems.Keys.ToList())
+            {
+                if (form == null ||
+                    form.IsDisposed)
+                {
+                    continue;
+                }
+
+
+                form.Resize -=
+                    ChildForm_Resize;
+
+                form.Activated -=
+                    ChildForm_Activated;
+
+                form.Deactivate -=
+                    ChildForm_Deactivate;
+
+                form.FormClosed -=
+                    ChildForm_FormClosed;
+            }
+
+
+            taskbarItems.Clear();
+
+
+            if (customTaskbar != null)
+            {
+                customTaskbar.Dispose();
+
+                customTaskbar =
+                    null;
+            }
+
+
+            base.OnFormClosed(e);
         }
     }
 }
