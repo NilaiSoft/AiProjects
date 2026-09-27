@@ -1495,7 +1495,10 @@ namespace AiProjects
                 form.Show(Owner == null ? this : Owner);
             else
             {
-
+                if (!form.Visible)
+                    form.Visible = true;
+                else
+                    form.Visible = false;
             }
 
 
