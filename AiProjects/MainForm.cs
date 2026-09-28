@@ -36,7 +36,7 @@ namespace AiProjects
 
         private const int TaskbarButtonHeight = 40;
 
-        private const int TaskbarButtonDefaultWidth = 270;
+        private const int TaskbarButtonDefaultWidth = 170;
 
         private const int TaskbarButtonMinWidth = 72;
 
