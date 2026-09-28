@@ -3,6 +3,7 @@ using AiProjects.Database;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Linq;
 using System.Reflection;
 using System.Windows.Forms;
@@ -23,13 +24,25 @@ namespace AiProjects
 
 
         // =========================================================
-        // Custom Taskbar
+        // Windows 11 Style Custom Taskbar
         // =========================================================
 
         private Panel customTaskbar;
 
+        private FlowLayoutPanel taskbarFlow;
+
         private readonly Dictionary<Form, Button> taskbarItems =
             new Dictionary<Form, Button>();
+
+        private Form activeTaskbarForm = null;
+
+        private const int TaskbarHeight = 52;
+
+        private const int TaskbarButtonHeight = 40;
+
+        private const int TaskbarButtonDefaultWidth = 170;
+
+        private const int TaskbarButtonMinWidth = 72;
 
 
         // =========================================================
@@ -40,14 +53,19 @@ namespace AiProjects
         {
             InitializeComponent();
 
+
             // =====================================================
             // AForge Test
             // =====================================================
 
-            var complex = new Complex(3, 4);
+            var complex =
+                new Complex(3, 4);
 
-            var tets = complex.Re;
-            var tets2 = complex.Im;
+            var tets =
+                complex.Re;
+
+            var tets2 =
+                complex.Im;
 
 
             // =====================================================
@@ -185,7 +203,7 @@ namespace AiProjects
 
 
             // =====================================================
-            // تغییرات شما
+            // تغییرات
             // =====================================================
 
             foreach (var x in lst)
@@ -219,13 +237,22 @@ namespace AiProjects
             // =====================================================
 
             InitializeCustomTaskbar();
-            taskbarFlow.Resize += TaskbarFlow_Resize;
-            taskbarFlow.AutoScroll = false;
+
+            taskbarFlow.Resize +=
+                TaskbarFlow_Resize;
+
+            taskbarFlow.AutoScroll =
+                false;
         }
 
+
+        // =========================================================
+        // TASKBAR FLOW RESIZE
+        // =========================================================
+
         private void TaskbarFlow_Resize(
-    object sender,
-    EventArgs e)
+            object sender,
+            EventArgs e)
         {
             ResizeTaskbarButtons();
         }
@@ -425,7 +452,8 @@ namespace AiProjects
 
 
             var currentParents =
-                new HashSet<int>(parents);
+                new HashSet<int>(
+                    parents);
 
             currentParents.Add(
                 item.Id);
@@ -528,9 +556,11 @@ namespace AiProjects
             {
                 txtMenuSearch.Clear();
 
-                e.SuppressKeyPress = true;
+                e.SuppressKeyPress =
+                    true;
 
-                e.Handled = true;
+                e.Handled =
+                    true;
 
                 BeginInvoke(new Action(() =>
                 {
@@ -543,9 +573,11 @@ namespace AiProjects
 
             if (e.KeyCode == Keys.Enter)
             {
-                e.SuppressKeyPress = true;
+                e.SuppressKeyPress =
+                    true;
 
-                e.Handled = true;
+                e.Handled =
+                    true;
             }
         }
 
@@ -581,13 +613,13 @@ namespace AiProjects
                 new HashSet<int>();
 
 
-            foreach (var matchedItem
+            foreach (
+                var matchedItem
                 in matchedItems)
             {
                 AddParentsToResult(
                     matchedItem,
                     resultItems);
-
 
                 AddChildrenToResult(
                     matchedItem,
@@ -946,9 +978,9 @@ namespace AiProjects
         private void OpenForm(
             string formName)
         {
-            // -----------------------------------------------------
+            // =====================================================
             // پیدا کردن Type
-            // -----------------------------------------------------
+            // =====================================================
 
             Type formType =
                 Assembly
@@ -963,9 +995,9 @@ namespace AiProjects
                             StringComparison.OrdinalIgnoreCase));
 
 
-            // -----------------------------------------------------
+            // =====================================================
             // Form پیدا نشد
-            // -----------------------------------------------------
+            // =====================================================
 
             if (formType == null)
             {
@@ -983,9 +1015,9 @@ namespace AiProjects
             }
 
 
-            // -----------------------------------------------------
+            // =====================================================
             // اگر قبلاً باز است
-            // -----------------------------------------------------
+            // =====================================================
 
             foreach (
                 Form form
@@ -998,14 +1030,15 @@ namespace AiProjects
                 if (form.GetType() ==
                     formType)
                 {
-                    // اگر مخفی است
                     if (!form.Visible)
                     {
-                        form.Show(Owner == null ? this : Owner);
+                        form.Show(
+                            Owner == null
+                                ? this
+                                : Owner);
                     }
 
 
-                    // اگر Minimize شده
                     if (form.WindowState ==
                         FormWindowState.Minimized)
                     {
@@ -1016,6 +1049,10 @@ namespace AiProjects
 
                     form.ShowInTaskbar =
                         false;
+
+
+                    activeTaskbarForm =
+                        form;
 
 
                     form.BringToFront();
@@ -1030,9 +1067,9 @@ namespace AiProjects
             }
 
 
-            // -----------------------------------------------------
+            // =====================================================
             // ساخت Form
-            // -----------------------------------------------------
+            // =====================================================
 
             try
             {
@@ -1042,9 +1079,9 @@ namespace AiProjects
                             formType);
 
 
-                // -------------------------------------------------
+                // =================================================
                 // پاک کردن Search
-                // -------------------------------------------------
+                // =================================================
 
                 if (txtMenuSearch != null)
                 {
@@ -1052,34 +1089,54 @@ namespace AiProjects
                 }
 
 
-                // -------------------------------------------------
+                // =================================================
                 // تنظیمات Form
-                // -------------------------------------------------
+                // =================================================
 
                 newForm.StartPosition =
                     FormStartPosition.CenterScreen;
 
 
-                // خیلی مهم:
-                // در Windows Taskbar نمایش داده نشود
-
                 newForm.ShowInTaskbar =
                     false;
 
 
-                // -------------------------------------------------
-                // ثبت در Custom Taskbar
-                // -------------------------------------------------
+                // =================================================
+                // ثبت Taskbar
+                // =================================================
 
                 RegisterFormInTaskbar(
                     newForm);
 
 
-                // -------------------------------------------------
-                // نمایش بدون Owner
-                // -------------------------------------------------
+                // =================================================
+                // Active Form
+                // =================================================
 
-                newForm.Show(Owner == null ? this : Owner);
+                activeTaskbarForm =
+                    newForm;
+
+
+                // =================================================
+                // نمایش
+                // =================================================
+
+                newForm.Show(
+                    Owner == null
+                        ? this
+                        : Owner);
+
+
+                newForm.ShowInTaskbar =
+                    false;
+
+
+                newForm.BringToFront();
+
+                newForm.Activate();
+
+
+                UpdateAllTaskbarButtons();
             }
             catch (Exception ex)
             {
@@ -1097,13 +1154,8 @@ namespace AiProjects
 
 
         // =========================================================
-        // INITIALIZE CUSTOM TASKBAR
+        // INITIALIZE WINDOWS 11 STYLE TASKBAR
         // =========================================================
-
-        // =========================================================
-        // INITIALIZE CUSTOM TASKBAR
-        // =========================================================
-        private FlowLayoutPanel taskbarFlow;
 
         private void InitializeCustomTaskbar()
         {
@@ -1112,7 +1164,7 @@ namespace AiProjects
 
 
             // =====================================================
-            // Main Taskbar Panel
+            // Main Taskbar
             // =====================================================
 
             customTaskbar =
@@ -1125,21 +1177,29 @@ namespace AiProjects
                         DockStyle.Bottom,
 
                     Height =
-                        45,
+                        TaskbarHeight,
 
                     BackColor =
                         Color.FromArgb(
-                            35,
-                            35,
-                            35),
+                            243,
+                            243,
+                            243),
 
                     Padding =
-                        new Padding(5)
+                        new Padding(
+                            8,
+                            6,
+                            8,
+                            6)
                 };
 
 
+            customTaskbar.Paint +=
+                CustomTaskbar_Paint;
+
+
             // =====================================================
-            // FlowLayout
+            // Flow
             // =====================================================
 
             taskbarFlow =
@@ -1161,7 +1221,7 @@ namespace AiProjects
                         false,
 
                     AutoScroll =
-                        true,
+                        false,
 
                     Padding =
                         new Padding(0),
@@ -1171,8 +1231,12 @@ namespace AiProjects
                 };
 
 
+            taskbarFlow.Resize +=
+                TaskbarFlow_Resize;
+
+
             // =====================================================
-            // اضافه کردن Flow به Taskbar
+            // Add Flow
             // =====================================================
 
             customTaskbar.Controls.Add(
@@ -1180,7 +1244,7 @@ namespace AiProjects
 
 
             // =====================================================
-            // اضافه کردن Taskbar به MainForm
+            // Add Taskbar
             // =====================================================
 
             Controls.Add(
@@ -1191,9 +1255,35 @@ namespace AiProjects
         }
 
 
+        // =========================================================
+        // TASKBAR PAINT
+        // =========================================================
+
+        private void CustomTaskbar_Paint(
+            object sender,
+            PaintEventArgs e)
+        {
+            using (
+                Pen pen =
+                    new Pen(
+                        Color.FromArgb(
+                            225,
+                            225,
+                            225),
+                        1))
+            {
+                e.Graphics.DrawLine(
+                    pen,
+                    0,
+                    0,
+                    customTaskbar.Width,
+                    0);
+            }
+        }
+
 
         // =========================================================
-        // REGISTER FORM IN CUSTOM TASKBAR
+        // REGISTER FORM IN TASKBAR
         // =========================================================
 
         private void RegisterFormInTaskbar(
@@ -1207,20 +1297,19 @@ namespace AiProjects
                 return;
 
 
-            if (taskbarItems.ContainsKey(form))
+            if (taskbarItems.ContainsKey(
+                form))
+            {
                 return;
+            }
 
-
-            // =====================================================
-            // خیلی مهم
-            // =====================================================
 
             form.ShowInTaskbar =
                 false;
 
 
             // =====================================================
-            // Button
+            // Taskbar Button
             // =====================================================
 
             Button taskButton =
@@ -1231,19 +1320,16 @@ namespace AiProjects
                         form.Name,
 
                     Width =
-                        160,
+                        TaskbarButtonDefaultWidth,
 
                     Height =
-                        35,
+                        TaskbarButtonHeight,
 
                     AutoSize =
                         false,
 
                     Text =
-                        string.IsNullOrWhiteSpace(
-                            form.Text)
-                            ? form.Name
-                            : form.Text,
+                        GetFormTitle(form),
 
                     Tag =
                         form,
@@ -1253,80 +1339,112 @@ namespace AiProjects
 
                     BackColor =
                         Color.FromArgb(
-                            55,
-                            55,
-                            55),
+                            243,
+                            243,
+                            243),
 
                     ForeColor =
-                        Color.White,
+                        Color.FromArgb(
+                            32,
+                            32,
+                            32),
 
                     Cursor =
                         Cursors.Hand,
 
                     Margin =
-                        new Padding(2),
+                        new Padding(
+                            3,
+                            0,
+                            3,
+                            0),
+
+                    Padding =
+                        new Padding(
+                            8,
+                            0,
+                            8,
+                            0),
 
                     TextAlign =
-                        ContentAlignment.MiddleCenter
+                        ContentAlignment.MiddleCenter,
+
+                    UseCompatibleTextRendering =
+                        true
                 };
 
 
-            // -----------------------------------------------------
+            // =====================================================
             // Border
-            // -----------------------------------------------------
+            // =====================================================
 
             taskButton.FlatAppearance.BorderSize =
                 0;
 
 
-            taskButton.FlatAppearance.MouseOverBackColor =
+            taskButton.FlatAppearance
+                .MouseOverBackColor =
                 Color.FromArgb(
-                    75,
-                    75,
-                    75);
+                    230,
+                    230,
+                    230);
 
 
-            taskButton.FlatAppearance.MouseDownBackColor =
+            taskButton.FlatAppearance
+                .MouseDownBackColor =
                 Color.FromArgb(
-                    90,
-                    90,
-                    90);
+                    215,
+                    215,
+                    215);
 
 
-            // -----------------------------------------------------
+            // =====================================================
+            // Rounded
+            // =====================================================
+
+            MakeRoundedControl(
+                taskButton,
+                8);
+
+
+            // =====================================================
             // Click
-            // -----------------------------------------------------
+            // =====================================================
 
             taskButton.Click +=
                 TaskbarButton_Click;
 
 
-            // -----------------------------------------------------
+            // =====================================================
+            // Hover
+            // =====================================================
+
+            taskButton.MouseEnter +=
+                TaskbarButton_MouseEnter;
+
+            taskButton.MouseLeave +=
+                TaskbarButton_MouseLeave;
+
+
+            // =====================================================
             // Form Events
-            // -----------------------------------------------------
+            // =====================================================
 
             form.Resize +=
                 ChildForm_Resize;
 
-
             form.Activated +=
                 ChildForm_Activated;
 
-
             form.Deactivate +=
                 ChildForm_Deactivate;
-
 
             form.FormClosed +=
                 ChildForm_FormClosed;
 
 
-            // -----------------------------------------------------
-            // اضافه کردن به Dictionary
-            // -----------------------------------------------------
-
             // =====================================================
-            // اضافه کردن به Dictionary
+            // Dictionary
             // =====================================================
 
             taskbarItems.Add(
@@ -1335,7 +1453,7 @@ namespace AiProjects
 
 
             // =====================================================
-            // اضافه کردن Button به FlowLayout
+            // Add Button
             // =====================================================
 
             taskbarFlow.Controls.Add(
@@ -1343,121 +1461,231 @@ namespace AiProjects
 
 
             // =====================================================
-            // وضعیت اولیه
+            // Icon
+            // =====================================================
+
+            AddFormIconToTaskbarItem(
+                form,
+                taskButton);
+
+
+            // =====================================================
+            // Update
             // =====================================================
 
             UpdateTaskbarButton(
                 form);
 
-            ResizeTaskbarButtons();
 
-            AddFormIconToTaskbarItem(form, taskButton);
+            ResizeTaskbarButtons();
         }
 
-        void AddFormIconToTaskbarItem(Form form, Button taskButton)
+
+        // =========================================================
+        // GET FORM TITLE
+        // =========================================================
+
+        private string GetFormTitle(
+            Form form)
         {
-            // =====================================================
-            // آیکون Form
-            // =====================================================
+            if (form == null)
+                return "";
 
-            if (form.Icon != null)
+
+            string title =
+                string.IsNullOrWhiteSpace(
+                    form.Text)
+                    ? form.Name
+                    : form.Text;
+
+
+            return title;
+        }
+
+
+        // =========================================================
+        // ADD FORM ICON
+        // =========================================================
+
+        private void AddFormIconToTaskbarItem(
+            Form form,
+            Button taskButton)
+        {
+            if (form == null ||
+                taskButton == null)
             {
-                int imageWidth = taskButton.Width / 6;
+                return;
+            }
 
-                using (Bitmap original = form.Icon.ToBitmap())
+
+            if (form.Icon == null)
+                return;
+
+
+            try
+            {
+                using (
+                    Bitmap original =
+                        form.Icon.ToBitmap())
                 {
-                    double ratio =
-                        (double)original.Height /
-                        original.Width;
+                    int iconSize =
+                        22;
 
-                    int imageHeight =
-                        (int)(imageWidth * ratio);
 
                     Bitmap resized =
                         new Bitmap(
-                            imageWidth,
-                            imageHeight);
+                            iconSize,
+                            iconSize);
 
-                    using (Graphics g =
-                        Graphics.FromImage(resized))
+
+                    using (
+                        Graphics g =
+                            Graphics.FromImage(
+                                resized))
                     {
+                        g.Clear(
+                            Color.Transparent);
+
+
                         g.InterpolationMode =
-                            System.Drawing.Drawing2D
-                                .InterpolationMode.HighQualityBicubic;
+                            InterpolationMode
+                                .HighQualityBicubic;
+
+
+                        g.SmoothingMode =
+                            SmoothingMode
+                                .HighQuality;
+
+
+                        g.PixelOffsetMode =
+                            PixelOffsetMode
+                                .HighQuality;
+
 
                         g.DrawImage(
                             original,
-                            0,
-                            0,
-                            imageWidth,
-                            imageHeight);
+                            new Rectangle(
+                                0,
+                                0,
+                                iconSize,
+                                iconSize));
                     }
 
-                    taskButton.Image = resized;
+
+                    taskButton.Image =
+                        resized;
                 }
 
-                //taskButton.Padding =
-                //    new Padding(8, 0, 8, 0);
 
                 taskButton.ImageAlign =
                     ContentAlignment.MiddleLeft;
 
+
                 taskButton.TextImageRelation =
-                    TextImageRelation.ImageBeforeText;
+                    TextImageRelation
+                        .ImageBeforeText;
+
 
                 taskButton.TextAlign =
                     ContentAlignment.MiddleCenter;
             }
+            catch
+            {
+                // بدون Icon نیز Taskbar کار می‌کند.
+            }
         }
+
+
+        // =========================================================
+        // RESIZE TASKBAR BUTTONS
+        // =========================================================
 
         private void ResizeTaskbarButtons()
         {
             if (taskbarFlow == null)
                 return;
 
-            int count = taskbarFlow.Controls.Count;
+
+            int count =
+                taskbarFlow.Controls.Count;
+
 
             if (count == 0)
                 return;
 
-            const int defaultWidth = 160;
-            const int minWidth = 60;
-
-            int marginWidth = 4;
 
             int availableWidth =
                 taskbarFlow.ClientSize.Width;
 
-            // عرض موردنیاز با اندازه پیشفرض
+
+            const int marginWidth =
+                6;
+
+
             int requiredWidth =
-                (defaultWidth + marginWidth) * count;
+                count *
+                (
+                    TaskbarButtonDefaultWidth +
+                    marginWidth
+                );
+
 
             int buttonWidth;
 
-            // اگر جا داریم، همان 160 باقی بماند
-            if (requiredWidth <= availableWidth)
+
+            // =====================================================
+            // فضای کافی
+            // =====================================================
+
+            if (requiredWidth <=
+                availableWidth)
             {
-                buttonWidth = defaultWidth;
+                buttonWidth =
+                    TaskbarButtonDefaultWidth;
             }
             else
             {
-                // اگر جا نداریم، Buttonها کوچک شوند
                 buttonWidth =
-                    (availableWidth - (count * marginWidth))
+                    (
+                        availableWidth -
+                        (count * marginWidth)
+                    )
                     / count;
 
-                if (buttonWidth < minWidth)
-                    buttonWidth = minWidth;
+
+                if (buttonWidth <
+                    TaskbarButtonMinWidth)
+                {
+                    buttonWidth =
+                        TaskbarButtonMinWidth;
+                }
             }
 
-            foreach (Control control in taskbarFlow.Controls)
+
+            // =====================================================
+            // Apply
+            // =====================================================
+
+            foreach (
+                Control control
+                in taskbarFlow.Controls)
             {
                 if (control is Button button)
                 {
-                    button.Width = buttonWidth;
+                    button.Width =
+                        buttonWidth;
+
+                    button.Height =
+                        TaskbarButtonHeight;
+
+
+                    MakeRoundedControl(
+                        button,
+                        8);
                 }
             }
         }
+
 
         // =========================================================
         // TASKBAR BUTTON CLICK
@@ -1487,51 +1715,249 @@ namespace AiProjects
                 return;
 
 
-            // -----------------------------------------------------
-            // نمایش
-            // -----------------------------------------------------
+            // =====================================================
+            // Active Form => Hide
+            // =====================================================
 
-            if (Application.OpenForms[form.Name] == null)
-                form.Show(Owner == null ? this : Owner);
-            else
+            if (
+                activeTaskbarForm == form &&
+                form.Visible &&
+                Form.ActiveForm == form)
             {
-                if (!form.Visible)
-                    form.Visible = true;
-                else if(activeTaskbarForm == form)
-                    form.Visible = false;
+                form.Hide();
+
+                activeTaskbarForm =
+                    null;
+
+                UpdateAllTaskbarButtons();
+
+                return;
             }
 
 
-            // -----------------------------------------------------
-            // جلوگیری از Windows Taskbar
-            // -----------------------------------------------------
+            // =====================================================
+            // Hidden
+            // =====================================================
+
+            if (!form.Visible)
+            {
+                form.Show(
+                    Owner == null
+                        ? this
+                        : Owner);
+            }
+
+
+            // =====================================================
+            // Minimized
+            // =====================================================
+
+            if (activeTaskbarForm == form)
+            {
+                form.Visible = false;
+                activeTaskbarForm = null;
+            }else
+            {
+                form.BringToFront();
+                form.Activate();
+                activeTaskbarForm = form;
+            }
+
+
+            // =====================================================
+            // Windows Taskbar
+            // =====================================================
 
             form.ShowInTaskbar =
-                false;
+            false;
 
 
-            // -----------------------------------------------------
-            // Normal
-            // -----------------------------------------------------
+            // =====================================================
+            // Active
+            // =====================================================
 
-            form.WindowState =
-                FormWindowState.Normal;
+            //if (activeTaskbarForm == form)
+            //{
+            //    if (form.Visible)
+            //        form.Visible = false;
+            //}
+            //else
+            //{
+
+            //activeTaskbarForm = form;
+            //}
 
 
-            // -----------------------------------------------------
-            // فعال
-            // -----------------------------------------------------
-
-            form.BringToFront();
-
-            form.Activate();
-
-
-            // -----------------------------------------------------
+            // =====================================================
             // Update
-            // -----------------------------------------------------
+            // =====================================================
 
             UpdateAllTaskbarButtons();
+        }
+
+
+        // =========================================================
+        // TASKBAR BUTTON MOUSE ENTER
+        // =========================================================
+
+        private void TaskbarButton_MouseEnter(
+            object sender,
+            EventArgs e)
+        {
+            Button button =
+                sender as Button;
+
+
+            if (button == null)
+                return;
+
+
+            Form form =
+                button.Tag as Form;
+
+
+            if (form == null)
+                return;
+
+
+            if (Form.ActiveForm ==
+                form)
+            {
+                button.BackColor =
+                    Color.FromArgb(
+                        215,
+                        232,
+                        250);
+            }
+            else
+            {
+                button.BackColor =
+                    Color.FromArgb(
+                        230,
+                        230,
+                        230);
+            }
+        }
+
+
+        // =========================================================
+        // TASKBAR BUTTON MOUSE LEAVE
+        // =========================================================
+
+        private void TaskbarButton_MouseLeave(
+            object sender,
+            EventArgs e)
+        {
+            Button button =
+                sender as Button;
+
+
+            if (button == null)
+                return;
+
+
+            Form form =
+                button.Tag as Form;
+
+
+            if (form == null)
+                return;
+
+
+            UpdateTaskbarButton(
+                form);
+        }
+
+
+        // =========================================================
+        // MAKE ROUNDED CONTROL
+        // =========================================================
+
+        private void MakeRoundedControl(
+            Control control,
+            int radius)
+        {
+            if (control == null)
+                return;
+
+
+            if (control.Width <= 0 ||
+                control.Height <= 0)
+            {
+                return;
+            }
+
+
+            GraphicsPath path =
+                new GraphicsPath();
+
+
+            int diameter =
+                radius * 2;
+
+
+            Rectangle rect =
+                new Rectangle(
+                    0,
+                    0,
+                    control.Width,
+                    control.Height);
+
+
+            path.AddArc(
+                rect.X,
+                rect.Y,
+                diameter,
+                diameter,
+                180,
+                90);
+
+
+            path.AddArc(
+                rect.Right - diameter,
+                rect.Y,
+                diameter,
+                diameter,
+                270,
+                90);
+
+
+            path.AddArc(
+                rect.Right - diameter,
+                rect.Bottom - diameter,
+                diameter,
+                diameter,
+                0,
+                90);
+
+
+            path.AddArc(
+                rect.X,
+                rect.Bottom - diameter,
+                diameter,
+                diameter,
+                90,
+                90);
+
+
+            path.CloseFigure();
+
+
+            Region oldRegion =
+                control.Region;
+
+
+            control.Region =
+                new Region(path);
+
+
+            if (oldRegion != null)
+            {
+                oldRegion.Dispose();
+            }
+
+
+            path.Dispose();
         }
 
 
@@ -1565,23 +1991,24 @@ namespace AiProjects
             if (form.WindowState ==
                 FormWindowState.Minimized)
             {
-                // اول Normal
                 form.WindowState =
                     FormWindowState.Normal;
 
 
-                // سپس Hide
                 form.Hide();
 
-
-                // مهم:
-                // دوباره Windows Taskbar را خاموش کن
 
                 form.ShowInTaskbar =
                     false;
 
 
-                // Custom Taskbar باقی می‌ماند
+                if (activeTaskbarForm ==
+                    form)
+                {
+                    activeTaskbarForm =
+                        null;
+                }
+
 
                 UpdateTaskbarButton(
                     form);
@@ -1598,7 +2025,6 @@ namespace AiProjects
         // =========================================================
         // CHILD FORM ACTIVATED
         // =========================================================
-        private Form activeTaskbarForm = null;
 
         private void ChildForm_Activated(
             object sender,
@@ -1611,7 +2037,10 @@ namespace AiProjects
             if (form == null)
                 return;
 
-            activeTaskbarForm = form;
+
+            //activeTaskbarForm =
+                //form;
+
 
             form.ShowInTaskbar =
                 false;
@@ -1664,14 +2093,31 @@ namespace AiProjects
                 form,
                 out button))
             {
-                if (customTaskbar != null)
+                if (taskbarFlow != null &&
+                    !taskbarFlow.IsDisposed)
                 {
-                    customTaskbar.Controls.Remove(
+                    taskbarFlow.Controls.Remove(
                         button);
                 }
 
 
-                button.Dispose();
+                if (button != null &&
+                    !button.IsDisposed)
+                {
+                    if (button.Image != null)
+                    {
+                        Image image =
+                            button.Image;
+
+                        button.Image =
+                            null;
+
+                        image.Dispose();
+                    }
+
+
+                    button.Dispose();
+                }
 
 
                 taskbarItems.Remove(
@@ -1679,9 +2125,17 @@ namespace AiProjects
             }
 
 
-            // -----------------------------------------------------
-            // Event ها
-            // -----------------------------------------------------
+            if (activeTaskbarForm ==
+                form)
+            {
+                activeTaskbarForm =
+                    null;
+            }
+
+
+            // =====================================================
+            // Events
+            // =====================================================
 
             form.Resize -=
                 ChildForm_Resize;
@@ -1694,6 +2148,11 @@ namespace AiProjects
 
             form.FormClosed -=
                 ChildForm_FormClosed;
+
+
+            ResizeTaskbarButtons();
+
+            UpdateAllTaskbarButtons();
         }
 
 
@@ -1719,20 +2178,17 @@ namespace AiProjects
             }
 
 
-            // -----------------------------------------------------
+            // =====================================================
             // Text
-            // -----------------------------------------------------
+            // =====================================================
 
             button.Text =
-                string.IsNullOrWhiteSpace(
-                    form.Text)
-                    ? form.Name
-                    : form.Text;
+                GetFormTitle(form);
 
 
-            // -----------------------------------------------------
-            // Minimized / Hidden
-            // -----------------------------------------------------
+            // =====================================================
+            // Hidden / Minimized
+            // =====================================================
 
             if (!form.Visible ||
                 form.WindowState ==
@@ -1740,43 +2196,79 @@ namespace AiProjects
             {
                 button.BackColor =
                     Color.FromArgb(
-                        70,
-                        70,
-                        70);
+                        243,
+                        243,
+                        243);
 
                 button.ForeColor =
-                    Color.LightGray;
+                    Color.FromArgb(
+                        90,
+                        90,
+                        90);
+
+                button.FlatAppearance
+                    .MouseOverBackColor =
+                    Color.FromArgb(
+                        230,
+                        230,
+                        230);
 
                 return;
             }
 
 
-            // -----------------------------------------------------
+            // =====================================================
             // Active
-            // -----------------------------------------------------
+            // =====================================================
 
-            if (Form.ActiveForm == form)
+            if (Form.ActiveForm ==
+                form)
             {
                 button.BackColor =
                     Color.FromArgb(
-                        0,
-                        120,
-                        215);
+                        225,
+                        238,
+                        252);
 
                 button.ForeColor =
-                    Color.White;
+                    Color.FromArgb(
+                        0,
+                        80,
+                        160);
+
+                button.FlatAppearance
+                    .MouseOverBackColor =
+                    Color.FromArgb(
+                        215,
+                        232,
+                        250);
             }
             else
             {
                 button.BackColor =
                     Color.FromArgb(
-                        55,
-                        55,
-                        55);
+                        243,
+                        243,
+                        243);
 
                 button.ForeColor =
-                    Color.White;
+                    Color.FromArgb(
+                        32,
+                        32,
+                        32);
+
+                button.FlatAppearance
+                    .MouseOverBackColor =
+                    Color.FromArgb(
+                        230,
+                        230,
+                        230);
             }
+
+
+            MakeRoundedControl(
+                button,
+                8);
         }
 
 
@@ -1810,9 +2302,9 @@ namespace AiProjects
         protected override void OnFormClosed(
             FormClosedEventArgs e)
         {
-            // -----------------------------------------------------
-            // پاک کردن Event ها
-            // -----------------------------------------------------
+            // =====================================================
+            // Remove Events
+            // =====================================================
 
             foreach (
                 Form form
@@ -1839,8 +2331,43 @@ namespace AiProjects
             }
 
 
+            // =====================================================
+            // Dispose Taskbar Buttons
+            // =====================================================
+
+            foreach (
+                Button button
+                in taskbarItems.Values.ToList())
+            {
+                if (button == null ||
+                    button.IsDisposed)
+                {
+                    continue;
+                }
+
+
+                if (button.Image != null)
+                {
+                    Image image =
+                        button.Image;
+
+                    button.Image =
+                        null;
+
+                    image.Dispose();
+                }
+
+
+                button.Dispose();
+            }
+
+
             taskbarItems.Clear();
 
+
+            // =====================================================
+            // Dispose Taskbar
+            // =====================================================
 
             if (customTaskbar != null)
             {
@@ -1850,6 +2377,18 @@ namespace AiProjects
                     null;
             }
 
+
+            taskbarFlow =
+                null;
+
+
+            activeTaskbarForm =
+                null;
+
+
+            // =====================================================
+            // Base
+            // =====================================================
 
             base.OnFormClosed(e);
         }
