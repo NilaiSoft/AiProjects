@@ -25,6 +25,9 @@ namespace AiProjects {
         /// </summary>
         private void InitializeComponent() {
             this.menuStrip1 = new System.Windows.Forms.MenuStrip();
+            this.customTaskbar = new System.Windows.Forms.Panel();
+            this.taskbarFlow = new System.Windows.Forms.FlowLayoutPanel();
+            this.customTaskbar.SuspendLayout();
             this.SuspendLayout();
             // 
             // menuStrip1
@@ -35,16 +38,39 @@ namespace AiProjects {
             this.menuStrip1.TabIndex = 0;
             this.menuStrip1.Text = "menuStrip1";
             // 
+            // customTaskbar
+            // 
+            this.customTaskbar.Controls.Add(this.taskbarFlow);
+            this.customTaskbar.Dock = System.Windows.Forms.DockStyle.Bottom;
+            this.customTaskbar.Location = new System.Drawing.Point(0, 398);
+            this.customTaskbar.Name = "customTaskbar";
+            this.customTaskbar.Padding = new System.Windows.Forms.Padding(8, 6, 8, 6);
+            this.customTaskbar.Size = new System.Drawing.Size(800, 52);
+            this.customTaskbar.TabIndex = 1;
+            this.customTaskbar.Paint += new System.Windows.Forms.PaintEventHandler(this.CustomTaskbar_Paint);
+            // 
+            // taskbarFlow
+            // 
+            this.taskbarFlow.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.taskbarFlow.Location = new System.Drawing.Point(8, 6);
+            this.taskbarFlow.Name = "taskbarFlow";
+            this.taskbarFlow.Size = new System.Drawing.Size(784, 40);
+            this.taskbarFlow.TabIndex = 0;
+            this.taskbarFlow.WrapContents = false;
+            this.taskbarFlow.Resize += new System.EventHandler(this.TaskbarFlow_Resize);
+            // 
             // MainForm
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(800, 450);
+            this.Controls.Add(this.customTaskbar);
             this.Controls.Add(this.menuStrip1);
             this.MainMenuStrip = this.menuStrip1;
             this.Name = "MainForm";
             this.Text = "MainForm";
             this.WindowState = System.Windows.Forms.FormWindowState.Maximized;
+            this.customTaskbar.ResumeLayout(false);
             this.ResumeLayout(false);
             this.PerformLayout();
 
@@ -53,5 +79,7 @@ namespace AiProjects {
         #endregion
 
         private System.Windows.Forms.MenuStrip menuStrip1;
+        private System.Windows.Forms.Panel customTaskbar;
+        private System.Windows.Forms.FlowLayoutPanel taskbarFlow;
     }
 }

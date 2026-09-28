@@ -27,10 +27,6 @@ namespace AiProjects
         // Windows 11 Style Custom Taskbar
         // =========================================================
 
-        private Panel customTaskbar;
-
-        private FlowLayoutPanel taskbarFlow;
-
         private readonly Dictionary<Form, Button> taskbarItems =
             new Dictionary<Form, Button>();
 
@@ -230,19 +226,6 @@ namespace AiProjects
             // =====================================================
 
             LoadMainMenu(lst);
-
-
-            // =====================================================
-            // Custom Taskbar
-            // =====================================================
-
-            InitializeCustomTaskbar();
-
-            taskbarFlow.Resize +=
-                TaskbarFlow_Resize;
-
-            taskbarFlow.AutoScroll =
-                false;
         }
 
 
@@ -1154,108 +1137,6 @@ namespace AiProjects
 
 
         // =========================================================
-        // INITIALIZE WINDOWS 11 STYLE TASKBAR
-        // =========================================================
-
-        private void InitializeCustomTaskbar()
-        {
-            if (customTaskbar != null)
-                return;
-
-
-            // =====================================================
-            // Main Taskbar
-            // =====================================================
-
-            customTaskbar =
-                new Panel
-                {
-                    Name =
-                        "customTaskbar",
-
-                    Dock =
-                        DockStyle.Bottom,
-
-                    Height =
-                        TaskbarHeight,
-
-                    BackColor =
-                        Color.FromArgb(
-                            243,
-                            243,
-                            243),
-
-                    Padding =
-                        new Padding(
-                            8,
-                            6,
-                            8,
-                            6)
-                };
-
-
-            customTaskbar.Paint +=
-                CustomTaskbar_Paint;
-
-
-            // =====================================================
-            // Flow
-            // =====================================================
-
-            taskbarFlow =
-                new FlowLayoutPanel
-                {
-                    Name =
-                        "taskbarFlow",
-
-                    Dock =
-                        DockStyle.Fill,
-
-                    BackColor =
-                        Color.Transparent,
-
-                    FlowDirection =
-                        FlowDirection.LeftToRight,
-
-                    WrapContents =
-                        false,
-
-                    AutoScroll =
-                        false,
-
-                    Padding =
-                        new Padding(0),
-
-                    Margin =
-                        new Padding(0)
-                };
-
-
-            taskbarFlow.Resize +=
-                TaskbarFlow_Resize;
-
-
-            // =====================================================
-            // Add Flow
-            // =====================================================
-
-            customTaskbar.Controls.Add(
-                taskbarFlow);
-
-
-            // =====================================================
-            // Add Taskbar
-            // =====================================================
-
-            Controls.Add(
-                customTaskbar);
-
-
-            customTaskbar.BringToFront();
-        }
-
-
-        // =========================================================
         // TASKBAR PAINT
         // =========================================================
 
@@ -1378,24 +1259,26 @@ namespace AiProjects
             // Border
             // =====================================================
 
-            taskButton.FlatAppearance.BorderSize =
-                0;
+            taskButton.FlatAppearance.BorderColor = Color.FromArgb(
+                        215,
+                        232,
+                        250);
 
 
-            taskButton.FlatAppearance
-                .MouseOverBackColor =
-                Color.FromArgb(
-                    230,
-                    230,
-                    230);
+            //taskButton.FlatAppearance
+            //    .MouseOverBackColor =
+            //    Color.FromArgb(
+            //        230,
+            //        230,
+            //        230);
 
 
-            taskButton.FlatAppearance
-                .MouseDownBackColor =
-                Color.FromArgb(
-                    215,
-                    215,
-                    215);
+            //taskButton.FlatAppearance
+            //    .MouseDownBackColor =
+            //    Color.FromArgb(
+            //        215,
+            //        215,
+            //        215);
 
 
             // =====================================================
@@ -1602,10 +1485,6 @@ namespace AiProjects
 
         private void ResizeTaskbarButtons()
         {
-            if (taskbarFlow == null)
-                return;
-
-
             int count =
                 taskbarFlow.Controls.Count;
 
@@ -1756,7 +1635,8 @@ namespace AiProjects
             {
                 form.Visible = false;
                 activeTaskbarForm = null;
-            }else
+            }
+            else
             {
                 form.BringToFront();
                 form.Activate();
@@ -2039,7 +1919,7 @@ namespace AiProjects
 
 
             //activeTaskbarForm =
-                //form;
+            //form;
 
 
             form.ShowInTaskbar =
@@ -2206,12 +2086,12 @@ namespace AiProjects
                         90,
                         90);
 
-                button.FlatAppearance
-                    .MouseOverBackColor =
-                    Color.FromArgb(
-                        230,
-                        230,
-                        230);
+                //button.FlatAppearance
+                //    .MouseOverBackColor =
+                //    Color.FromArgb(
+                //        230,
+                //        230,
+                //        230);
 
                 return;
             }
@@ -2236,12 +2116,12 @@ namespace AiProjects
                         80,
                         160);
 
-                button.FlatAppearance
-                    .MouseOverBackColor =
-                    Color.FromArgb(
-                        215,
-                        232,
-                        250);
+                //button.FlatAppearance
+                //    .MouseOverBackColor =
+                //    Color.FromArgb(
+                //        215,
+                //        232,
+                //        250);
             }
             else
             {
@@ -2257,12 +2137,12 @@ namespace AiProjects
                         32,
                         32);
 
-                button.FlatAppearance
-                    .MouseOverBackColor =
-                    Color.FromArgb(
-                        230,
-                        230,
-                        230);
+                //button.FlatAppearance
+                //    .MouseOverBackColor =
+                //    Color.FromArgb(
+                //        230,
+                //        230,
+                //        230);
             }
 
 
