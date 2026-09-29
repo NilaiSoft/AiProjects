@@ -1,300 +1,506 @@
-﻿
-using System.Drawing;
+﻿using System.Drawing;
 using System.Windows.Forms;
 
 namespace AiProjects
 {
     partial class frmAiChatbot
     {
-        /// <summary>
-        /// Required designer variable.
-        /// </summary>
         private System.ComponentModel.IContainer components = null;
-        // ==============================
-        // Controls
-        // ==============================
 
         private Panel pnlHeader;
         private Label lblTitle;
         private Label lblStatus;
 
+        private Panel pnlSidebar;
+        private Label lblChats;
+        private Button btnNewChat;
+        private Button btnDeleteChat;
+        private ListBox lstChats;
+
+        private Panel pnlChat;
         private RichTextBox rtbChat;
 
         private Panel pnlBottom;
         private TextBox txtMessage;
         private Button btnSend;
-        /// <summary>
-        /// Clean up any resources being used.
-        /// </summary>
-        /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
+
+
         protected override void Dispose(bool disposing)
         {
             if (disposing && (components != null))
             {
                 components.Dispose();
             }
+
             base.Dispose(disposing);
         }
 
-        #region Windows Form Designer generated code
 
-        /// <summary>
-        /// Required method for Designer support - do not modify
-        /// the contents of this method with the code editor.
-        /// </summary>
         private void InitializeComponent()
         {
-            this.components = new System.ComponentModel.Container();
-            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(800, 450);
-            this.Text = "AiChatBot";
+            this.components =
+                new System.ComponentModel.Container();
 
-            // ------------------------------
-            // Form
-            // ------------------------------
 
-            this.Text = "Ai ChatBot";
+            // ==========================================
+            // FORM
+            // ==========================================
+
+            this.SuspendLayout();
+
+            this.Text =
+                "AI ChatBot";
 
             this.StartPosition =
                 FormStartPosition.CenterScreen;
 
-            this.Size =
-                new Size(900, 650);
+            this.ClientSize =
+                new Size(1100, 700);
 
             this.MinimumSize =
-                new Size(700, 500);
+                new Size(850, 550);
 
             this.BackColor =
                 Color.White;
 
             this.Font =
-                new Font("Tahoma", 10);
+                new Font(
+                    "Tahoma",
+                    9F);
 
 
-            // ------------------------------
-            // Header
-            // ------------------------------
+            // ==========================================
+            // HEADER
+            // ==========================================
 
-            pnlHeader = new Panel();
+            this.pnlHeader =
+                new Panel();
 
-            pnlHeader.Dock =
+            this.pnlHeader.Dock =
                 DockStyle.Top;
 
-            pnlHeader.Height =
+            this.pnlHeader.Height =
                 65;
 
-            pnlHeader.BackColor =
-                Color.FromArgb(32, 33, 36);
+            this.pnlHeader.BackColor =
+                Color.FromArgb(
+                    32,
+                    33,
+                    36);
 
 
-            // ------------------------------
-            // Title
-            // ------------------------------
+            // TITLE
 
-            lblTitle = new Label();
+            this.lblTitle =
+                new Label();
 
-            lblTitle.Text =
-                "🤖  Ai ChatBot";
-
-            lblTitle.ForeColor =
-                Color.White;
-
-            lblTitle.Font =
-                new Font(
-                    "Tahoma",
-                    14,
-                    FontStyle.Bold);
-
-            lblTitle.AutoSize =
+            this.lblTitle.AutoSize =
                 true;
 
-            lblTitle.Location =
-                new Point(20, 12);
+            this.lblTitle.Text =
+                "🤖  AI ChatBot";
+
+            this.lblTitle.ForeColor =
+                Color.White;
+
+            this.lblTitle.Font =
+                new Font(
+                    "Tahoma",
+                    14F,
+                    FontStyle.Bold);
+
+            this.lblTitle.Location =
+                new Point(
+                    20,
+                    10);
 
 
-            // ------------------------------
-            // Status
-            // ------------------------------
+            // STATUS
 
-            lblStatus = new Label();
+            this.lblStatus =
+                new Label();
 
-            lblStatus.Text =
+            this.lblStatus.AutoSize =
+                true;
+
+            this.lblStatus.Text =
                 "● آماده";
 
-            lblStatus.ForeColor =
+            this.lblStatus.ForeColor =
                 Color.LightGreen;
 
-            lblStatus.Font =
+            this.lblStatus.Font =
                 new Font(
                     "Tahoma",
-                    9);
+                    9F);
 
-            lblStatus.AutoSize =
-                true;
-
-            lblStatus.Location =
-                new Point(22, 39);
-
-
-            pnlHeader.Controls.Add(
-                lblTitle);
-
-            pnlHeader.Controls.Add(
-                lblStatus);
+            this.lblStatus.Location =
+                new Point(
+                    22,
+                    40);
 
 
-            // ------------------------------
-            // Chat
-            // ------------------------------
+            this.pnlHeader.Controls.Add(
+                this.lblTitle);
 
-            rtbChat = new RichTextBox();
+            this.pnlHeader.Controls.Add(
+                this.lblStatus);
 
-            rtbChat.Dock =
-                DockStyle.Fill;
 
-            rtbChat.ReadOnly =
-                true;
+            // ==========================================
+            // SIDEBAR
+            // ==========================================
 
-            rtbChat.BorderStyle =
-                BorderStyle.None;
+            this.pnlSidebar =
+                new Panel();
 
-            rtbChat.BackColor =
+            this.pnlSidebar.Dock =
+                DockStyle.Left;
+
+            this.pnlSidebar.Width =
+                250;
+
+            this.pnlSidebar.BackColor =
                 Color.FromArgb(
-                    248,
-                    249,
-                    250);
-
-            rtbChat.Font =
-                new Font(
-                    "Tahoma",
-                    10);
-
-            rtbChat.Padding =
-                new Padding(20);
+                    245,
+                    246,
+                    248);
 
 
-            // ------------------------------
-            // Bottom Panel
-            // ------------------------------
+            // LABEL
 
-            pnlBottom = new Panel();
+            this.lblChats =
+                new Label();
 
-            pnlBottom.Dock =
-                DockStyle.Bottom;
-
-            pnlBottom.Height =
-                75;
-
-            pnlBottom.BackColor =
-                Color.White;
-
-            pnlBottom.Padding =
-                new Padding(
-                    15,
-                    12,
-                    15,
-                    12);
-
-
-            // ------------------------------
-            // Message TextBox
-            // ------------------------------
-
-            txtMessage = new TextBox();
-
-            txtMessage.Multiline =
+            this.lblChats.AutoSize =
                 true;
 
-            txtMessage.Font =
+            this.lblChats.Text =
+                "گفتگوها";
+
+            this.lblChats.Font =
                 new Font(
                     "Tahoma",
-                    10);
-
-            txtMessage.BorderStyle =
-                BorderStyle.FixedSingle;
-
-            txtMessage.Dock =
-                DockStyle.Fill;
-
-            txtMessage.Height =
-                45;
-
-
-            // ------------------------------
-            // Send Button
-            // ------------------------------
-
-            btnSend = new Button();
-
-            btnSend.Text =
-                "ارسال";
-
-            btnSend.Font =
-                new Font(
-                    "Tahoma",
-                    10,
+                    11F,
                     FontStyle.Bold);
 
-            btnSend.ForeColor =
-                Color.White;
+            this.lblChats.Location =
+                new Point(
+                    15,
+                    15);
 
-            btnSend.BackColor =
+
+            // NEW CHAT
+
+            this.btnNewChat =
+                new Button();
+
+            this.btnNewChat.Text =
+                "+ گفتگوی جدید";
+
+            this.btnNewChat.Location =
+                new Point(
+                    15,
+                    45);
+
+            this.btnNewChat.Size =
+                new Size(
+                    220,
+                    40);
+
+            this.btnNewChat.BackColor =
                 Color.FromArgb(
                     0,
                     120,
                     215);
 
-            btnSend.FlatStyle =
+            this.btnNewChat.ForeColor =
+                Color.White;
+
+            this.btnNewChat.FlatStyle =
                 FlatStyle.Flat;
 
-            btnSend.FlatAppearance.BorderSize =
-                0;
+            this.btnNewChat.FlatAppearance
+                .BorderSize = 0;
 
-            btnSend.Width =
-                100;
-
-            btnSend.Dock =
-                DockStyle.Right;
-
-            btnSend.Cursor =
+            this.btnNewChat.Cursor =
                 Cursors.Hand;
 
 
-            // ------------------------------
-            // Add Controls
-            // ------------------------------
+            // CHAT LIST
 
-            pnlBottom.Controls.Add(
-                txtMessage);
+            this.lstChats =
+                new ListBox();
 
-            pnlBottom.Controls.Add(
-                btnSend);
+            this.lstChats.Location =
+                new Point(
+                    15,
+                    100);
 
+            this.lstChats.Size =
+                new Size(
+                    220,
+                    450);
+
+            this.lstChats.BorderStyle =
+                BorderStyle.None;
+
+            this.lstChats.BackColor =
+                Color.White;
+
+            this.lstChats.Font =
+                new Font(
+                    "Tahoma",
+                    9F);
+
+            this.lstChats.DisplayMember =
+                "Title";
+
+
+            // DELETE
+
+            this.btnDeleteChat =
+                new Button();
+
+            this.btnDeleteChat.Text =
+                "حذف گفتگو";
+
+            this.btnDeleteChat.Location =
+                new Point(
+                    15,
+                    565);
+
+            this.btnDeleteChat.Size =
+                new Size(
+                    220,
+                    35);
+
+            this.btnDeleteChat.BackColor =
+                Color.FromArgb(
+                    220,
+                    53,
+                    69);
+
+            this.btnDeleteChat.ForeColor =
+                Color.White;
+
+            this.btnDeleteChat.FlatStyle =
+                FlatStyle.Flat;
+
+            this.btnDeleteChat.FlatAppearance
+                .BorderSize = 0;
+
+            this.btnDeleteChat.Cursor =
+                Cursors.Hand;
+
+
+            this.pnlSidebar.Controls.Add(
+                this.lblChats);
+
+            this.pnlSidebar.Controls.Add(
+                this.btnNewChat);
+
+            this.pnlSidebar.Controls.Add(
+                this.lstChats);
+
+            this.pnlSidebar.Controls.Add(
+                this.btnDeleteChat);
+
+
+            // ==========================================
+            // CHAT PANEL
+            // ==========================================
+
+            this.pnlChat =
+                new Panel();
+
+            this.pnlChat.Dock =
+                DockStyle.Fill;
+
+            this.pnlChat.BackColor =
+                Color.White;
+
+
+            // ==========================================
+            // CHAT BOX
+            // ==========================================
+
+            this.rtbChat =
+                new RichTextBox();
+
+            this.rtbChat.Dock =
+                DockStyle.Fill;
+
+            this.rtbChat.ReadOnly =
+                true;
+
+            this.rtbChat.BorderStyle =
+                BorderStyle.None;
+
+            this.rtbChat.BackColor =
+                Color.FromArgb(
+                    248,
+                    249,
+                    250);
+
+            this.rtbChat.Font =
+                new Font(
+                    "Tahoma",
+                    10F);
+
+            this.rtbChat.RightToLeft =
+                RightToLeft.Yes;
+
+
+            // ==========================================
+            // BOTTOM
+            // ==========================================
+
+            this.pnlBottom =
+                new Panel();
+
+            this.pnlBottom.Dock =
+                DockStyle.Bottom;
+
+            this.pnlBottom.Height =
+                75;
+
+            this.pnlBottom.Padding =
+                new Padding(
+                    10);
+
+            this.pnlBottom.BackColor =
+                Color.White;
+
+
+            // ==========================================
+            // MESSAGE BOX
+            // ==========================================
+
+            this.txtMessage =
+                new TextBox();
+
+            this.txtMessage.Dock =
+                DockStyle.Fill;
+
+            this.txtMessage.Multiline =
+                true;
+
+            this.txtMessage.Font =
+                new Font(
+                    "Tahoma",
+                    10F);
+
+            this.txtMessage.BorderStyle =
+                BorderStyle.FixedSingle;
+
+            this.txtMessage.RightToLeft =
+                RightToLeft.Yes;
+
+
+            // ==========================================
+            // SEND
+            // ==========================================
+
+            this.btnSend =
+                new Button();
+
+            this.btnSend.Dock =
+                DockStyle.Right;
+
+            this.btnSend.Width =
+                100;
+
+            this.btnSend.Text =
+                "ارسال";
+
+            this.btnSend.BackColor =
+                Color.FromArgb(
+                    0,
+                    120,
+                    215);
+
+            this.btnSend.ForeColor =
+                Color.White;
+
+            this.btnSend.FlatStyle =
+                FlatStyle.Flat;
+
+            this.btnSend.FlatAppearance
+                .BorderSize = 0;
+
+            this.btnSend.Font =
+                new Font(
+                    "Tahoma",
+                    10F,
+                    FontStyle.Bold);
+
+            this.btnSend.Cursor =
+                Cursors.Hand;
+
+
+            // ==========================================
+            // ADD BOTTOM CONTROLS
+            // ==========================================
+
+            this.pnlBottom.Controls.Add(
+                this.txtMessage);
+
+            this.pnlBottom.Controls.Add(
+                this.btnSend);
+
+
+            // ==========================================
+            // ADD CHAT CONTROLS
+            // ==========================================
+
+            this.pnlChat.Controls.Add(
+                this.rtbChat);
+
+            this.pnlChat.Controls.Add(
+                this.pnlBottom);
+
+
+            // ==========================================
+            // ADD FORM CONTROLS
+            // ==========================================
 
             this.Controls.Add(
-                rtbChat);
+                this.pnlChat);
 
             this.Controls.Add(
-                pnlBottom);
+                this.pnlSidebar);
 
             this.Controls.Add(
-                pnlHeader);
+                this.pnlHeader);
 
 
-            // ------------------------------
-            // Events
-            // ------------------------------
+            // ==========================================
+            // EVENTS
+            // ==========================================
 
-            btnSend.Click +=
-                BtnSend_Click;
+            this.btnSend.Click +=
+                new System.EventHandler(
+                    this.BtnSend_Click);
 
-            txtMessage.KeyDown +=
-                TxtMessage_KeyDown;
+            this.btnNewChat.Click +=
+                new System.EventHandler(
+                    this.BtnNewChat_Click);
 
-            this.Load +=
-                frmAiChatbot_Load;
+            this.btnDeleteChat.Click +=
+                new System.EventHandler(
+                    this.BtnDeleteChat_Click);
+
+            this.lstChats.SelectedIndexChanged +=
+                new System.EventHandler(
+                    this.LstChats_SelectedIndexChanged);
+
+            this.txtMessage.KeyDown +=
+                new KeyEventHandler(
+                    this.TxtMessage_KeyDown);
+
+
+            this.ResumeLayout(false);
         }
-
-        #endregion
     }
 }

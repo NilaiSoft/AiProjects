@@ -11,88 +11,276 @@ namespace AiProjects
 {
     public partial class frmAiChatbot : Form
     {
-        // ==============================
-        // Ollama
-        // ==============================
+        private HttpClient _httpClient;
 
-        private readonly HttpClient _httpClient;
-        private ChatMemory _chatMemory;
+        private ChatStorage _storage;
+
+        private ChatConversation _currentChat;
+
 
         private const string OllamaUrl =
             "http://127.0.0.1:11434/api/chat";
 
+
         private const string Model =
             "llama3.1:8b";
 
-        // Chat History
-        private readonly List<OllamaMessage> _messages =
-            new List<OllamaMessage>();
 
-
-        // ==============================
-        // Constructor
-        // ==============================
+        // =========================================
+        // CONSTRUCTOR
+        // =========================================
 
         public frmAiChatbot()
         {
             InitializeComponent();
 
-            _httpClient = new HttpClient();
+
+            _httpClient =
+                new HttpClient();
 
             _httpClient.Timeout =
                 TimeSpan.FromMinutes(10);
 
-            _chatMemory =
-                new ChatMemory();
 
-            LoadChatHistory();
-        }
+            _storage =
+                new ChatStorage();
 
-        private void LoadChatHistory()
-        {
-            List<OllamaMessage> savedMessages =
-                _chatMemory.Load();
 
-            _messages.Clear();
+            LoadConversations();
 
-            foreach (OllamaMessage message in savedMessages)
+
+            if (lstChats.Items.Count == 0)
             {
-                _messages.Add(message);
+                CreateNewChat();
+            }
+            else
+            {
+                ConversationInfo info =
+                    lstChats.Items[0]
+                    as ConversationInfo;
 
-                if (message.role == "user")
+
+                if (info != null)
                 {
-                    AddUserMessage(message.content);
-                }
-                else if (message.role == "assistant")
-                {
-                    AddBotMessage(message.content);
+                    OpenChat(info.Id);
                 }
             }
-
-            ScrollToBottom();
         }
 
 
-        // ==============================
-        // Form Load
-        // ==============================
+        // =========================================
+        // LOAD CONVERSATIONS
+        // =========================================
 
-        private void frmAiChatbot_Load(
+        private void LoadConversations()
+        {
+            lstChats.Items.Clear();
+
+
+            List<ConversationInfo>
+                conversations =
+                _storage.GetConversations();
+
+
+            foreach (
+                ConversationInfo chat
+                in conversations)
+            {
+                lstChats.Items.Add(chat);
+            }
+        }
+
+
+        // =========================================
+        // NEW CHAT
+        // =========================================
+
+        private void BtnNewChat_Click(
             object sender,
             EventArgs e)
         {
-            AddBotMessage(
-                "سلام 👋\r\n" +
-                "من دستیار هوش مصنوعی شما هستم.\r\n" +
-                "چه کمکی از دستم برمیاد؟");
+            CreateNewChat();
+        }
+
+
+        private void CreateNewChat()
+        {
+            ChatConversation chat =
+                _storage.CreateConversation(
+                    "گفتگوی جدید");
+
+
+            _currentChat =
+                chat;
+
+
+            LoadConversations();
+
+
+            SelectChat(chat.Id);
+
+
+            rtbChat.Clear();
+
+
+            txtMessage.Clear();
 
             txtMessage.Focus();
         }
 
 
-        // ==============================
-        // Send Button
-        // ==============================
+        // =========================================
+        // SELECT CHAT
+        // =========================================
+
+        private void SelectChat(
+            string id)
+        {
+            for (
+                int i = 0;
+                i < lstChats.Items.Count;
+                i++)
+            {
+                ConversationInfo info =
+                    lstChats.Items[i]
+                    as ConversationInfo;
+
+
+                if (
+                    info != null &&
+                    info.Id == id)
+                {
+                    lstChats.SelectedIndex =
+                        i;
+
+                    return;
+                }
+            }
+        }
+
+
+        // =========================================
+        // OPEN CHAT
+        // =========================================
+
+        private void LstChats_SelectedIndexChanged(
+            object sender,
+            EventArgs e)
+        {
+            ConversationInfo info =
+                lstChats.SelectedItem
+                as ConversationInfo;
+
+
+            if (info == null)
+                return;
+
+
+            OpenChat(info.Id);
+        }
+
+
+        private void OpenChat(string id)
+        {
+            ChatConversation chat =
+                _storage.LoadConversation(id);
+
+
+            if (chat == null)
+                return;
+
+
+            _currentChat =
+                chat;
+
+
+            rtbChat.Clear();
+
+
+            foreach (
+                ChatMessage message
+                in chat.Messages)
+            {
+                if (
+                    message.role ==
+                    "user")
+                {
+                    AddUserMessage(
+                        message.content);
+                }
+                else if (
+                    message.role ==
+                    "assistant")
+                {
+                    AddBotMessage(
+                        message.content);
+                }
+            }
+
+
+            ScrollToBottom();
+
+            txtMessage.Focus();
+        }
+
+
+        // =========================================
+        // DELETE
+        // =========================================
+
+        private void BtnDeleteChat_Click(
+            object sender,
+            EventArgs e)
+        {
+            if (_currentChat == null)
+                return;
+
+
+            DialogResult result =
+                MessageBox.Show(
+                    "این گفتگو حذف شود؟",
+                    "حذف گفتگو",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Warning);
+
+
+            if (
+                result !=
+                DialogResult.Yes)
+            {
+                return;
+            }
+
+
+            string id =
+                _currentChat.Id;
+
+
+            _storage.DeleteConversation(
+                id);
+
+
+            _currentChat =
+                null;
+
+
+            LoadConversations();
+
+
+            if (lstChats.Items.Count > 0)
+            {
+                lstChats.SelectedIndex = 0;
+            }
+            else
+            {
+                CreateNewChat();
+            }
+        }
+
+
+        // =========================================
+        // SEND
+        // =========================================
 
         private async void BtnSend_Click(
             object sender,
@@ -101,10 +289,6 @@ namespace AiProjects
             await SendMessageAsync();
         }
 
-
-        // ==============================
-        // Enter Key
-        // ==============================
 
         private async void TxtMessage_KeyDown(
             object sender,
@@ -119,88 +303,200 @@ namespace AiProjects
         }
 
 
-        // ==============================
-        // Send Message
-        // ==============================
+        // =========================================
+        // SEND MESSAGE
+        // =========================================
 
         private async Task SendMessageAsync()
         {
-            string message =
+            if (_currentChat == null)
+                return;
+
+
+            string text =
                 txtMessage.Text.Trim();
 
-            if (string.IsNullOrWhiteSpace(message))
+
+            if (
+                string.IsNullOrWhiteSpace(
+                    text))
+            {
                 return;
+            }
+
 
             txtMessage.Clear();
 
-            // نمایش پیام کاربر
-            AddUserMessage(message);
 
-            // ذخیره در حافظه
-            _messages.Add(
-                new OllamaMessage
+            AddUserMessage(text);
+
+
+            // ==========================
+            // Save User Message
+            // ==========================
+
+            _currentChat.Messages.Add(
+                new ChatMessage
                 {
                     role = "user",
-                    content = message
+
+                    content = text,
+
+                    date = DateTime.Now
                 });
 
-            _chatMemory.Save(_messages);
 
-            btnSend.Enabled = false;
-            txtMessage.Enabled = false;
+            // اولین پیام = عنوان چت
+
+            if (
+                _currentChat.Messages.Count ==
+                1)
+            {
+                _currentChat.Title =
+                    CreateTitle(text);
+            }
+
+
+            _storage.SaveConversation(
+                _currentChat);
+
+
+            btnSend.Enabled =
+                false;
+
+            txtMessage.Enabled =
+                false;
+
 
             lblStatus.Text =
                 "● در حال پاسخ...";
+
+            lblStatus.ForeColor =
+                Color.Gold;
+
 
             try
             {
                 string answer =
                     await AskOllamaAsync();
 
-                // نمایش پاسخ
+
                 AddBotMessage(answer);
 
-                // ذخیره پاسخ
-                _messages.Add(
-                    new OllamaMessage
+
+                // ==========================
+                // Save AI Message
+                // ==========================
+
+                _currentChat.Messages.Add(
+                    new ChatMessage
                     {
                         role = "assistant",
-                        content = answer
+
+                        content = answer,
+
+                        date = DateTime.Now
                     });
 
-                _chatMemory.Save(_messages);
+
+                _storage.SaveConversation(
+                    _currentChat);
+
+
+                LoadConversations();
+
+                SelectChat(
+                    _currentChat.Id);
+
 
                 lblStatus.Text =
                     "● آماده";
+
+                lblStatus.ForeColor =
+                    Color.LightGreen;
             }
             catch (Exception ex)
             {
                 AddBotMessage(
-                    "خطا:\r\n" + ex.Message);
+                    "❌ خطا در ارتباط با Ollama:\r\n\r\n" +
+                    ex.Message);
+
+
+                lblStatus.Text =
+                    "● خطا";
+
+                lblStatus.ForeColor =
+                    Color.Red;
             }
             finally
             {
-                btnSend.Enabled = true;
-                txtMessage.Enabled = true;
+                btnSend.Enabled =
+                    true;
+
+                txtMessage.Enabled =
+                    true;
+
                 txtMessage.Focus();
             }
         }
 
 
-        // ==============================
-        // Ask Ollama
-        // ==============================
+        // =========================================
+        // CREATE TITLE
+        // =========================================
 
-        private async Task<string> AskOllamaAsync()
+        private string CreateTitle(
+            string text)
         {
-            var request =
+            if (text.Length <= 30)
+                return text;
+
+
+            return text.Substring(
+                0,
+                30) + "...";
+        }
+
+
+        // =========================================
+        // OLLAMA
+        // =========================================
+
+        private async Task<string>
+            AskOllamaAsync()
+        {
+            List<OllamaMessage>
+                messages =
+                new List<OllamaMessage>();
+
+
+            foreach (
+                ChatMessage message
+                in _currentChat.Messages)
+            {
+                messages.Add(
+                    new OllamaMessage
+                    {
+                        role =
+                            message.role,
+
+                        content =
+                            message.content
+                    });
+            }
+
+
+            OllamaRequest request =
                 new OllamaRequest
                 {
-                    model = Model,
+                    model =
+                        Model,
 
-                    messages = _messages,
+                    messages =
+                        messages,
 
-                    stream = false
+                    stream =
+                        false
                 };
 
 
@@ -209,14 +505,16 @@ namespace AiProjects
 
 
             string json =
-                serializer.Serialize(request);
+                serializer.Serialize(
+                    request);
 
 
-            using (var content =
-                new StringContent(
-                    json,
-                    Encoding.UTF8,
-                    "application/json"))
+            using (
+                StringContent content =
+                    new StringContent(
+                        json,
+                        Encoding.UTF8,
+                        "application/json"))
             {
                 HttpResponseMessage response =
                     await _httpClient.PostAsync(
@@ -229,7 +527,8 @@ namespace AiProjects
                         .ReadAsStringAsync();
 
 
-                if (!response.IsSuccessStatusCode)
+                if (
+                    !response.IsSuccessStatusCode)
                 {
                     throw new Exception(
                         response.StatusCode +
@@ -238,12 +537,14 @@ namespace AiProjects
                 }
 
 
-                var result =
-                    serializer.Deserialize<OllamaResponse>(
-                        responseJson);
+                OllamaResponse result =
+                    serializer.Deserialize<
+                        OllamaResponse>(
+                            responseJson);
 
 
-                if (result == null ||
+                if (
+                    result == null ||
                     result.message == null)
                 {
                     return "پاسخی دریافت نشد.";
@@ -255,9 +556,9 @@ namespace AiProjects
         }
 
 
-        // ==============================
-        // User Message UI
-        // ==============================
+        // =========================================
+        // USER MESSAGE
+        // =========================================
 
         private void AddUserMessage(
             string message)
@@ -267,10 +568,7 @@ namespace AiProjects
 
 
             rtbChat.SelectionColor =
-                Color.FromArgb(
-                    0,
-                    100,
-                    200);
+                Color.DodgerBlue;
 
 
             rtbChat.SelectionFont =
@@ -281,21 +579,17 @@ namespace AiProjects
 
 
             rtbChat.AppendText(
-                "شما\r\n");
+                "شما:\r\n");
 
 
             rtbChat.SelectionColor =
-                Color.FromArgb(
-                    40,
-                    40,
-                    40);
+                Color.Black;
 
 
             rtbChat.SelectionFont =
                 new Font(
                     "Tahoma",
-                    10,
-                    FontStyle.Regular);
+                    10);
 
 
             rtbChat.AppendText(
@@ -304,15 +598,12 @@ namespace AiProjects
 
             rtbChat.AppendText(
                 "\r\n\r\n");
-
-
-            ScrollToBottom();
         }
 
 
-        // ==============================
-        // Bot Message UI
-        // ==============================
+        // =========================================
+        // AI MESSAGE
+        // =========================================
 
         private void AddBotMessage(
             string message)
@@ -322,10 +613,7 @@ namespace AiProjects
 
 
             rtbChat.SelectionColor =
-                Color.FromArgb(
-                    20,
-                    140,
-                    80);
+                Color.ForestGreen;
 
 
             rtbChat.SelectionFont =
@@ -336,21 +624,17 @@ namespace AiProjects
 
 
             rtbChat.AppendText(
-                "🤖 Ai\r\n");
+                "🤖 Ollama:\r\n");
 
 
             rtbChat.SelectionColor =
-                Color.FromArgb(
-                    40,
-                    40,
-                    40);
+                Color.Black;
 
 
             rtbChat.SelectionFont =
                 new Font(
                     "Tahoma",
-                    10,
-                    FontStyle.Regular);
+                    10);
 
 
             rtbChat.AppendText(
@@ -365,9 +649,9 @@ namespace AiProjects
         }
 
 
-        // ==============================
-        // Scroll
-        // ==============================
+        // =========================================
+        // SCROLL
+        // =========================================
 
         private void ScrollToBottom()
         {
@@ -376,45 +660,5 @@ namespace AiProjects
 
             rtbChat.ScrollToCaret();
         }
-    }
-
-
-    // ==========================================
-    // Ollama Request
-    // ==========================================
-
-    public class OllamaRequest
-    {
-        public string model { get; set; }
-
-        public List<OllamaMessage> messages { get; set; }
-
-        public bool stream { get; set; }
-    }
-
-
-    // ==========================================
-    // Message
-    // ==========================================
-
-    public class OllamaMessage
-    {
-        public string role { get; set; }
-
-        public string content { get; set; }
-    }
-
-
-    // ==========================================
-    // Ollama Response
-    // ==========================================
-
-    public class OllamaResponse
-    {
-        public string model { get; set; }
-
-        public OllamaMessage message { get; set; }
-
-        public bool done { get; set; }
     }
 }
