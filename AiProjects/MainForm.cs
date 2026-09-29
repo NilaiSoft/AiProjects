@@ -2278,23 +2278,22 @@ namespace AiProjects
 
         public void OpenChildFormInPanel(Form childForm)
         {
-            // ۱. اگر قبلاً فرمی داخل پنل بود، آن را پاک کنید (اختیاری)
-            //if (mainPanel.Controls.Count > 0)
-            //{
-            //    mainPanel.Controls.Clear();
-            //}
+            if (childForm == null || childForm.IsDisposed)
+                return;
 
-            // ۲. تنظیمات ضروری برای تبدیل فرم به کنترل داخلی
-            childForm.TopLevel = false;          // فرم دیگر پنجره مستقل نیست
-            childForm.FormBorderStyle = FormBorderStyle.Sizable; // حذف حاشیه فرم
-            childForm.Dock = DockStyle.Fill;     // پر کردن کل فضای پنل
-            childForm.WindowState = FormWindowState.Maximized;
-            childForm.ShowIcon = false;
-            // ۳. اضافه کردن فرم به پنل
-            mainPanel.Controls.Add(childForm);
+            // اگر قبلاً داخل پنل اضافه شده
+            if (childForm.Parent != mainPanel)
+            {
+                childForm.TopLevel = false;
+                childForm.FormBorderStyle = FormBorderStyle.None;
+                childForm.Dock = DockStyle.Fill;
+                childForm.ShowIcon = false;
 
-            // ۴. نمایش فرم
+                mainPanel.Controls.Add(childForm);
+            }
+
             childForm.Show();
+            childForm.BringToFront();
         }
     }
 }
