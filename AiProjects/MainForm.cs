@@ -1814,6 +1814,37 @@ namespace AiProjects
             if (!taskbarItems.ContainsKey(form))
                 return;
 
+            // =========================================
+            // Minimize واقعی Form
+            // =========================================
+
+            if (form.WindowState ==
+                FormWindowState.Minimized)
+            {
+                // برگرداندن State بدون نمایش پنجره کوچک
+                form.WindowState =
+                    FormWindowState.Normal;
+
+                // مخفی کردن فرم
+                form.Hide();
+
+                // همچنان در Custom Taskbar باشد
+                form.ShowInTaskbar = false;
+
+                if (activeTaskbarForm == form)
+                {
+                    activeTaskbarForm = null;
+                }
+
+                UpdateTaskbarButton(form);
+
+                return;
+            }
+
+            // =========================================
+            // Resize عادی
+            // =========================================
+
             UpdateTaskbarButton(form);
         }
 
@@ -2191,10 +2222,10 @@ namespace AiProjects
 
         public void OpenChildFormInPanel(Form childForm)
         {
-            if (childForm == null || childForm.IsDisposed)
+            if (childForm == null ||
+                childForm.IsDisposed)
                 return;
 
-            // فقط بار اول به پنل اضافه شود
             if (childForm.Parent != mainPanel)
             {
                 childForm.TopLevel = false;
@@ -2202,32 +2233,30 @@ namespace AiProjects
                 childForm.FormBorderStyle =
                     FormBorderStyle.Sizable;
 
-                childForm.WindowState = FormWindowState.Maximized;
-
-                childForm.ShowIcon = false;
-
                 childForm.StartPosition =
                     FormStartPosition.Manual;
 
+                childForm.ShowIcon = false;
+
                 // اندازه اولیه
-                childForm.Width =
-                    Math.Min(900, mainPanel.ClientSize.Width - 40);
+                childForm.Size =
+                    new Size(
+                        Math.Min(
+                            900,
+                            mainPanel.ClientSize.Width - 40),
 
-                childForm.Height =
-                    Math.Min(600, mainPanel.ClientSize.Height - 40);
+                        Math.Min(
+                            600,
+                            mainPanel.ClientSize.Height - 40));
 
-                // موقعیت اولیه وسط پنل
+                // وسط پنل
                 childForm.Left =
-                    Math.Max(
-                        0,
-                        (mainPanel.ClientSize.Width -
-                         childForm.Width) / 2);
+                    (mainPanel.ClientSize.Width -
+                     childForm.Width) / 2;
 
                 childForm.Top =
-                    Math.Max(
-                        0,
-                        (mainPanel.ClientSize.Height -
-                         childForm.Height) / 2);
+                    (mainPanel.ClientSize.Height -
+                     childForm.Height) / 2;
 
                 mainPanel.Controls.Add(childForm);
             }
@@ -2235,6 +2264,20 @@ namespace AiProjects
             childForm.Show();
 
             childForm.BringToFront();
+
+            childForm.Activate();
+        }
+
+        protected override void OnResize(EventArgs e)
+        {
+            base.OnResize(e);
+
+            if (WindowState == FormWindowState.Minimized)
+            {
+                WindowState = FormWindowState.Normal;
+
+                Hide();
+            }
         }
     }
 }
