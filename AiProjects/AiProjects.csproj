@@ -310,6 +310,12 @@
     <Compile Include="frmPersianDatePiker.Designer.cs">
       <DependentUpon>frmPersianDatePiker.cs</DependentUpon>
     </Compile>
+    <Compile Include="frmAiChatbot.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmAiChatbot.Designer.cs">
+      <DependentUpon>frmAiChatbot.cs</DependentUpon>
+    </Compile>
     <Compile Include="Utilitys\Utilitys.cs" />
     <Compile Include="VerticalProgressBar.cs">
       <SubType>UserControl</SubType>

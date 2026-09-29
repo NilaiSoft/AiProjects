@@ -232,6 +232,18 @@ namespace AiProjects.Database
                 IsAllowed = true
             });
 
+            lst.Add(new ManuModel()
+            {
+                Id = 20,
+                ParentId = 1,
+                ButtonText = "Ai Chatbot",
+                ButtonImage = Properties.Resources.add,
+                SortOrder = 1,
+                FormName = "frmAiChatbot",
+                ButtonName = "btnAiChatbot",
+                IsAllowed = true
+            });
+
             return lst;
         }
     }
