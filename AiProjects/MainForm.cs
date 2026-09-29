@@ -2281,18 +2281,46 @@ namespace AiProjects
             if (childForm == null || childForm.IsDisposed)
                 return;
 
-            // اگر قبلاً داخل پنل اضافه شده
+            // فقط بار اول به پنل اضافه شود
             if (childForm.Parent != mainPanel)
             {
                 childForm.TopLevel = false;
-                childForm.FormBorderStyle = FormBorderStyle.None;
-                childForm.Dock = DockStyle.Fill;
+
+                childForm.FormBorderStyle =
+                    FormBorderStyle.Sizable;
+
+                childForm.WindowState = FormWindowState.Maximized;
+
                 childForm.ShowIcon = false;
+
+                childForm.StartPosition =
+                    FormStartPosition.Manual;
+
+                // اندازه اولیه
+                childForm.Width =
+                    Math.Min(900, mainPanel.ClientSize.Width - 40);
+
+                childForm.Height =
+                    Math.Min(600, mainPanel.ClientSize.Height - 40);
+
+                // موقعیت اولیه وسط پنل
+                childForm.Left =
+                    Math.Max(
+                        0,
+                        (mainPanel.ClientSize.Width -
+                         childForm.Width) / 2);
+
+                childForm.Top =
+                    Math.Max(
+                        0,
+                        (mainPanel.ClientSize.Height -
+                         childForm.Height) / 2);
 
                 mainPanel.Controls.Add(childForm);
             }
 
             childForm.Show();
+
             childForm.BringToFront();
         }
     }
