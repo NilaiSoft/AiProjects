@@ -1805,8 +1805,7 @@ namespace AiProjects
             object sender,
             EventArgs e)
         {
-            Form form =
-                sender as Form;
+            Form form = sender as Form;
 
             if (form == null)
                 return;
@@ -1814,21 +1813,15 @@ namespace AiProjects
             if (!taskbarItems.ContainsKey(form))
                 return;
 
-            // =========================================
-            // Minimize واقعی Form
-            // =========================================
-
             if (form.WindowState ==
                 FormWindowState.Minimized)
             {
-                // برگرداندن State بدون نمایش پنجره کوچک
+                // Minimize واقعی را به Hide تبدیل کن
                 form.WindowState =
                     FormWindowState.Normal;
 
-                // مخفی کردن فرم
                 form.Hide();
 
-                // همچنان در Custom Taskbar باشد
                 form.ShowInTaskbar = false;
 
                 if (activeTaskbarForm == form)
@@ -1840,10 +1833,6 @@ namespace AiProjects
 
                 return;
             }
-
-            // =========================================
-            // Resize عادی
-            // =========================================
 
             UpdateTaskbarButton(form);
         }
@@ -2222,10 +2211,10 @@ namespace AiProjects
 
         public void OpenChildFormInPanel(Form childForm)
         {
-            if (childForm == null ||
-                childForm.IsDisposed)
+            if (childForm == null || childForm.IsDisposed)
                 return;
 
+            // فقط بار اول
             if (childForm.Parent != mainPanel)
             {
                 childForm.TopLevel = false;
@@ -2238,27 +2227,12 @@ namespace AiProjects
 
                 childForm.ShowIcon = false;
 
-                // اندازه اولیه
-                childForm.Size =
-                    new Size(
-                        Math.Min(
-                            900,
-                            mainPanel.ClientSize.Width - 40),
-
-                        Math.Min(
-                            600,
-                            mainPanel.ClientSize.Height - 40));
-
-                // وسط پنل
-                childForm.Left =
-                    (mainPanel.ClientSize.Width -
-                     childForm.Width) / 2;
-
-                childForm.Top =
-                    (mainPanel.ClientSize.Height -
-                     childForm.Height) / 2;
-
+                // ابتدا اضافه به پنل
                 mainPanel.Controls.Add(childForm);
+
+                // پیشفرض Maximized
+                childForm.WindowState =
+                    FormWindowState.Maximized;
             }
 
             childForm.Show();
