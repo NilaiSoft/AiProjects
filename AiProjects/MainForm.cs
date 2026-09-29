@@ -1579,36 +1579,27 @@ namespace AiProjects
             Button button =
                 sender as Button;
 
-
             if (button == null)
                 return;
-
 
             Form form =
                 button.Tag as Form;
 
-
-            if (form == null)
+            if (form == null ||
+                form.IsDisposed)
                 return;
 
 
-            if (form.IsDisposed)
-                return;
+            // ============================================
+            // فرم فعال است => Minimize
+            // ============================================
 
-
-            // =====================================================
-            // Active Form => Hide
-            // =====================================================
-
-            if (
-                activeTaskbarForm == form &&
-                form.Visible &&
-                Form.ActiveForm == form)
+            if (activeTaskbarForm == form &&
+                form.Visible)
             {
                 form.Hide();
 
-                activeTaskbarForm =
-                    null;
+                activeTaskbarForm = null;
 
                 UpdateAllTaskbarButtons();
 
@@ -1616,64 +1607,26 @@ namespace AiProjects
             }
 
 
-            // =====================================================
-            // Hidden
-            // =====================================================
+            // ============================================
+            // فرم Minimize شده => Restore
+            // ============================================
 
             if (!form.Visible)
             {
-                //form.Show(
-                //    Owner == null
-                //        ? this
-                //        : Owner);
-            }
-            OpenChildFormInPanel(form);
-
-
-            // =====================================================
-            // Minimized
-            // =====================================================
-
-            if (activeTaskbarForm == form)
-            {
-                form.Visible = false;
-                activeTaskbarForm = null;
-            }
-            else
-            {
-                form.BringToFront();
-                form.Activate();
-                activeTaskbarForm = form;
+                form.Show();
             }
 
 
-            // =====================================================
-            // Windows Taskbar
-            // =====================================================
+            // ============================================
+            // فعال کردن
+            // ============================================
 
-            form.ShowInTaskbar =
-            false;
+            form.BringToFront();
+            form.Activate();
 
+            activeTaskbarForm = form;
 
-            // =====================================================
-            // Active
-            // =====================================================
-
-            //if (activeTaskbarForm == form)
-            //{
-            //    if (form.Visible)
-            //        form.Visible = false;
-            //}
-            //else
-            //{
-
-            //activeTaskbarForm = form;
-            //}
-
-
-            // =====================================================
-            // Update
-            // =====================================================
+            form.ShowInTaskbar = false;
 
             UpdateAllTaskbarButtons();
         }
