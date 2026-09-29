@@ -2286,9 +2286,10 @@ namespace AiProjects
 
             // ۲. تنظیمات ضروری برای تبدیل فرم به کنترل داخلی
             childForm.TopLevel = false;          // فرم دیگر پنجره مستقل نیست
-            childForm.FormBorderStyle = FormBorderStyle.None; // حذف حاشیه فرم
+            childForm.FormBorderStyle = FormBorderStyle.Sizable; // حذف حاشیه فرم
             childForm.Dock = DockStyle.Fill;     // پر کردن کل فضای پنل
-
+            childForm.WindowState = FormWindowState.Maximized;
+            childForm.ShowIcon = false;
             // ۳. اضافه کردن فرم به پنل
             mainPanel.Controls.Add(childForm);
 

@@ -64,9 +64,9 @@ namespace AiProjects {
             // 
             this.mainPanel.BackColor = System.Drawing.SystemColors.ActiveCaption;
             this.mainPanel.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.mainPanel.Location = new System.Drawing.Point(0, 0);
+            this.mainPanel.Location = new System.Drawing.Point(0, 24);
             this.mainPanel.Name = "mainPanel";
-            this.mainPanel.Size = new System.Drawing.Size(800, 450);
+            this.mainPanel.Size = new System.Drawing.Size(800, 374);
             this.mainPanel.TabIndex = 2;
             // 
             // MainForm
@@ -74,9 +74,9 @@ namespace AiProjects {
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(800, 450);
+            this.Controls.Add(this.mainPanel);
             this.Controls.Add(this.customTaskbar);
             this.Controls.Add(this.menuStrip1);
-            this.Controls.Add(this.mainPanel);
             this.MainMenuStrip = this.menuStrip1;
             this.Name = "MainForm";
             this.Text = "MainForm";
