@@ -16,6 +16,7 @@ namespace AiProjects
         // ==============================
 
         private readonly HttpClient _httpClient;
+        private ChatMemory _chatMemory;
 
         private const string OllamaUrl =
             "http://127.0.0.1:11434/api/chat";
@@ -37,8 +38,40 @@ namespace AiProjects
             InitializeComponent();
 
             _httpClient = new HttpClient();
-            _httpClient.Timeout = TimeSpan.FromMinutes(10);
+
+            _httpClient.Timeout =
+                TimeSpan.FromMinutes(10);
+
+            _chatMemory =
+                new ChatMemory();
+
+            LoadChatHistory();
         }
+
+        private void LoadChatHistory()
+        {
+            List<OllamaMessage> savedMessages =
+                _chatMemory.Load();
+
+            _messages.Clear();
+
+            foreach (OllamaMessage message in savedMessages)
+            {
+                _messages.Add(message);
+
+                if (message.role == "user")
+                {
+                    AddUserMessage(message.content);
+                }
+                else if (message.role == "assistant")
+                {
+                    AddBotMessage(message.content);
+                }
+            }
+
+            ScrollToBottom();
+        }
+
 
         // ==============================
         // Form Load
@@ -98,14 +131,12 @@ namespace AiProjects
             if (string.IsNullOrWhiteSpace(message))
                 return;
 
-
-            // User message
-            AddUserMessage(message);
-
             txtMessage.Clear();
 
+            // نمایش پیام کاربر
+            AddUserMessage(message);
 
-            // Add history
+            // ذخیره در حافظه
             _messages.Add(
                 new OllamaMessage
                 {
@@ -113,30 +144,23 @@ namespace AiProjects
                     content = message
                 });
 
+            _chatMemory.Save(_messages);
 
-            // Disable UI
             btnSend.Enabled = false;
-
             txtMessage.Enabled = false;
-
 
             lblStatus.Text =
                 "● در حال پاسخ...";
-
-            lblStatus.ForeColor =
-                Color.Gold;
-
 
             try
             {
                 string answer =
                     await AskOllamaAsync();
 
-
+                // نمایش پاسخ
                 AddBotMessage(answer);
 
-
-                // Save answer
+                // ذخیره پاسخ
                 _messages.Add(
                     new OllamaMessage
                     {
@@ -144,31 +168,20 @@ namespace AiProjects
                         content = answer
                     });
 
+                _chatMemory.Save(_messages);
 
                 lblStatus.Text =
                     "● آماده";
-
-                lblStatus.ForeColor =
-                    Color.LightGreen;
             }
             catch (Exception ex)
             {
                 AddBotMessage(
-                    "❌ خطا در ارتباط با Ai:\r\n\r\n" +
-                    ex.Message);
-
-                lblStatus.Text =
-                    "● خطا";
-
-                lblStatus.ForeColor =
-                    Color.Red;
+                    "خطا:\r\n" + ex.Message);
             }
             finally
             {
                 btnSend.Enabled = true;
-
                 txtMessage.Enabled = true;
-
                 txtMessage.Focus();
             }
         }

@@ -250,6 +250,7 @@
     <Compile Include="AnalogClock.Designer.cs">
       <DependentUpon>AnalogClock.cs</DependentUpon>
     </Compile>
+    <Compile Include="ChatbotRepository\ChatMemory.cs" />
     <Compile Include="Database\Models\ManuModel.cs" />
     <Compile Include="Database\Models\UserMenuModel.cs" />
     <Compile Include="Database\Models\UserModel.cs" />
