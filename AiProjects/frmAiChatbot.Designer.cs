@@ -7,20 +7,16 @@
         private System.Windows.Forms.Panel pnlHeader;
         private System.Windows.Forms.Label lblTitle;
         private System.Windows.Forms.Label lblStatus;
-
         private System.Windows.Forms.Panel pnlSidebar;
         private System.Windows.Forms.Label lblChats;
         private System.Windows.Forms.Button btnNewChat;
         private System.Windows.Forms.Button btnDeleteChat;
         private System.Windows.Forms.ListBox lstChats;
-
         private System.Windows.Forms.Panel pnlChat;
         private System.Windows.Forms.RichTextBox rtbChat;
-
         private System.Windows.Forms.Panel pnlBottom;
         private System.Windows.Forms.TextBox txtMessage;
         private System.Windows.Forms.Button btnSend;
-
 
         protected override void Dispose(bool disposing)
         {
@@ -31,7 +27,6 @@
 
             base.Dispose(disposing);
         }
-
 
         private void InitializeComponent()
         {
@@ -131,7 +126,23 @@
             this.lstChats.Size = new System.Drawing.Size(220, 442);
             this.lstChats.TabIndex = 2;
             this.lstChats.SelectedIndexChanged += new System.EventHandler(this.LstChats_SelectedIndexChanged);
+            this.lstChats.SelectedIndexChanged += new System.EventHandler(this.LstChats_SelectedIndexChanged);
+            this.lstChats.DrawItem += new System.Windows.Forms.DrawItemEventHandler(this.LstChats_DrawItem);
             this.lstChats.DoubleClick += new System.EventHandler(this.LstChats_DoubleClick);
+            // =========================================
+            // CHAT LIST - PROFESSIONAL STYLE
+            // =========================================
+            this.lstChats.Location = new System.Drawing.Point(10, 100);
+            this.lstChats.Size = new System.Drawing.Size(230, 450);
+            this.lstChats.BorderStyle = System.Windows.Forms.BorderStyle.None;
+            this.lstChats.BackColor = System.Drawing.Color.FromArgb(245, 246, 248);
+            this.lstChats.ForeColor = System.Drawing.Color.FromArgb(45, 45, 48);
+            this.lstChats.Font = new System.Drawing.Font("Tahoma", 9.5F);
+            this.lstChats.DrawMode = System.Windows.Forms.DrawMode.OwnerDrawFixed;
+            this.lstChats.ItemHeight = 52;
+            this.lstChats.IntegralHeight = false;
+            this.lstChats.SelectionMode = System.Windows.Forms.SelectionMode.One;
+            this.lstChats.DisplayMember = "Title";
             // 
             // btnDeleteChat
             // 
@@ -226,7 +237,6 @@
             this.pnlBottom.ResumeLayout(false);
             this.pnlBottom.PerformLayout();
             this.ResumeLayout(false);
-
         }
     }
 }

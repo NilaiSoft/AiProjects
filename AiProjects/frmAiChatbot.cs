@@ -891,5 +891,205 @@ namespace AiProjects
 
             return null;
         }
+
+        // =========================================
+        // PROFESSIONAL CHAT LIST
+        // =========================================
+
+        private void LstChats_DrawItem(
+            object sender,
+            DrawItemEventArgs e)
+        {
+            if (e.Index < 0)
+                return;
+
+
+            ConversationInfo info =
+                lstChats.Items[e.Index]
+                as ConversationInfo;
+
+
+            if (info == null)
+                return;
+
+
+            bool selected =
+                (e.State &
+                 DrawItemState.Selected)
+                == DrawItemState.Selected;
+
+
+            // =====================================
+            // BACKGROUND
+            // =====================================
+
+            Color backgroundColor;
+
+
+            if (selected)
+            {
+                backgroundColor =
+                    Color.FromArgb(
+                        225,
+                        238,
+                        252);
+            }
+            else
+            {
+                backgroundColor =
+                    Color.FromArgb(
+                        245,
+                        246,
+                        248);
+            }
+
+
+            using (
+                SolidBrush background =
+                    new SolidBrush(
+                        backgroundColor))
+            {
+                e.Graphics.FillRectangle(
+                    background,
+                    e.Bounds);
+            }
+
+
+            // =====================================
+            // LEFT BLUE INDICATOR
+            // =====================================
+
+            if (selected)
+            {
+                using (
+                    SolidBrush indicator =
+                        new SolidBrush(
+                            Color.FromArgb(
+                                0,
+                                120,
+                                215)))
+                {
+                    e.Graphics.FillRectangle(
+                        indicator,
+                        e.Bounds.X,
+                        e.Bounds.Y,
+                        4,
+                        e.Bounds.Height);
+                }
+            }
+
+
+            // =====================================
+            // CHAT ICON
+            // =====================================
+
+            string icon = "💬";
+
+
+            using (
+                Font iconFont =
+                    new Font(
+                        "Segoe UI Emoji",
+                        14F))
+            {
+                e.Graphics.DrawString(
+                    icon,
+                    iconFont,
+                    Brushes.Gray,
+                    e.Bounds.X + 12,
+                    e.Bounds.Y + 14);
+            }
+
+
+            // =====================================
+            // TITLE
+            // =====================================
+
+            string title =
+                info.Title;
+
+
+            if (string.IsNullOrWhiteSpace(title))
+            {
+                title =
+                    "گفتگوی جدید";
+            }
+
+
+            Rectangle textRectangle =
+                new Rectangle(
+                    e.Bounds.X + 48,
+                    e.Bounds.Y + 8,
+                    e.Bounds.Width - 58,
+                    35);
+
+
+            Color textColor;
+
+
+            if (selected)
+            {
+                textColor =
+                    Color.FromArgb(
+                        0,
+                        80,
+                        150);
+            }
+            else
+            {
+                textColor =
+                    Color.FromArgb(
+                        50,
+                        50,
+                        50);
+            }
+
+
+            using (
+                Font titleFont =
+                    new Font(
+                        "Tahoma",
+                        9.5F,
+                        FontStyle.Bold))
+            using (
+                SolidBrush textBrush =
+                    new SolidBrush(
+                        textColor))
+            {
+                e.Graphics.DrawString(
+                    title,
+                    titleFont,
+                    textBrush,
+                    textRectangle);
+            }
+
+
+            // =====================================
+            // SEPARATOR
+            // =====================================
+
+            using (
+                Pen separator =
+                    new Pen(
+                        Color.FromArgb(
+                            230,
+                            231,
+                            233)))
+            {
+                e.Graphics.DrawLine(
+                    separator,
+                    e.Bounds.X + 10,
+                    e.Bounds.Bottom - 1,
+                    e.Bounds.Right - 10,
+                    e.Bounds.Bottom - 1);
+            }
+
+
+            // =====================================
+            // FOCUS
+            // =====================================
+
+            e.DrawFocusRectangle();
+        }
     }
 }
