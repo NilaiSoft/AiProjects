@@ -624,7 +624,8 @@ namespace AiProjects
 
 
             rtbChat.AppendText(
-                "🤖 Ollama:\r\n");
+                "🤖 Ai:\r\n");
+                //"🤖 Ollama:\r\n");
 
 
             rtbChat.SelectionColor =
@@ -659,6 +660,236 @@ namespace AiProjects
                 rtbChat.TextLength;
 
             rtbChat.ScrollToCaret();
+        }
+
+        // =========================================
+        // RENAME CHAT
+        // =========================================
+
+        private void LstChats_DoubleClick(
+            object sender,
+            EventArgs e)
+        {
+            ConversationInfo info =
+                lstChats.SelectedItem
+                as ConversationInfo;
+
+
+            if (info == null)
+                return;
+
+
+            string oldTitle =
+                info.Title;
+
+
+            string newTitle =
+                ShowInputDialog(
+                    "تغییر نام گفتگو",
+                    "نام جدید گفتگو:",
+                    oldTitle);
+
+
+            if (string.IsNullOrWhiteSpace(newTitle))
+                return;
+
+
+            newTitle =
+                newTitle.Trim();
+
+
+            ChatConversation chat =
+                _storage.LoadConversation(
+                    info.Id);
+
+
+            if (chat == null)
+                return;
+
+
+            chat.Title =
+                newTitle;
+
+
+            _storage.SaveConversation(
+                chat);
+
+
+            if (
+                _currentChat != null &&
+                _currentChat.Id == chat.Id)
+            {
+                _currentChat.Title =
+                    newTitle;
+            }
+
+
+            LoadConversations();
+
+
+            SelectChat(
+                chat.Id);
+        }
+
+
+        // =========================================
+        // INPUT BOX
+        // =========================================
+
+        private string ShowInputDialog(
+            string title,
+            string message,
+            string defaultValue)
+        {
+            Form form =
+                new Form();
+
+
+            Label label =
+                new Label();
+
+
+            TextBox textBox =
+                new TextBox();
+
+
+            Button buttonOk =
+                new Button();
+
+
+            Button buttonCancel =
+                new Button();
+
+
+            form.Text =
+                title;
+
+
+            form.StartPosition =
+                FormStartPosition.CenterParent;
+
+
+            form.FormBorderStyle =
+                FormBorderStyle.FixedDialog;
+
+
+            form.ClientSize =
+                new Size(
+                    400,
+                    150);
+
+
+            form.MinimizeBox =
+                false;
+
+
+            form.MaximizeBox =
+                false;
+
+
+            form.ShowInTaskbar =
+                false;
+
+
+            label.Text =
+                message;
+
+
+            label.AutoSize =
+                true;
+
+
+            label.Location =
+                new Point(
+                    20,
+                    20);
+
+
+            textBox.Text =
+                defaultValue;
+
+
+            textBox.Location =
+                new Point(
+                    20,
+                    50);
+
+
+            textBox.Width =
+                350;
+
+
+            textBox.RightToLeft =
+                RightToLeft.Yes;
+
+
+            buttonOk.Text =
+                "ذخیره";
+
+
+            buttonOk.DialogResult =
+                DialogResult.OK;
+
+
+            buttonOk.Location =
+                new Point(
+                    210,
+                    95);
+
+
+            buttonOk.Width =
+                75;
+
+
+            buttonCancel.Text =
+                "انصراف";
+
+
+            buttonCancel.DialogResult =
+                DialogResult.Cancel;
+
+
+            buttonCancel.Location =
+                new Point(
+                    295,
+                    95);
+
+
+            buttonCancel.Width =
+                75;
+
+
+            form.Controls.Add(label);
+
+            form.Controls.Add(textBox);
+
+            form.Controls.Add(buttonOk);
+
+            form.Controls.Add(buttonCancel);
+
+
+            form.AcceptButton =
+                buttonOk;
+
+
+            form.CancelButton =
+                buttonCancel;
+
+
+            textBox.SelectAll();
+
+            textBox.Focus();
+
+
+            if (
+                form.ShowDialog(this) ==
+                DialogResult.OK)
+            {
+                return textBox.Text;
+            }
+
+
+            return null;
         }
     }
 }
