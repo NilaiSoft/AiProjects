@@ -1808,53 +1808,13 @@ namespace AiProjects
             Form form =
                 sender as Form;
 
-
             if (form == null)
                 return;
 
-
-            if (!taskbarItems.ContainsKey(
-                form))
-            {
+            if (!taskbarItems.ContainsKey(form))
                 return;
-            }
 
-
-            // =====================================================
-            // Minimize
-            // =====================================================
-
-            if (form.WindowState ==
-                FormWindowState.Minimized)
-            {
-                form.WindowState =
-                    FormWindowState.Normal;
-
-
-                form.Hide();
-
-
-                form.ShowInTaskbar =
-                    false;
-
-
-                if (activeTaskbarForm ==
-                    form)
-                {
-                    activeTaskbarForm =
-                        null;
-                }
-
-
-                UpdateTaskbarButton(
-                    form);
-
-                return;
-            }
-
-
-            UpdateTaskbarButton(
-                form);
+            UpdateTaskbarButton(form);
         }
 
 
