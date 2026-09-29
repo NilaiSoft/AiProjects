@@ -27,6 +27,7 @@ namespace AiProjects {
             this.menuStrip1 = new System.Windows.Forms.MenuStrip();
             this.customTaskbar = new System.Windows.Forms.Panel();
             this.taskbarFlow = new System.Windows.Forms.FlowLayoutPanel();
+            this.mainPanel = new System.Windows.Forms.Panel();
             this.customTaskbar.SuspendLayout();
             this.SuspendLayout();
             // 
@@ -59,6 +60,15 @@ namespace AiProjects {
             this.taskbarFlow.WrapContents = false;
             this.taskbarFlow.Resize += new System.EventHandler(this.TaskbarFlow_Resize);
             // 
+            // mainPanel
+            // 
+            this.mainPanel.BackColor = System.Drawing.SystemColors.ActiveCaption;
+            this.mainPanel.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.mainPanel.Location = new System.Drawing.Point(0, 0);
+            this.mainPanel.Name = "mainPanel";
+            this.mainPanel.Size = new System.Drawing.Size(800, 450);
+            this.mainPanel.TabIndex = 2;
+            // 
             // MainForm
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
@@ -66,6 +76,7 @@ namespace AiProjects {
             this.ClientSize = new System.Drawing.Size(800, 450);
             this.Controls.Add(this.customTaskbar);
             this.Controls.Add(this.menuStrip1);
+            this.Controls.Add(this.mainPanel);
             this.MainMenuStrip = this.menuStrip1;
             this.Name = "MainForm";
             this.Text = "MainForm";
@@ -81,5 +92,6 @@ namespace AiProjects {
         private System.Windows.Forms.MenuStrip menuStrip1;
         private System.Windows.Forms.Panel customTaskbar;
         private System.Windows.Forms.FlowLayoutPanel taskbarFlow;
+        private System.Windows.Forms.Panel mainPanel;
     }
 }

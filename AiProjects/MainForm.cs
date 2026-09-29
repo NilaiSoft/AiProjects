@@ -1015,10 +1015,11 @@ namespace AiProjects
                 {
                     if (!form.Visible)
                     {
-                        form.Show(
-                            Owner == null
-                                ? this
-                                : Owner);
+                        //form.Show(
+                        //    Owner == null
+                        //        ? this
+                        //        : Owner);
+                        OpenChildFormInPanel(form);
                     }
 
 
@@ -1104,10 +1105,11 @@ namespace AiProjects
                 // نمایش
                 // =================================================
 
-                newForm.Show(
-                    Owner == null
-                        ? this
-                        : Owner);
+                //newForm.Show(
+                //    Owner == null
+                //        ? this
+                //        : Owner);
+                OpenChildFormInPanel(newForm);
 
 
                 newForm.ShowInTaskbar =
@@ -1620,11 +1622,12 @@ namespace AiProjects
 
             if (!form.Visible)
             {
-                form.Show(
-                    Owner == null
-                        ? this
-                        : Owner);
+                //form.Show(
+                //    Owner == null
+                //        ? this
+                //        : Owner);
             }
+            OpenChildFormInPanel(form);
 
 
             // =====================================================
@@ -2271,6 +2274,26 @@ namespace AiProjects
             // =====================================================
 
             base.OnFormClosed(e);
+        }
+
+        public void OpenChildFormInPanel(Form childForm)
+        {
+            // ۱. اگر قبلاً فرمی داخل پنل بود، آن را پاک کنید (اختیاری)
+            //if (mainPanel.Controls.Count > 0)
+            //{
+            //    mainPanel.Controls.Clear();
+            //}
+
+            // ۲. تنظیمات ضروری برای تبدیل فرم به کنترل داخلی
+            childForm.TopLevel = false;          // فرم دیگر پنجره مستقل نیست
+            childForm.FormBorderStyle = FormBorderStyle.None; // حذف حاشیه فرم
+            childForm.Dock = DockStyle.Fill;     // پر کردن کل فضای پنل
+
+            // ۳. اضافه کردن فرم به پنل
+            mainPanel.Controls.Add(childForm);
+
+            // ۴. نمایش فرم
+            childForm.Show();
         }
     }
 }
