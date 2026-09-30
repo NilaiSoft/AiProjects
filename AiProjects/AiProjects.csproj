@@ -253,6 +253,15 @@
     <Compile Include="ChatbotRepository\ChatMemory.cs" />
     <Compile Include="ChatbotRepository\ChatModels.cs" />
     <Compile Include="ChatbotRepository\ChatStorage.cs" />
+    <Compile Include="ChatbotRepository\OllamaEmbedding.cs" />
+    <Compile Include="ChatbotRepository\Model\KnowledgeDocument.cs" />
+    <Compile Include="ChatbotRepository\Model\KnowledgeChunk.cs" />
+    <Compile Include="ChatbotRepository\RagRepository\RagService.cs" />
+    <Compile Include="ChatbotRepository\RagRepository\OllamaChat.cs" />
+    <Compile Include="ChatbotRepository\RagRepository\KnowledgeIndexer.cs" />
+    <Compile Include="ChatbotRepository\RagRepository\SemanticSearch.cs" />
+    <Compile Include="ChatbotRepository\RagRepository\LocalVectorStore.cs" />
+    <Compile Include="ChatbotRepository\RagRepository\TextChunker.cs" />
     <Compile Include="Database\Models\ManuModel.cs" />
     <Compile Include="Database\Models\UserMenuModel.cs" />
     <Compile Include="Database\Models\UserModel.cs" />
@@ -264,6 +273,12 @@
     </Compile>
     <Compile Include="frmAboutMe.Designer.cs">
       <DependentUpon>frmAboutMe.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmMyDocumentChatbot.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmMyDocumentChatbot.Designer.cs">
+      <DependentUpon>frmMyDocumentChatbot.cs</DependentUpon>
     </Compile>
     <Compile Include="frmAnalogWidgetLow.cs">
       <SubType>Form</SubType>
@@ -358,6 +373,9 @@
     <EmbeddedResource Include="AnalogClock.resx">
       <DependentUpon>AnalogClock.cs</DependentUpon>
     </EmbeddedResource>
+    <EmbeddedResource Include="frmMyDocumentChatbot.resx">
+      <DependentUpon>frmMyDocumentChatbot.cs</DependentUpon>
+    </EmbeddedResource>
     <EmbeddedResource Include="frmAiChatbot.resx">
       <DependentUpon>frmAiChatbot.cs</DependentUpon>
     </EmbeddedResource>
@@ -419,9 +437,7 @@
   <ItemGroup>
     <Content Include="icons8-clock-48.ico" />
   </ItemGroup>
-  <ItemGroup>
-    <Folder Include="ChatbotRepository\Model\" />
-  </ItemGroup>
+  <ItemGroup />
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <Import Project="..\packages\Uno.Core.Build.1.26.0\build\Uno.Core.Build.targets" Condition="Exists('..\packages\Uno.Core.Build.1.26.0\build\Uno.Core.Build.targets')" />
   <Target Name="EnsureNuGetPackageBuildImports" BeforeTargets="PrepareForBuild">
