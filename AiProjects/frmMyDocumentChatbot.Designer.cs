@@ -43,6 +43,7 @@
             this.pnlBottom = new System.Windows.Forms.Panel();
             this.txtMessage = new System.Windows.Forms.TextBox();
             this.btnSend = new System.Windows.Forms.Button();
+            this.BtnRebuildVectors = new System.Windows.Forms.Button();
             this.pnlHeader.SuspendLayout();
             this.pnlSidebar.SuspendLayout();
             this.pnlChat.SuspendLayout();
@@ -84,6 +85,7 @@
             // pnlSidebar
             // 
             this.pnlSidebar.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(245)))), ((int)(((byte)(246)))), ((int)(((byte)(248)))));
+            this.pnlSidebar.Controls.Add(this.BtnRebuildVectors);
             this.pnlSidebar.Controls.Add(this.lblChats);
             this.pnlSidebar.Controls.Add(this.btnNewChat);
             this.pnlSidebar.Controls.Add(this.lstChats);
@@ -119,30 +121,21 @@
             // 
             // lstChats
             // 
+            this.lstChats.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(245)))), ((int)(((byte)(246)))), ((int)(((byte)(248)))));
             this.lstChats.BorderStyle = System.Windows.Forms.BorderStyle.None;
             this.lstChats.DisplayMember = "Title";
-            this.lstChats.Location = new System.Drawing.Point(15, 100);
-            this.lstChats.Name = "lstChats";
-            this.lstChats.Size = new System.Drawing.Size(220, 442);
-            this.lstChats.TabIndex = 2;
-            this.lstChats.SelectedIndexChanged += new System.EventHandler(this.LstChats_SelectedIndexChanged);
-            this.lstChats.SelectedIndexChanged += new System.EventHandler(this.LstChats_SelectedIndexChanged);
-            this.lstChats.DrawItem += new System.Windows.Forms.DrawItemEventHandler(this.LstChats_DrawItem);
-            this.lstChats.DoubleClick += new System.EventHandler(this.LstChats_DoubleClick);
-            // =========================================
-            // CHAT LIST - PROFESSIONAL STYLE
-            // =========================================
-            this.lstChats.Location = new System.Drawing.Point(10, 100);
-            this.lstChats.Size = new System.Drawing.Size(230, 450);
-            this.lstChats.BorderStyle = System.Windows.Forms.BorderStyle.None;
-            this.lstChats.BackColor = System.Drawing.Color.FromArgb(245, 246, 248);
-            this.lstChats.ForeColor = System.Drawing.Color.FromArgb(45, 45, 48);
-            this.lstChats.Font = new System.Drawing.Font("Tahoma", 9.5F);
             this.lstChats.DrawMode = System.Windows.Forms.DrawMode.OwnerDrawFixed;
-            this.lstChats.ItemHeight = 52;
+            this.lstChats.Font = new System.Drawing.Font("Tahoma", 9.5F);
+            this.lstChats.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(45)))), ((int)(((byte)(45)))), ((int)(((byte)(48)))));
             this.lstChats.IntegralHeight = false;
-            this.lstChats.SelectionMode = System.Windows.Forms.SelectionMode.One;
-            this.lstChats.DisplayMember = "Title";
+            this.lstChats.ItemHeight = 52;
+            this.lstChats.Location = new System.Drawing.Point(10, 100);
+            this.lstChats.Name = "lstChats";
+            this.lstChats.Size = new System.Drawing.Size(230, 450);
+            this.lstChats.TabIndex = 2;
+            this.lstChats.DrawItem += new System.Windows.Forms.DrawItemEventHandler(this.LstChats_DrawItem);
+            this.lstChats.SelectedIndexChanged += new System.EventHandler(this.LstChats_SelectedIndexChanged);
+            this.lstChats.DoubleClick += new System.EventHandler(this.LstChats_DoubleClick);
             // 
             // btnDeleteChat
             // 
@@ -217,7 +210,20 @@
             this.btnSend.UseVisualStyleBackColor = false;
             this.btnSend.Click += new System.EventHandler(this.BtnSend_Click);
             // 
-            // frmAiChatbot
+            // BtnRebuildVectors
+            // 
+            this.BtnRebuildVectors.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(220)))), ((int)(((byte)(53)))), ((int)(((byte)(69)))));
+            this.BtnRebuildVectors.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.BtnRebuildVectors.ForeColor = System.Drawing.Color.White;
+            this.BtnRebuildVectors.Location = new System.Drawing.Point(15, 515);
+            this.BtnRebuildVectors.Name = "BtnRebuildVectors";
+            this.BtnRebuildVectors.Size = new System.Drawing.Size(220, 35);
+            this.BtnRebuildVectors.TabIndex = 4;
+            this.BtnRebuildVectors.Text = "بازسازی";
+            this.BtnRebuildVectors.UseVisualStyleBackColor = false;
+            this.BtnRebuildVectors.Click += new System.EventHandler(this.BtnRebuildVectors_Click);
+            // 
+            // frmMyDocumentChatbot
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
@@ -226,7 +232,7 @@
             this.Controls.Add(this.pnlSidebar);
             this.Controls.Add(this.pnlHeader);
             this.MinimumSize = new System.Drawing.Size(850, 550);
-            this.Name = "frmAiChatbot";
+            this.Name = "frmMyDocumentChatbot";
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
             this.Text = "AI ChatBot";
             this.pnlHeader.ResumeLayout(false);
@@ -237,6 +243,9 @@
             this.pnlBottom.ResumeLayout(false);
             this.pnlBottom.PerformLayout();
             this.ResumeLayout(false);
+
         }
+
+        private System.Windows.Forms.Button BtnRebuildVectors;
     }
 }

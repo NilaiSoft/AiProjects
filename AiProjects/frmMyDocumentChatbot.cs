@@ -12,6 +12,10 @@ namespace AiProjects
 {
     public partial class frmMyDocumentChatbot : Form
     {
+        // =========================================
+        // FIELDS
+        // =========================================
+
         private HttpClient _httpClient;
 
         private ChatStorage _storage;
@@ -36,6 +40,10 @@ namespace AiProjects
             InitializeComponent();
 
 
+            // =====================================
+            // HTTP CLIENT
+            // =====================================
+
             _httpClient =
                 new HttpClient();
 
@@ -43,12 +51,24 @@ namespace AiProjects
                 TimeSpan.FromMinutes(10);
 
 
+            // =====================================
+            // CHAT STORAGE
+            // =====================================
+
             _storage =
                 new ChatStorage();
 
 
+            // =====================================
+            // LOAD CONVERSATIONS
+            // =====================================
+
             LoadConversations();
 
+
+            // =====================================
+            // OPEN FIRST CHAT
+            // =====================================
 
             if (lstChats.Items.Count == 0)
             {
@@ -118,13 +138,23 @@ namespace AiProjects
             LoadConversations();
 
 
-            SelectChat(chat.Id);
+            SelectChat(
+                chat.Id);
 
 
             rtbChat.Clear();
 
 
             txtMessage.Clear();
+
+
+            lblStatus.Text =
+                "● آماده";
+
+
+            lblStatus.ForeColor =
+                Color.LightGreen;
+
 
             txtMessage.Focus();
         }
@@ -181,10 +211,12 @@ namespace AiProjects
         }
 
 
-        private void OpenChat(string id)
+        private void OpenChat(
+            string id)
         {
             ChatConversation chat =
-                _storage.LoadConversation(id);
+                _storage.LoadConversation(
+                    id);
 
 
             if (chat == null)
@@ -221,12 +253,21 @@ namespace AiProjects
 
             ScrollToBottom();
 
+
+            lblStatus.Text =
+                "● آماده";
+
+
+            lblStatus.ForeColor =
+                Color.LightGreen;
+
+
             txtMessage.Focus();
         }
 
 
         // =========================================
-        // DELETE
+        // DELETE CHAT
         // =========================================
 
         private void BtnDeleteChat_Click(
@@ -270,7 +311,8 @@ namespace AiProjects
 
             if (lstChats.Items.Count > 0)
             {
-                lstChats.SelectedIndex = 0;
+                lstChats.SelectedIndex =
+                    0;
             }
             else
             {
@@ -280,17 +322,21 @@ namespace AiProjects
 
 
         // =========================================
-        // SEND
+        // SEND BUTTON
         // =========================================
 
         private async void BtnSend_Click(
             object sender,
             EventArgs e)
         {
-            //await SendMessageAsync();
-            await TestRagQuestion();
+            rtbChat.Clear();
+            await SendMessageAsync();
         }
 
+
+        // =========================================
+        // ENTER KEY
+        // =========================================
 
         private async void TxtMessage_KeyDown(
             object sender,
@@ -327,15 +373,24 @@ namespace AiProjects
             }
 
 
+            // =====================================
+            // CLEAR INPUT
+            // =====================================
+
             txtMessage.Clear();
 
 
-            AddUserMessage(text);
+            // =====================================
+            // DISPLAY USER MESSAGE
+            // =====================================
+
+            AddUserMessage(
+                text);
 
 
-            // ==========================
-            // Save User Message
-            // ==========================
+            // =====================================
+            // SAVE USER MESSAGE
+            // =====================================
 
             _currentChat.Messages.Add(
                 new ChatMessage
@@ -348,7 +403,9 @@ namespace AiProjects
                 });
 
 
-            // اولین پیام = عنوان چت
+            // =====================================
+            // CREATE CHAT TITLE
+            // =====================================
 
             if (
                 _currentChat.Messages.Count ==
@@ -363,6 +420,10 @@ namespace AiProjects
                 _currentChat);
 
 
+            // =====================================
+            // DISABLE UI
+            // =====================================
+
             btnSend.Enabled =
                 false;
 
@@ -371,7 +432,7 @@ namespace AiProjects
 
 
             lblStatus.Text =
-                "● در حال پاسخ...";
+                "● در حال جستجو در اسناد...";
 
             lblStatus.ForeColor =
                 Color.Gold;
@@ -379,16 +440,26 @@ namespace AiProjects
 
             try
             {
+                // =================================
+                // RAG
+                // =================================
+
                 string answer =
-                    await AskOllamaAsync();
+                    await AskRagAsync(
+                        text);
 
 
-                AddBotMessage(answer);
+                // =================================
+                // DISPLAY AI MESSAGE
+                // =================================
+
+                AddBotMessage(
+                    answer);
 
 
-                // ==========================
-                // Save AI Message
-                // ==========================
+                // =================================
+                // SAVE AI MESSAGE
+                // =================================
 
                 _currentChat.Messages.Add(
                     new ChatMessage
@@ -405,7 +476,12 @@ namespace AiProjects
                     _currentChat);
 
 
+                // =================================
+                // REFRESH CHAT LIST
+                // =================================
+
                 LoadConversations();
+
 
                 SelectChat(
                     _currentChat.Id);
@@ -414,29 +490,37 @@ namespace AiProjects
                 lblStatus.Text =
                     "● آماده";
 
+
                 lblStatus.ForeColor =
                     Color.LightGreen;
             }
             catch (Exception ex)
             {
                 AddBotMessage(
-                    "❌ خطا در ارتباط با Ollama:\r\n\r\n" +
+                    "❌ خطا در اجرای RAG:\r\n\r\n" +
                     ex.Message);
 
 
                 lblStatus.Text =
                     "● خطا";
 
+
                 lblStatus.ForeColor =
                     Color.Red;
             }
             finally
             {
+                // =================================
+                // ENABLE UI
+                // =================================
+
                 btnSend.Enabled =
                     true;
 
+
                 txtMessage.Enabled =
                     true;
+
 
                 txtMessage.Focus();
             }
@@ -461,7 +545,109 @@ namespace AiProjects
 
 
         // =========================================
-        // OLLAMA
+        // RAG
+        // =========================================
+
+        private async Task<string>
+            AskRagAsync(
+                string question)
+        {
+            // =====================================
+            // VECTOR FILE
+            // =====================================
+
+            string vectorFile =
+                Path.Combine(
+                    Application.StartupPath,
+                    "Data",
+                    "vectors.json");
+
+
+            // =====================================
+            // CHECK VECTOR FILE
+            // =====================================
+
+            if (!File.Exists(vectorFile))
+            {
+                throw new FileNotFoundException(
+                    "فایل vectors.json پیدا نشد.\r\n\r\n" +
+                    "ابتدا اسناد را Index کنید.",
+                    vectorFile);
+            }
+
+
+            // =====================================
+            // EMBEDDING
+            // =====================================
+
+            OllamaEmbedding embedding =
+                new OllamaEmbedding();
+
+
+            // =====================================
+            // VECTOR STORE
+            // =====================================
+
+            LocalVectorStore store =
+                new LocalVectorStore(
+                    vectorFile);
+
+
+            // =====================================
+            // SEMANTIC SEARCH
+            // =====================================
+
+            SemanticSearch search =
+                new SemanticSearch(
+                    embedding,
+                    store);
+
+
+            // =====================================
+            // OLLAMA CHAT
+            // =====================================
+
+            OllamaChat chat =
+                new OllamaChat();
+
+
+            // =====================================
+            // RAG SERVICE
+            // =====================================
+
+            RagService rag =
+                new RagService(
+                    search,
+                    chat);
+
+
+            // =====================================
+            // ASK RAG
+            // =====================================
+
+            string answer =
+                await rag.AskAsync(
+                    question,
+                    3);
+
+
+            if (
+                string.IsNullOrWhiteSpace(
+                    answer))
+            {
+                return "پاسخی از سیستم دریافت نشد.";
+            }
+
+
+            return answer;
+        }
+
+
+        // =========================================
+        // OLLAMA DIRECT CHAT
+        // =========================================
+        // این متد فعلاً برای Chat معمولی نگه
+        // داشته شده و توسط RAG استفاده نمی‌شود.
         // =========================================
 
         private async Task<string>
@@ -600,6 +786,9 @@ namespace AiProjects
 
             rtbChat.AppendText(
                 "\r\n\r\n");
+
+
+            ScrollToBottom();
         }
 
 
@@ -626,8 +815,7 @@ namespace AiProjects
 
 
             rtbChat.AppendText(
-                "🤖 Ai:\r\n");
-                //"🤖 Ollama:\r\n");
+                "🤖 AI:\r\n");
 
 
             rtbChat.SelectionColor =
@@ -653,7 +841,7 @@ namespace AiProjects
 
 
         // =========================================
-        // SCROLL
+        // SCROLL TO BOTTOM
         // =========================================
 
         private void ScrollToBottom()
@@ -661,8 +849,10 @@ namespace AiProjects
             rtbChat.SelectionStart =
                 rtbChat.TextLength;
 
+
             rtbChat.ScrollToCaret();
         }
+
 
         // =========================================
         // RENAME CHAT
@@ -692,8 +882,12 @@ namespace AiProjects
                     oldTitle);
 
 
-            if (string.IsNullOrWhiteSpace(newTitle))
+            if (
+                string.IsNullOrWhiteSpace(
+                    newTitle))
+            {
                 return;
+            }
 
 
             newTitle =
@@ -735,7 +929,7 @@ namespace AiProjects
 
 
         // =========================================
-        // INPUT BOX
+        // INPUT DIALOG
         // =========================================
 
         private string ShowInputDialog(
@@ -762,6 +956,10 @@ namespace AiProjects
             Button buttonCancel =
                 new Button();
 
+
+            // =====================================
+            // FORM
+            // =====================================
 
             form.Text =
                 title;
@@ -793,6 +991,10 @@ namespace AiProjects
                 false;
 
 
+            // =====================================
+            // LABEL
+            // =====================================
+
             label.Text =
                 message;
 
@@ -806,6 +1008,10 @@ namespace AiProjects
                     20,
                     20);
 
+
+            // =====================================
+            // TEXTBOX
+            // =====================================
 
             textBox.Text =
                 defaultValue;
@@ -825,6 +1031,10 @@ namespace AiProjects
                 RightToLeft.Yes;
 
 
+            // =====================================
+            // OK
+            // =====================================
+
             buttonOk.Text =
                 "ذخیره";
 
@@ -843,6 +1053,10 @@ namespace AiProjects
                 75;
 
 
+            // =====================================
+            // CANCEL
+            // =====================================
+
             buttonCancel.Text =
                 "انصراف";
 
@@ -860,6 +1074,10 @@ namespace AiProjects
             buttonCancel.Width =
                 75;
 
+
+            // =====================================
+            // ADD CONTROLS
+            // =====================================
 
             form.Controls.Add(label);
 
@@ -893,6 +1111,7 @@ namespace AiProjects
 
             return null;
         }
+
 
         // =========================================
         // PROFESSIONAL CHAT LIST
@@ -958,7 +1177,7 @@ namespace AiProjects
 
 
             // =====================================
-            // LEFT BLUE INDICATOR
+            // BLUE INDICATOR
             // =====================================
 
             if (selected)
@@ -985,7 +1204,8 @@ namespace AiProjects
             // CHAT ICON
             // =====================================
 
-            string icon = "💬";
+            string icon =
+                "💬";
 
 
             using (
@@ -1011,7 +1231,9 @@ namespace AiProjects
                 info.Title;
 
 
-            if (string.IsNullOrWhiteSpace(title))
+            if (
+                string.IsNullOrWhiteSpace(
+                    title))
             {
                 title =
                     "گفتگوی جدید";
@@ -1094,19 +1316,31 @@ namespace AiProjects
             e.DrawFocusRectangle();
         }
 
+
+        // =========================================
+        // TEST EMBEDDING
+        // =========================================
+
         private async Task TestEmbedding()
         {
             OllamaEmbedding embedding =
                 new OllamaEmbedding();
 
+
             float[] vector =
                 await embedding.CreateEmbeddingAsync(
                     "شرکت ما در سال 1395 تأسیس شد.");
+
 
             MessageBox.Show(
                 "تعداد اعداد Vector: " +
                 vector.Length);
         }
+
+
+        // =========================================
+        // TEST RAG INDEX
+        // =========================================
 
         private async Task TestRag()
         {
@@ -1149,6 +1383,11 @@ namespace AiProjects
                 count);
         }
 
+
+        // =========================================
+        // TEST SEMANTIC SEARCH
+        // =========================================
+
         private async Task TestSemanticSearch()
         {
             string vectorFile =
@@ -1157,47 +1396,66 @@ namespace AiProjects
                     "Data",
                     "vectors.json");
 
+
             OllamaEmbedding embedding =
                 new OllamaEmbedding();
+
 
             LocalVectorStore store =
                 new LocalVectorStore(
                     vectorFile);
+
 
             SemanticSearch search =
                 new SemanticSearch(
                     embedding,
                     store);
 
+
             List<SearchResult> results =
                 await search.SearchWithScoreAsync(
                     "زبان برنامه نویسی پروژه چیست؟",
                     3);
 
+
             StringBuilder sb =
                 new StringBuilder();
 
-            foreach (SearchResult result in results)
+
+            foreach (
+                SearchResult result
+                in results)
             {
                 sb.AppendLine(
                     "Score: " +
-                    result.Score.ToString("0.000"));
+                    result.Score.ToString(
+                        "0.000"));
+
 
                 sb.AppendLine(
                     "File: " +
                     result.Chunk.FileName);
 
+
                 sb.AppendLine(
                     result.Chunk.Content);
+
 
                 sb.AppendLine(
                     "-------------------------");
             }
 
-            MessageBox.Show(sb.ToString());
+
+            MessageBox.Show(
+                sb.ToString());
         }
 
-        private async Task TestRagQuestion()
+        private async void BtnRebuildVectors_Click(object sender, EventArgs e)
+        {
+            await RebuildVectorsAsync();
+        }
+
+        private async Task RebuildVectorsAsync()
         {
             string vectorFile =
                 Path.Combine(
@@ -1206,37 +1464,111 @@ namespace AiProjects
                     "vectors.json");
 
 
-            OllamaEmbedding embedding =
-                new OllamaEmbedding();
+            string sourceFile =
+                @"C:\Test\test.txt";
 
 
-            LocalVectorStore store =
-                new LocalVectorStore(
-                    vectorFile);
+            if (!File.Exists(sourceFile))
+            {
+                MessageBox.Show(
+                    "فایل منبع پیدا نشد:\r\n\r\n" +
+                    sourceFile);
+
+                return;
+            }
 
 
-            SemanticSearch search =
-                new SemanticSearch(
-                    embedding,
-                    store);
+            try
+            {
+                btnSend.Enabled = false;
+
+                lblStatus.Text =
+                    "● در حال بازسازی Vectorها...";
+
+                lblStatus.ForeColor =
+                    Color.Gold;
 
 
-            OllamaChat chat =
-                new OllamaChat();
+                // =====================================
+                // DELETE OLD VECTOR DATA
+                // =====================================
+
+                if (File.Exists(vectorFile))
+                {
+                    File.Delete(vectorFile);
+                }
 
 
-            RagService rag =
-                new RagService(
-                    search,
-                    chat);
+                // =====================================
+                // CREATE COMPONENTS
+                // =====================================
+
+                OllamaEmbedding embedding =
+                    new OllamaEmbedding();
 
 
-            string answer =
-                await rag.AskAsync(
-                    "شرکت در چه سالی تاسیس شده است؟");
+                LocalVectorStore store =
+                    new LocalVectorStore(
+                        vectorFile);
 
 
-            MessageBox.Show(answer);
+                TextChunker chunker =
+                    new TextChunker(
+                        500,
+                        100);
+
+
+                KnowledgeIndexer indexer =
+                    new KnowledgeIndexer(
+                        chunker,
+                        embedding,
+                        store);
+
+
+                // =====================================
+                // INDEX NEW DOCUMENT
+                // =====================================
+
+                int count =
+                    await indexer.IndexFileAsync(
+                        sourceFile);
+
+
+                lblStatus.Text =
+                    "● آماده";
+
+                lblStatus.ForeColor =
+                    Color.LightGreen;
+
+
+                MessageBox.Show(
+                    "بازسازی Vector با موفقیت انجام شد.\r\n\r\n" +
+                    "تعداد Chunkهای جدید: " +
+                    count,
+                    "RAG",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                lblStatus.Text =
+                    "● خطا";
+
+                lblStatus.ForeColor =
+                    Color.Red;
+
+
+                MessageBox.Show(
+                    "خطا در بازسازی Vector:\r\n\r\n" +
+                    ex.Message,
+                    "خطا",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+            finally
+            {
+                btnSend.Enabled = true;
+            }
         }
     }
 }
