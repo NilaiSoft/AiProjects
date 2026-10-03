@@ -16,7 +16,7 @@ namespace AiProjects
         private readonly JavaScriptSerializer _serializer;
 
 
-        public ChatStorage()
+        public ChatStorage(string chatFileName)
         {
             _baseFolder =
                 Path.Combine(
@@ -31,9 +31,7 @@ namespace AiProjects
 
 
             _indexFile =
-                Path.Combine(
-                    _baseFolder,
-                    "chats.json");
+                Path.Combine(_baseFolder, $"{chatFileName}.json");
 
 
             _serializer =

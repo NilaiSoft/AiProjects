@@ -56,7 +56,7 @@ namespace AiProjects
             // =====================================
 
             _storage =
-                new ChatStorage();
+                new ChatStorage("aiChatDocument");
 
 
             // =====================================
