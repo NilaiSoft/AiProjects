@@ -148,42 +148,73 @@ namespace AiProjects
         //}
 
         private string BuildPrompt(
-    string question,
-    string context)
+            string question,
+            string context)
         {
             StringBuilder prompt =
                 new StringBuilder();
 
             prompt.AppendLine(
-                "به سؤال کاربر فقط با استفاده از متن اسناد پاسخ بده.");
+                "تو یک دستیار هوشمند فارسی هستی.");
 
             prompt.AppendLine(
-                "اگر جواب صریحاً یا با استنتاج مستقیم از متن قابل استخراج است، حتماً پاسخ بده.");
-
-            prompt.AppendLine(
-                "فقط وقتی بگو اطلاعات کافی وجود ندارد که واقعاً پاسخ در اسناد موجود نباشد.");
-
-            prompt.AppendLine(
-                "پاسخ را به زبان فارسی بده.");
-
-            prompt.AppendLine();
-
-            prompt.AppendLine("===== اسناد =====");
-
-            prompt.AppendLine(context);
-
-            prompt.AppendLine("===== پایان اسناد =====");
-
-            prompt.AppendLine();
-
-            prompt.AppendLine("سؤال:");
-
-            prompt.AppendLine(question);
+                "وظیفه تو پاسخ دادن به سؤال کاربر بر اساس اسناد ارائه شده است.");
 
             prompt.AppendLine();
 
             prompt.AppendLine(
-                "پاسخ را مستقیماً ارائه کن:");
+                "قوانین بسیار مهم:");
+
+            prompt.AppendLine(
+                "1. از اسناد زیر برای پیدا کردن اطلاعات مرتبط با سؤال استفاده کن.");
+
+            prompt.AppendLine(
+                "2. بعد از خواندن اسناد، خودت یک پاسخ طبیعی و مستقیم تولید کن.");
+
+            prompt.AppendLine(
+                "3. متن اسناد را صرفاً کپی نکن.");
+
+            prompt.AppendLine(
+                "4. فقط اطلاعاتی را بیان کن که از اسناد قابل استخراج است.");
+
+            prompt.AppendLine(
+                "5. اگر پاسخ در اسناد وجود ندارد، بگو: اطلاعات کافی در اسناد وجود ندارد.");
+
+            prompt.AppendLine(
+                "6. پاسخ را به زبان فارسی بده.");
+
+            prompt.AppendLine(
+                "7. پاسخ را مختصر، واضح و مستقیم ارائه کن.");
+
+            prompt.AppendLine();
+
+            prompt.AppendLine(
+                "===== CONTEXT =====");
+
+            prompt.AppendLine(
+                context);
+
+            prompt.AppendLine(
+                "===== END CONTEXT =====");
+
+            prompt.AppendLine();
+
+            prompt.AppendLine(
+                "===== QUESTION =====");
+
+            prompt.AppendLine(
+                question);
+
+            prompt.AppendLine(
+                "===== END QUESTION =====");
+
+            prompt.AppendLine();
+
+            prompt.AppendLine(
+                "اکنون سؤال را با استفاده از Context پاسخ بده.");
+
+            prompt.AppendLine(
+                "پاسخ نهایی:");
 
             return prompt.ToString();
         }
