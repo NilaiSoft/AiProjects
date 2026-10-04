@@ -1,4 +1,5 @@
-﻿using System.Windows.Forms;
+﻿using System.Drawing;
+using System.Windows.Forms;
 
 public static class ControlHelper
 {
@@ -9,7 +10,8 @@ public static class ControlHelper
         if (_defaultContextMenu == null)
         {
             _defaultContextMenu = new ContextMenuStrip();
-
+            //_defaultContextMenu.Renderer = new ModernMenuRenderer();
+            _defaultContextMenu.Renderer = new ProfessionalLightRenderer();
             // ایجاد آیتم‌ها و تعیین نام (Name) برای دسترسی آسان‌تر در رویداد Opening
             var copyItem = new ToolStripMenuItem("Copy") { Name = "copy" };
             var cutItem = new ToolStripMenuItem("Cut") { Name = "cut" };
@@ -58,4 +60,30 @@ public static class ControlHelper
             }
         }
     }
+
+    public class ProfessionalLightRenderer : ToolStripProfessionalRenderer
+    {
+        public ProfessionalLightRenderer() : base(new LightColorTable()) { }
+    }
+
+    public class LightColorTable : ProfessionalColorTable
+    {
+        // پس‌زمینه منو
+        public override Color ToolStripDropDownBackground => Color.White;
+        public override Color MenuBorder => Color.FromArgb(200, 200, 200); // حاشیه ملایم خاکستری
+
+        // رنگ آیتم هنگام انتخاب (Hover)
+        public override Color MenuItemSelected => Color.FromArgb(230, 240, 255);
+        public override Color MenuItemSelectedGradientBegin => Color.FromArgb(230, 240, 255);
+        public override Color MenuItemSelectedGradientEnd => Color.FromArgb(230, 240, 255);
+
+        // رنگ حاشیه آیتم انتخاب شده
+        public override Color MenuItemBorder => Color.FromArgb(180, 200, 230);
+
+        // حاشیه کنار آیکون‌ها (Image Margin)
+        public override Color ImageMarginGradientBegin => Color.FromArgb(245, 245, 245);
+        public override Color ImageMarginGradientMiddle => Color.FromArgb(245, 245, 245);
+        public override Color ImageMarginGradientEnd => Color.FromArgb(245, 245, 245);
+    }
 }
+

@@ -334,6 +334,7 @@
     <Compile Include="frmAiChatbot.Designer.cs">
       <DependentUpon>frmAiChatbot.cs</DependentUpon>
     </Compile>
+    <Compile Include="UserControls\ModernMenuRenderer.cs" />
     <Compile Include="Utilitys\ControlHelper.cs" />
     <Compile Include="Utilitys\Utilitys.cs" />
     <Compile Include="VerticalProgressBar.cs">
