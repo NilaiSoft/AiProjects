@@ -1464,15 +1464,26 @@ namespace AiProjects
                     "vectors.json");
 
 
-            string sourceFile =
-                @"C:\Test\test.txt";
+            // =========================================
+            // DIRECTORY
+            // =========================================
+
+            string sourceDirectory =
+                @"C:\Test";
 
 
-            if (!File.Exists(sourceFile))
+            // =========================================
+            // CHECK DIRECTORY
+            // =========================================
+
+            if (!Directory.Exists(sourceDirectory))
             {
                 MessageBox.Show(
-                    "فایل منبع پیدا نشد:\r\n\r\n" +
-                    sourceFile);
+                    "دایرکتوری پیدا نشد:\r\n\r\n" +
+                    sourceDirectory,
+                    "خطا",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
 
                 return;
             }
@@ -1482,16 +1493,40 @@ namespace AiProjects
             {
                 btnSend.Enabled = false;
 
+
                 lblStatus.Text =
-                    "● در حال بازسازی Vectorها...";
+                    "● در حال پیدا کردن فایل‌های TXT...";
 
                 lblStatus.ForeColor =
                     Color.Gold;
 
 
-                // =====================================
+                // =========================================
+                // GET ALL TXT FILES
+                // =========================================
+
+                string[] files =
+                    Directory.GetFiles(
+                        sourceDirectory,
+                        "*.txt",
+                        SearchOption.TopDirectoryOnly);
+
+
+                if (files.Length == 0)
+                {
+                    MessageBox.Show(
+                        "هیچ فایل TXT در دایرکتوری پیدا نشد.",
+                        "RAG",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information);
+
+                    return;
+                }
+
+
+                // =========================================
                 // DELETE OLD VECTOR DATA
-                // =====================================
+                // =========================================
 
                 if (File.Exists(vectorFile))
                 {
@@ -1499,9 +1534,9 @@ namespace AiProjects
                 }
 
 
-                // =====================================
+                // =========================================
                 // CREATE COMPONENTS
-                // =====================================
+                // =========================================
 
                 OllamaEmbedding embedding =
                     new OllamaEmbedding();
@@ -1525,14 +1560,50 @@ namespace AiProjects
                         store);
 
 
-                // =====================================
-                // INDEX NEW DOCUMENT
-                // =====================================
+                // =========================================
+                // INDEX FILES
+                // =========================================
 
-                int count =
-                    await indexer.IndexFileAsync(
-                        sourceFile);
+                int totalChunks = 0;
 
+                int processedFiles = 0;
+
+
+                foreach (string file in files)
+                {
+                    processedFiles++;
+
+
+                    string fileName =
+                        Path.GetFileName(file);
+
+
+                    lblStatus.Text =
+                        "● در حال Index کردن: " +
+                        fileName +
+                        " (" +
+                        processedFiles +
+                        "/" +
+                        files.Length +
+                        ")";
+
+
+                    // =====================================
+                    // INDEX FILE
+                    // =====================================
+
+                    int count =
+                        await indexer.IndexFileAsync(
+                            file);
+
+
+                    totalChunks += count;
+                }
+
+
+                // =========================================
+                // SUCCESS
+                // =========================================
 
                 lblStatus.Text =
                     "● آماده";
@@ -1542,10 +1613,17 @@ namespace AiProjects
 
 
                 MessageBox.Show(
-                    "بازسازی Vector با موفقیت انجام شد.\r\n\r\n" +
-                    "تعداد Chunkهای جدید: " +
-                    count,
+                    "Index کردن با موفقیت انجام شد.\r\n\r\n" +
+
+                    "تعداد فایل‌ها: " +
+                    processedFiles +
+                    "\r\n" +
+
+                    "تعداد Chunkها: " +
+                    totalChunks,
+
                     "RAG",
+
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information);
             }
@@ -1559,9 +1637,11 @@ namespace AiProjects
 
 
                 MessageBox.Show(
-                    "خطا در بازسازی Vector:\r\n\r\n" +
+                    "خطا در Index کردن فایل‌ها:\r\n\r\n" +
                     ex.Message,
+
                     "خطا",
+
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
             }
@@ -1570,5 +1650,121 @@ namespace AiProjects
                 btnSend.Enabled = true;
             }
         }
+
+        //private async Task RebuildVectorsAsync()
+        //{
+        //    string vectorFile =
+        //        Path.Combine(
+        //            Application.StartupPath,
+        //            "Data",
+        //            "vectors.json");
+
+
+        //    string sourceFile =
+        //        @"C:\Test\test.txt";
+
+
+        //    if (!File.Exists(sourceFile))
+        //    {
+        //        MessageBox.Show(
+        //            "فایل منبع پیدا نشد:\r\n\r\n" +
+        //            sourceFile);
+
+        //        return;
+        //    }
+
+
+        //    try
+        //    {
+        //        btnSend.Enabled = false;
+
+        //        lblStatus.Text =
+        //            "● در حال بازسازی Vectorها...";
+
+        //        lblStatus.ForeColor =
+        //            Color.Gold;
+
+
+        //        // =====================================
+        //        // DELETE OLD VECTOR DATA
+        //        // =====================================
+
+        //        if (File.Exists(vectorFile))
+        //        {
+        //            File.Delete(vectorFile);
+        //        }
+
+
+        //        // =====================================
+        //        // CREATE COMPONENTS
+        //        // =====================================
+
+        //        OllamaEmbedding embedding =
+        //            new OllamaEmbedding();
+
+
+        //        LocalVectorStore store =
+        //            new LocalVectorStore(
+        //                vectorFile);
+
+
+        //        TextChunker chunker =
+        //            new TextChunker(
+        //                500,
+        //                100);
+
+
+        //        KnowledgeIndexer indexer =
+        //            new KnowledgeIndexer(
+        //                chunker,
+        //                embedding,
+        //                store);
+
+
+        //        // =====================================
+        //        // INDEX NEW DOCUMENT
+        //        // =====================================
+
+        //        int count =
+        //            await indexer.IndexFileAsync(
+        //                sourceFile);
+
+
+        //        lblStatus.Text =
+        //            "● آماده";
+
+        //        lblStatus.ForeColor =
+        //            Color.LightGreen;
+
+
+        //        MessageBox.Show(
+        //            "بازسازی Vector با موفقیت انجام شد.\r\n\r\n" +
+        //            "تعداد Chunkهای جدید: " +
+        //            count,
+        //            "RAG",
+        //            MessageBoxButtons.OK,
+        //            MessageBoxIcon.Information);
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        lblStatus.Text =
+        //            "● خطا";
+
+        //        lblStatus.ForeColor =
+        //            Color.Red;
+
+
+        //        MessageBox.Show(
+        //            "خطا در بازسازی Vector:\r\n\r\n" +
+        //            ex.Message,
+        //            "خطا",
+        //            MessageBoxButtons.OK,
+        //            MessageBoxIcon.Error);
+        //    }
+        //    finally
+        //    {
+        //        btnSend.Enabled = true;
+        //    }
+        //}
     }
 }
