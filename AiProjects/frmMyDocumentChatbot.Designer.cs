@@ -34,6 +34,7 @@
             this.lblTitle = new System.Windows.Forms.Label();
             this.lblStatus = new System.Windows.Forms.Label();
             this.pnlSidebar = new System.Windows.Forms.Panel();
+            this.BtnRebuildVectors = new System.Windows.Forms.Button();
             this.lblChats = new System.Windows.Forms.Label();
             this.btnNewChat = new System.Windows.Forms.Button();
             this.lstChats = new System.Windows.Forms.ListBox();
@@ -43,7 +44,6 @@
             this.pnlBottom = new System.Windows.Forms.Panel();
             this.txtMessage = new System.Windows.Forms.TextBox();
             this.btnSend = new System.Windows.Forms.Button();
-            this.BtnRebuildVectors = new System.Windows.Forms.Button();
             this.pnlHeader.SuspendLayout();
             this.pnlSidebar.SuspendLayout();
             this.pnlChat.SuspendLayout();
@@ -95,6 +95,19 @@
             this.pnlSidebar.Name = "pnlSidebar";
             this.pnlSidebar.Size = new System.Drawing.Size(250, 635);
             this.pnlSidebar.TabIndex = 1;
+            // 
+            // BtnRebuildVectors
+            // 
+            this.BtnRebuildVectors.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(220)))), ((int)(((byte)(53)))), ((int)(((byte)(69)))));
+            this.BtnRebuildVectors.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.BtnRebuildVectors.ForeColor = System.Drawing.Color.White;
+            this.BtnRebuildVectors.Location = new System.Drawing.Point(15, 515);
+            this.BtnRebuildVectors.Name = "BtnRebuildVectors";
+            this.BtnRebuildVectors.Size = new System.Drawing.Size(220, 35);
+            this.BtnRebuildVectors.TabIndex = 4;
+            this.BtnRebuildVectors.Text = "بازسازی";
+            this.BtnRebuildVectors.UseVisualStyleBackColor = false;
+            this.BtnRebuildVectors.Click += new System.EventHandler(this.BtnRebuildVectors_Click);
             // 
             // lblChats
             // 
@@ -210,19 +223,6 @@
             this.btnSend.UseVisualStyleBackColor = false;
             this.btnSend.Click += new System.EventHandler(this.BtnSend_Click);
             // 
-            // BtnRebuildVectors
-            // 
-            this.BtnRebuildVectors.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(220)))), ((int)(((byte)(53)))), ((int)(((byte)(69)))));
-            this.BtnRebuildVectors.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.BtnRebuildVectors.ForeColor = System.Drawing.Color.White;
-            this.BtnRebuildVectors.Location = new System.Drawing.Point(15, 515);
-            this.BtnRebuildVectors.Name = "BtnRebuildVectors";
-            this.BtnRebuildVectors.Size = new System.Drawing.Size(220, 35);
-            this.BtnRebuildVectors.TabIndex = 4;
-            this.BtnRebuildVectors.Text = "بازسازی";
-            this.BtnRebuildVectors.UseVisualStyleBackColor = false;
-            this.BtnRebuildVectors.Click += new System.EventHandler(this.BtnRebuildVectors_Click);
-            // 
             // frmMyDocumentChatbot
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
@@ -233,6 +233,7 @@
             this.Controls.Add(this.pnlHeader);
             this.MinimumSize = new System.Drawing.Size(850, 550);
             this.Name = "frmMyDocumentChatbot";
+            this.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
             this.Text = "AI ChatBot";
             this.pnlHeader.ResumeLayout(false);
