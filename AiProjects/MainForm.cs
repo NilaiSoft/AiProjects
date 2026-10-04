@@ -2248,9 +2248,9 @@ namespace AiProjects
 
             if (WindowState == FormWindowState.Minimized)
             {
-                WindowState = FormWindowState.Normal;
+                //WindowState = FormWindowState.Normal;
 
-                Hide();
+                //Hide();
             }
         }
     }
