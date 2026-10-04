@@ -30,6 +30,9 @@ namespace AiProjects
                 return "سؤال وارد نشده است.";
             }
 
+            // نورمالسازی متن پرسش
+            question = question.Normalize().NormalizeText();
+
 
             // 1. پیدا کردن مرتبط‌ترین Chunkها
 

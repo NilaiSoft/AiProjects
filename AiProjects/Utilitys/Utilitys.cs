@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
 namespace AiProjects {
@@ -54,6 +55,42 @@ namespace AiProjects {
                 case DayOfWeek.Friday: return "جمعه";
                 default: return "";
             }
+        }
+
+        public static string NormalizeText(this string text)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+                return string.Empty;
+
+            // یکسان‌سازی حروف فارسی و عربی
+            text = text
+                .Replace('ي', 'ی')
+                .Replace('ى', 'ی')
+                .Replace('ك', 'ک');
+
+            // حذف کاراکترهای مخفی
+            text = text
+                .Replace("\u200C", " ") // نیم‌فاصله
+                .Replace("\u200D", "")
+                .Replace("\uFEFF", "")
+                .Replace("\u00A0", " ");
+
+            // یکسان‌سازی خط جدید
+            text = text
+                .Replace("\r\n", "\n")
+                .Replace("\r", "\n");
+
+            // حذف فاصله‌های اضافی در هر خط
+            var lines = text
+                .Split('\n')
+                .Select(line =>
+                    Regex.Replace(line.Trim(), @"[ \t]+", " "))
+                .Where(line => !string.IsNullOrWhiteSpace(line));
+
+            // حفظ پاراگراف‌ها
+            text = string.Join("\n", lines);
+
+            return text.Trim();
         }
     }
 }

@@ -30,7 +30,7 @@ namespace AiProjects
             if (string.IsNullOrWhiteSpace(text))
                 return chunks;
 
-            text = text.Trim();
+            text = text.Normalize().NormalizeText();
 
             int start = 0;
 
