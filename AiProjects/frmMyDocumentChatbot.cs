@@ -38,7 +38,7 @@ namespace AiProjects
         public frmMyDocumentChatbot()
         {
             InitializeComponent();
-
+            ControlHelper.AttachContextMenuToAllTextBoxes(this);
 
             // =====================================
             // HTTP CLIENT
