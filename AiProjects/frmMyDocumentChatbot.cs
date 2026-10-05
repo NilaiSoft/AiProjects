@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
+using System.Linq;
 using System.Net.Http;
 using System.Text;
 using System.Threading.Tasks;
@@ -445,9 +446,8 @@ namespace AiProjects
                 // RAG
                 // =================================
 
-                string answer =
-                    await AskRagAsync(
-                        text);
+                //string answer = await AskRagAsync(text);
+                string answer = await AskRagWithSourceAsync(text);
 
 
                 // =================================
@@ -641,6 +641,166 @@ namespace AiProjects
 
 
             return answer;
+        }
+
+        private async Task<string> AskRagWithSourceAsync(string question)
+        {
+            string vectorFile =
+                Path.Combine(
+                    Application.StartupPath,
+                    "Data",
+                    "vectors.json");
+
+            if (!File.Exists(vectorFile))
+            {
+                throw new FileNotFoundException(
+                    "فایل vectors.json پیدا نشد.\r\n\r\n" +
+                    "ابتدا اسناد را Index کنید.",
+                    vectorFile);
+            }
+
+            // =====================================
+            // EMBEDDING
+            // =====================================
+
+            OllamaEmbedding embedding =
+                new OllamaEmbedding();
+
+            // =====================================
+            // VECTOR STORE
+            // =====================================
+
+            LocalVectorStore store =
+                new LocalVectorStore(
+                    vectorFile);
+
+            // =====================================
+            // SEMANTIC SEARCH
+            // =====================================
+
+            SemanticSearch search =
+                new SemanticSearch(
+                    embedding,
+                    store);
+
+            // =====================================
+            // اول منابع مرتبط را پیدا کن
+            // =====================================
+
+            List<SearchResult> results =
+                await search.SearchWithScoreAsync(
+                    question,
+                    8);
+
+            if (results == null ||
+                results.Count == 0)
+            {
+                return
+                    "اطلاعات مرتبطی در اسناد پیدا نشد.";
+            }
+
+            // =====================================
+            // OLLAMA CHAT
+            // =====================================
+
+            OllamaChat chat =
+                new OllamaChat();
+
+            // =====================================
+            // ساخت Context
+            // =====================================
+
+            StringBuilder context =
+                new StringBuilder();
+
+            foreach (SearchResult result in results)
+            {
+                if (result == null ||
+                    result.Chunk == null)
+                {
+                    continue;
+                }
+
+                context.AppendLine(
+                    "منبع: " +
+                    result.Chunk.FileName);
+
+                context.AppendLine(
+                    "محتوا:");
+
+                context.AppendLine(
+                    result.Chunk.Content);
+
+                context.AppendLine(
+                    "-----------------------------");
+            }
+
+            // =====================================
+            // PROMPT
+            // =====================================
+
+            string prompt =
+                "بر اساس اطلاعات زیر به سؤال کاربر پاسخ بده.\r\n" +
+                "فقط از اطلاعات موجود در منابع استفاده کن.\r\n" +
+                "اگر پاسخ در منابع وجود ندارد، صادقانه بگو اطلاعات کافی وجود ندارد.\r\n" +
+                "پاسخ را کوتاه، دقیق و فارسی بنویس.\r\n\r\n" +
+
+                "===== منابع =====\r\n" +
+
+                context.ToString() +
+
+                "\r\n===== سؤال =====\r\n" +
+
+                question;
+
+            // =====================================
+            // ASK OLLAMA
+            // =====================================
+
+            string answer =
+                await chat.GenerateAsync(prompt);
+
+            if (string.IsNullOrWhiteSpace(answer))
+            {
+                answer =
+                    "پاسخی از سیستم دریافت نشد.";
+            }
+
+            // =====================================
+            // ADD SOURCES
+            // =====================================
+
+            StringBuilder finalAnswer =
+                new StringBuilder();
+
+            finalAnswer.AppendLine(
+                answer.Trim());
+
+            finalAnswer.AppendLine();
+
+            finalAnswer.AppendLine(
+                "📚 منابع:");
+
+            // جلوگیری از تکرار نام فایل
+            List<string> sourceNames =
+                results
+                    .Where(x =>
+                        x != null &&
+                        x.Chunk != null &&
+                        !string.IsNullOrWhiteSpace(
+                            x.Chunk.FileName))
+                    .Select(x =>
+                        x.Chunk.FileName)
+                    .Distinct()
+                    .ToList();
+
+            foreach (string source in sourceNames)
+            {
+                finalAnswer.AppendLine(
+                    "• " + source);
+            }
+
+            return finalAnswer.ToString();
         }
 
 
