@@ -433,12 +433,14 @@ namespace AiProjects
                 false;
 
 
-            lblStatus.Text =
-                "● در حال جستجو در اسناد...";
+            //lblStatus.Text =
+            //    "● در حال جستجو در اسناد...";
+
+
+            lblStatus.Text = "● در حال آماده‌سازی پاسخ...";
 
             lblStatus.ForeColor =
                 Color.Gold;
-
 
             try
             {
@@ -1915,6 +1917,125 @@ namespace AiProjects
         //    }
         //}
 
+        #region OldVectorMethod
+        //private async Task RebuildVectorsAsync()
+        //{
+        //    string vectorFile =
+        //        Path.Combine(
+        //            Application.StartupPath,
+        //            "Data",
+        //            "vectors.json");
+
+
+        //    string sourceFile =
+        //        @"C:\Test\test.txt";
+
+
+        //    if (!File.Exists(sourceFile))
+        //    {
+        //        MessageBox.Show(
+        //            "فایل منبع پیدا نشد:\r\n\r\n" +
+        //            sourceFile);
+
+        //        return;
+        //    }
+
+
+        //    try
+        //    {
+        //        btnSend.Enabled = false;
+
+        //        lblStatus.Text =
+        //            "● در حال بازسازی Vectorها...";
+
+        //        lblStatus.ForeColor =
+        //            Color.Gold;
+
+
+        //        // =====================================
+        //        // DELETE OLD VECTOR DATA
+        //        // =====================================
+
+        //        if (File.Exists(vectorFile))
+        //        {
+        //            File.Delete(vectorFile);
+        //        }
+
+
+        //        // =====================================
+        //        // CREATE COMPONENTS
+        //        // =====================================
+
+        //        OllamaEmbedding embedding =
+        //            new OllamaEmbedding();
+
+
+        //        LocalVectorStore store =
+        //            new LocalVectorStore(
+        //                vectorFile);
+
+
+        //        TextChunker chunker =
+        //            new TextChunker(
+        //                1000,
+        //                150);
+
+
+        //        KnowledgeIndexer indexer =
+        //            new KnowledgeIndexer(
+        //                chunker,
+        //                embedding,
+        //                store);
+
+
+        //        // =====================================
+        //        // INDEX NEW DOCUMENT
+        //        // =====================================
+
+        //        int count =
+        //            await indexer.IndexFileAsync(
+        //                sourceFile);
+
+
+        //        lblStatus.Text =
+        //            "● آماده";
+
+        //        lblStatus.ForeColor =
+        //            Color.LightGreen;
+
+
+        //        MessageBox.Show(
+        //            "بازسازی Vector با موفقیت انجام شد.\r\n\r\n" +
+        //            "تعداد Chunkهای جدید: " +
+        //            count,
+        //            "RAG",
+        //            MessageBoxButtons.OK,
+        //            MessageBoxIcon.Information);
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        lblStatus.Text =
+        //            "● خطا";
+
+        //        lblStatus.ForeColor =
+        //            Color.Red;
+
+
+        //        MessageBox.Show(
+        //            "خطا در بازسازی Vector:\r\n\r\n" +
+        //            ex.Message,
+        //            "خطا",
+        //            MessageBoxButtons.OK,
+        //            MessageBoxIcon.Error);
+        //    }
+        //    finally
+        //    {
+        //        btnSend.Enabled = true;
+        //    }
+        //}
+        #endregion
+
+        #region NewVectorMethodForMoreFiles
         private async Task RebuildVectorsAsync()
         {
             string vectorFile =
@@ -1923,60 +2044,76 @@ namespace AiProjects
                     "Data",
                     "vectors.json");
 
+            string sourceDirectory =
+                @"C:\Test";
 
-            string sourceFile =
-                @"C:\Test\test.txt";
-
-
-            if (!File.Exists(sourceFile))
+            if (!Directory.Exists(sourceDirectory))
             {
                 MessageBox.Show(
-                    "فایل منبع پیدا نشد:\r\n\r\n" +
-                    sourceFile);
+                    "پوشه منبع پیدا نشد:\r\n\r\n" +
+                    sourceDirectory,
+                    "خطا",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
 
                 return;
             }
-
 
             try
             {
                 btnSend.Enabled = false;
 
                 lblStatus.Text =
-                    "● در حال بازسازی Vectorها...";
+                    "● در حال پیدا کردن فایل‌ها...";
 
                 lblStatus.ForeColor =
                     Color.Gold;
 
+                // =========================================
+                // FIND ALL TXT FILES
+                // =========================================
 
-                // =====================================
-                // DELETE OLD VECTOR DATA
-                // =====================================
+                string[] files =
+                    Directory.GetFiles(
+                        sourceDirectory,
+                        "*.txt",
+                        SearchOption.TopDirectoryOnly);
+
+                if (files.Length == 0)
+                {
+                    MessageBox.Show(
+                        "هیچ فایل TXT در پوشه پیدا نشد.",
+                        "RAG",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information);
+
+                    return;
+                }
+
+                // =========================================
+                // DELETE OLD VECTOR FILE
+                // =========================================
 
                 if (File.Exists(vectorFile))
                 {
                     File.Delete(vectorFile);
                 }
 
-
-                // =====================================
+                // =========================================
                 // CREATE COMPONENTS
-                // =====================================
+                // =========================================
 
                 OllamaEmbedding embedding =
                     new OllamaEmbedding();
-
 
                 LocalVectorStore store =
                     new LocalVectorStore(
                         vectorFile);
 
-
                 TextChunker chunker =
                     new TextChunker(
                         1000,
                         150);
-
 
                 KnowledgeIndexer indexer =
                     new KnowledgeIndexer(
@@ -1984,15 +2121,45 @@ namespace AiProjects
                         embedding,
                         store);
 
+                // =========================================
+                // INDEX ALL FILES
+                // =========================================
 
-                // =====================================
-                // INDEX NEW DOCUMENT
-                // =====================================
+                int totalChunks = 0;
 
-                int count =
-                    await indexer.IndexFileAsync(
-                        sourceFile);
+                int processedFiles = 0;
 
+                foreach (string file in files)
+                {
+                    processedFiles++;
+
+                    string fileName =
+                        Path.GetFileName(file);
+
+                    lblStatus.Text =
+                        "● در حال Index کردن: " +
+                        fileName +
+                        "\r\n" +
+                        processedFiles +
+                        " از " +
+                        files.Length;
+
+                    lblStatus.Refresh();
+
+                    // =====================================
+                    // INDEX FILE
+                    // =====================================
+
+                    int count =
+                        await indexer.IndexFileAsync(
+                            file);
+
+                    totalChunks += count;
+                }
+
+                // =========================================
+                // SUCCESS
+                // =========================================
 
                 lblStatus.Text =
                     "● آماده";
@@ -2000,12 +2167,18 @@ namespace AiProjects
                 lblStatus.ForeColor =
                     Color.LightGreen;
 
-
                 MessageBox.Show(
-                    "بازسازی Vector با موفقیت انجام شد.\r\n\r\n" +
-                    "تعداد Chunkهای جدید: " +
-                    count,
+                    "Index کردن با موفقیت انجام شد.\r\n\r\n" +
+
+                    "تعداد فایل‌ها: " +
+                    processedFiles +
+                    "\r\n" +
+
+                    "تعداد Chunkها: " +
+                    totalChunks,
+
                     "RAG",
+
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information);
             }
@@ -2017,11 +2190,12 @@ namespace AiProjects
                 lblStatus.ForeColor =
                     Color.Red;
 
-
                 MessageBox.Show(
-                    "خطا در بازسازی Vector:\r\n\r\n" +
+                    "خطا در Index کردن فایل‌ها:\r\n\r\n" +
                     ex.Message,
+
                     "خطا",
+
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
             }
@@ -2030,5 +2204,6 @@ namespace AiProjects
                 btnSend.Enabled = true;
             }
         }
+        #endregion
     }
 }
