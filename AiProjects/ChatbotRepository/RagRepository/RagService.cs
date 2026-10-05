@@ -11,144 +11,98 @@ namespace AiProjects
 
         private readonly OllamaChat _chat;
 
-
         public RagService(
             SemanticSearch search,
             OllamaChat chat)
         {
             _search = search;
+
             _chat = chat;
         }
 
-
         public async Task<string> AskAsync(
             string question,
-            int topK = 3)
+            int topK = 8)
         {
-            if (string.IsNullOrWhiteSpace(question))
+            if (
+                string.IsNullOrWhiteSpace(
+                    question))
             {
                 return "سؤال وارد نشده است.";
             }
 
-            // نورمالسازی متن پرسش
-            question = question.Normalize().NormalizeText();
-
-
-            // 1. پیدا کردن مرتبط‌ترین Chunkها
+            question =
+                question.Normalize()
+                         .NormalizeText();
 
             List<SearchResult> results =
                 await _search.SearchWithScoreAsync(
                     question,
                     topK);
 
-
-            if (results.Count == 0)
+            if (
+                results == null ||
+                results.Count == 0)
             {
                 return
                     "اطلاعات مرتبطی در اسناد پیدا نشد.";
             }
 
-
-            // 2. ساخت Context
-
             StringBuilder context =
                 new StringBuilder();
 
-
-            foreach (SearchResult result in results)
+            foreach (
+                SearchResult result
+                in results)
             {
+                if (
+                    result == null ||
+                    result.Chunk == null)
+                {
+                    continue;
+                }
+
+                context.AppendLine(
+                    "===== DOCUMENT CHUNK =====");
+
                 context.AppendLine(
                     "منبع: " +
                     result.Chunk.FileName);
 
                 context.AppendLine(
-                    result.Chunk.Content);
+                    "Similarity: " +
+                    result.Score.ToString("0.000"));
 
                 context.AppendLine();
 
                 context.AppendLine(
-                    "--------------------");
+                    result.Chunk.Content);
+
+                context.AppendLine(
+                    "===== END CHUNK =====");
 
                 context.AppendLine();
             }
-
-
-            // 3. ساخت Prompt
 
             string prompt =
                 BuildPrompt(
                     question,
                     context.ToString());
 
-
-            // 4. ارسال به LLM
-
             string answer =
                 await _chat.GenerateAsync(
                     prompt);
 
+            if (
+                string.IsNullOrWhiteSpace(
+                    answer))
+            {
+                return
+                    "پاسخی از سیستم دریافت نشد.";
+            }
 
-            return answer;
+            return answer.Trim();
         }
-
-
-        //private string BuildPrompt(
-        //    string question,
-        //    string context)
-        //{
-        //    StringBuilder prompt =
-        //        new StringBuilder();
-
-
-        //    prompt.AppendLine(
-        //        "تو یک سیستم پاسخگویی مبتنی بر اسناد هستی.");
-
-        //    prompt.AppendLine();
-
-        //    prompt.AppendLine(
-        //        "قوانین:");
-
-        //    prompt.AppendLine(
-        //        "1. فقط بر اساس Context پاسخ بده.");
-
-        //    prompt.AppendLine(
-        //        "2. اگر پاسخ در Context وجود ندارد، صریحاً بگو اطلاعات کافی در اسناد وجود ندارد.");
-
-        //    prompt.AppendLine(
-        //        "3. اطلاعاتی که در Context نیست را حدس نزن.");
-
-        //    prompt.AppendLine(
-        //        "4. پاسخ را به زبان فارسی بده.");
-
-        //    prompt.AppendLine(
-        //        "5. پاسخ را واضح و مختصر ارائه کن.");
-
-        //    prompt.AppendLine();
-
-        //    prompt.AppendLine(
-        //        "===== CONTEXT =====");
-
-        //    prompt.AppendLine(
-        //        context);
-
-        //    prompt.AppendLine(
-        //        "===== END CONTEXT =====");
-
-        //    prompt.AppendLine();
-
-        //    prompt.AppendLine(
-        //        "سؤال کاربر:");
-
-        //    prompt.AppendLine(
-        //        question);
-
-        //    prompt.AppendLine();
-
-        //    prompt.AppendLine(
-        //        "پاسخ:");
-
-        //    return prompt.ToString();
-        //}
 
         private string BuildPrompt(
             string question,
@@ -158,10 +112,7 @@ namespace AiProjects
                 new StringBuilder();
 
             prompt.AppendLine(
-                "تو یک دستیار هوشمند فارسی هستی.");
-
-            prompt.AppendLine(
-                "وظیفه تو پاسخ دادن به سؤال کاربر بر اساس اسناد ارائه شده است.");
+                "تو یک دستیار پاسخ‌گویی فارسی مبتنی بر اسناد هستی.");
 
             prompt.AppendLine();
 
@@ -169,25 +120,25 @@ namespace AiProjects
                 "قوانین بسیار مهم:");
 
             prompt.AppendLine(
-                "1. از اسناد زیر برای پیدا کردن اطلاعات مرتبط با سؤال استفاده کن.");
+                "1. فقط و فقط از اطلاعات موجود در بخش CONTEXT استفاده کن.");
 
             prompt.AppendLine(
-                "2. بعد از خواندن اسناد، خودت یک پاسخ طبیعی و مستقیم تولید کن.");
+                "2. از دانش قبلی خودت برای تکمیل پاسخ استفاده نکن.");
 
             prompt.AppendLine(
-                "3. متن اسناد را صرفاً کپی نکن.");
+                "3. اگر پاسخ سؤال در CONTEXT وجود ندارد، دقیقاً بگو: اطلاعات کافی در اسناد وجود ندارد.");
 
             prompt.AppendLine(
-                "4. فقط اطلاعاتی را بیان کن که از اسناد قابل استخراج است.");
+                "4. اطلاعات موجود در Context را با اطلاعات خارج از Context ترکیب نکن.");
 
             prompt.AppendLine(
-                "5. اگر پاسخ در اسناد وجود ندارد، بگو: اطلاعات کافی در اسناد وجود ندارد.");
+                "5. اگر چند بخش از Context به سؤال مربوط هستند، اطلاعات مرتبط آنها را با هم ترکیب کن.");
 
             prompt.AppendLine(
-                "6. پاسخ را به زبان فارسی بده.");
+                "6. پاسخ را مستقیم و به زبان فارسی ارائه کن.");
 
             prompt.AppendLine(
-                "7. پاسخ را مختصر، واضح و مستقیم ارائه کن.");
+                "7. از حدس، برداشت شخصی و اطلاعات ساختگی خودداری کن.");
 
             prompt.AppendLine();
 
@@ -214,7 +165,7 @@ namespace AiProjects
             prompt.AppendLine();
 
             prompt.AppendLine(
-                "اکنون سؤال را با استفاده از Context پاسخ بده.");
+                "پاسخ را فقط بر اساس Context ارائه کن.");
 
             prompt.AppendLine(
                 "پاسخ نهایی:");

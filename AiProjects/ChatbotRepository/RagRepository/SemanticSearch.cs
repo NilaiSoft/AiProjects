@@ -11,7 +11,6 @@ namespace AiProjects
 
         private readonly LocalVectorStore _store;
 
-
         public SemanticSearch(
             OllamaEmbedding embedding,
             LocalVectorStore store)
@@ -20,96 +19,68 @@ namespace AiProjects
             _store = store;
         }
 
-
         public async Task<List<KnowledgeChunk>> SearchAsync(
             string query,
-            int topK = 3)
+            int topK = 8)
         {
-            if (string.IsNullOrWhiteSpace(query))
-            {
-                return new List<KnowledgeChunk>();
-            }
-
-
-            float[] queryEmbedding =
-                await _embedding.CreateEmbeddingAsync(
-                    query);
-
-
-            List<KnowledgeChunk> chunks =
-                _store.Load();
-
-
             List<SearchResult> results =
-                new List<SearchResult>();
-
-
-            foreach (KnowledgeChunk chunk in chunks)
-            {
-                if (chunk.Embedding == null ||
-                    chunk.Embedding.Length == 0)
-                {
-                    continue;
-                }
-
-
-                double similarity =
-                    CosineSimilarity(
-                        queryEmbedding,
-                        chunk.Embedding);
-
-
-                results.Add(
-                    new SearchResult
-                    {
-                        Chunk = chunk,
-                        Score = similarity
-                    });
-            }
-
+                await SearchWithScoreAsync(
+                    query,
+                    topK);
 
             return results
-                .OrderByDescending(x => x.Score)
-                .Take(topK)
                 .Select(x => x.Chunk)
                 .ToList();
         }
 
-
         public async Task<List<SearchResult>> SearchWithScoreAsync(
             string query,
-            int topK = 3)
+            int topK = 8)
         {
             if (string.IsNullOrWhiteSpace(query))
             {
                 return new List<SearchResult>();
             }
 
+            query =
+                query.Normalize()
+                     .NormalizeText();
 
             float[] queryEmbedding =
                 await _embedding.CreateEmbeddingAsync(
                     query);
 
-
             List<KnowledgeChunk> chunks =
                 _store.Load();
-
 
             List<SearchResult> results =
                 new List<SearchResult>();
 
-
             foreach (KnowledgeChunk chunk in chunks)
             {
-                if (chunk.Embedding == null)
+                if (
+                    chunk == null ||
+                    string.IsNullOrWhiteSpace(
+                        chunk.Content) ||
+                    chunk.Embedding == null ||
+                    chunk.Embedding.Length == 0)
+                {
                     continue;
+                }
 
+                double similarity;
 
-                double similarity =
-                    CosineSimilarity(
-                        queryEmbedding,
-                        chunk.Embedding);
-
+                try
+                {
+                    similarity =
+                        CosineSimilarity(
+                            queryEmbedding,
+                            chunk.Embedding);
+                }
+                catch
+                {
+                    continue;
+                }
 
                 results.Add(
                     new SearchResult
@@ -119,26 +90,27 @@ namespace AiProjects
                     });
             }
 
-
             return results
-                .OrderByDescending(x => x.Score)
+                .OrderByDescending(
+                    x => x.Score)
                 .Take(topK)
                 .ToList();
         }
-
 
         private double CosineSimilarity(
             float[] vectorA,
             float[] vectorB)
         {
-            if (vectorA == null ||
+            if (
+                vectorA == null ||
                 vectorB == null)
             {
                 return 0;
             }
 
-
-            if (vectorA.Length != vectorB.Length)
+            if (
+                vectorA.Length !=
+                vectorB.Length)
             {
                 throw new Exception(
                     "Dimension mismatch. " +
@@ -148,40 +120,36 @@ namespace AiProjects
                     vectorB.Length);
             }
 
-
             double dotProduct = 0;
 
             double magnitudeA = 0;
 
             double magnitudeB = 0;
 
-
-            for (int i = 0;
-                 i < vectorA.Length;
-                 i++)
+            for (
+                int i = 0;
+                i < vectorA.Length;
+                i++)
             {
                 dotProduct +=
                     vectorA[i] *
                     vectorB[i];
 
-
                 magnitudeA +=
                     vectorA[i] *
                     vectorA[i];
-
 
                 magnitudeB +=
                     vectorB[i] *
                     vectorB[i];
             }
 
-
-            if (magnitudeA == 0 ||
+            if (
+                magnitudeA == 0 ||
                 magnitudeB == 0)
             {
                 return 0;
             }
-
 
             return
                 dotProduct /
@@ -191,7 +159,6 @@ namespace AiProjects
                 );
         }
     }
-
 
     public class SearchResult
     {

@@ -628,7 +628,7 @@ namespace AiProjects
             string answer =
                 await rag.AskAsync(
                     question,
-                    3);
+                    8);
 
 
             if (
