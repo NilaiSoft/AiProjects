@@ -12,4 +12,10 @@ namespace AiProjects
 
         public DateTime Date { get; set; }
     }
+
+    public class SearchResult
+    {
+        public KnowledgeChunk Chunk { get; set; }
+        public double Score { get; set; }
+    }
 }

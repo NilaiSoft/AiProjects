@@ -159,11 +159,4 @@ namespace AiProjects
                 );
         }
     }
-
-    public class SearchResult
-    {
-        public KnowledgeChunk Chunk { get; set; }
-
-        public double Score { get; set; }
-    }
 }

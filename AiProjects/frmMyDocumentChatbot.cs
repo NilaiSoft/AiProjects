@@ -330,6 +330,7 @@ namespace AiProjects
             EventArgs e)
         {
             rtbChat.Clear();
+            //await TestSemanticSearchDetailed();
             await SendMessageAsync();
         }
 
@@ -1337,6 +1338,85 @@ namespace AiProjects
                 vector.Length);
         }
 
+        private async Task TestSemanticSearchDetailed()
+        {
+            string vectorFile =
+                Path.Combine(
+                    Application.StartupPath,
+                    "Data",
+                    "vectors.json");
+
+            OllamaEmbedding embedding =
+                new OllamaEmbedding();
+
+            LocalVectorStore store =
+                new LocalVectorStore(
+                    vectorFile);
+
+            SemanticSearch search =
+                new SemanticSearch(
+                    embedding,
+                    store);
+
+            string question =
+                "مهرکام پارس چه محصولاتی تولید می کند؟";
+
+            List<SearchResult> results =
+                await search.SearchWithScoreAsync(
+                    question,
+                    100);
+
+            StringBuilder sb =
+                new StringBuilder();
+
+            sb.AppendLine(
+                "QUESTION:");
+            sb.AppendLine(question);
+            sb.AppendLine();
+            sb.AppendLine(
+                "RESULT COUNT: " +
+                results.Count);
+            sb.AppendLine();
+
+            int index = 1;
+
+            foreach (SearchResult result in results)
+            {
+                sb.AppendLine(
+                    "RESULT #" +
+                    index);
+
+                sb.AppendLine(
+                    "Score: " +
+                    result.Score.ToString("0.000000"));
+
+                sb.AppendLine(
+                    "File: " +
+                    result.Chunk.FileName);
+
+                sb.AppendLine(
+                    "ChunkIndex: " +
+                    result.Chunk.ChunkIndex);
+
+                sb.AppendLine();
+
+                sb.AppendLine(
+                    result.Chunk.Content);
+
+                sb.AppendLine();
+                sb.AppendLine(
+                    "================================");
+
+                sb.AppendLine();
+
+                index++;
+            }
+
+            MessageBox.Show(
+                sb.ToString(),
+                "Detailed Semantic Search");
+        }
+
 
         // =========================================
         // TEST RAG INDEX
@@ -1710,8 +1790,8 @@ namespace AiProjects
 
                 TextChunker chunker =
                     new TextChunker(
-                        500,
-                        100);
+                        1000,
+                        150);
 
 
                 KnowledgeIndexer indexer =
