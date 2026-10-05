@@ -626,21 +626,45 @@ namespace AiProjects
             // ASK RAG
             // =====================================
 
-            string answer =
-                await rag.AskAsync(
-                    question,
-                    8);
+            //string answer =
+            //    await rag.AskAsync(
+            //        question,
+            //        8);
 
+
+
+            //if (
+            //    string.IsNullOrWhiteSpace(
+            //        answer))
+            //{
+            //    return "پاسخی از سیستم دریافت نشد.";
+            //}
+
+
+            //return answer;
+
+            var result = await rag.AskAsync(question, 8);
+
+            var output = new StringBuilder();
+
+            output.AppendLine(
+                result.Answer);
 
             if (
-                string.IsNullOrWhiteSpace(
-                    answer))
+                result.Sources != null &&
+                result.Sources.Count > 0)
             {
-                return "پاسخی از سیستم دریافت نشد.";
+                output.AppendLine();
+                output.AppendLine("📚 منابع:");
+
+                foreach (string source in result.Sources)
+                {
+                    output.AppendLine(
+                        "• " + source);
+                }
             }
 
-
-            return answer;
+            return output.ToString();
         }
 
         private async Task<string> AskRagWithSourceAsync(string question)
