@@ -344,7 +344,17 @@ namespace AiProjects
             object sender,
             KeyEventArgs e)
         {
-            if (e.KeyCode == Keys.Enter)
+            if (e.Shift && e.KeyCode == Keys.Enter)
+            {
+                // اضافه کردن خط جدید در محل کرسر
+                int selectionIndex = txtMessage.SelectionStart;
+                txtMessage.Text = txtMessage.Text.Insert(selectionIndex, Environment.NewLine);
+                txtMessage.SelectionStart = selectionIndex + Environment.NewLine.Length;
+
+                // جلوگیری از صدای بوق و پردازش پیش‌فرض دکمه Enter
+                e.SuppressKeyPress = true;
+            }
+            else if (e.KeyCode == Keys.Enter)
             {
                 e.SuppressKeyPress = true;
 
