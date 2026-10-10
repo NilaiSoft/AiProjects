@@ -11,7 +11,10 @@ namespace AiProjects
         private readonly HttpClient _client;
 
         private const string Url =
-              "http://127.0.0.1:11434/api/embeddings";
+              "http://127.0.0.1:11500/api/embeddings";
+
+        //Taghire Port Ollama => Wun + R => sysdm.cpl => Advanced => Environment Variable 
+        //=> User variables for 494250 => New => Variable name = OLLAMA_HOST , Variable value = 127.0.0.1:11500
 
         private const string Model =
             "nomic-embed:latest";
