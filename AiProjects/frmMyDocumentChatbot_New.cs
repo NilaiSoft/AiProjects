@@ -83,7 +83,7 @@ namespace AiProjects
 
                 if (info != null)
                 {
-                    OpenChat(info.Id);
+                    //OpenChat(info.Id);
                 }
             }
         }
