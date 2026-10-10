@@ -281,7 +281,7 @@ namespace AiProjects
 
             DialogResult result =
                 MessageBox.Show(
-                    "این گفتگو حذف شود؟",
+                    $"{_currentChat.Title}\n\n\nاین گفتگو حذف شود؟",
                     "حذف گفتگو",
                     MessageBoxButtons.YesNo,
                     MessageBoxIcon.Warning);
@@ -1740,6 +1740,17 @@ namespace AiProjects
 
         private async void BtnRebuildVectors_Click(object sender, EventArgs e)
         {
+            DialogResult result = MessageBox.Show("برای بازسازی اطلاعات اطمینان دارید؟", "بازسازی اطلاعات",
+                MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+
+
+            if (
+                result !=
+                DialogResult.Yes)
+            {
+                return;
+            }
+
             await RebuildVectorsAsync();
         }
 

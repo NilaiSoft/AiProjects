@@ -44,10 +44,12 @@
             this.pnlBottom = new System.Windows.Forms.Panel();
             this.txtMessage = new System.Windows.Forms.TextBox();
             this.btnSend = new System.Windows.Forms.Button();
+            this.panel1 = new System.Windows.Forms.Panel();
             this.pnlHeader.SuspendLayout();
             this.pnlSidebar.SuspendLayout();
             this.pnlChat.SuspendLayout();
             this.pnlBottom.SuspendLayout();
+            this.panel1.SuspendLayout();
             this.SuspendLayout();
             // 
             // pnlHeader
@@ -85,10 +87,9 @@
             // pnlSidebar
             // 
             this.pnlSidebar.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(245)))), ((int)(((byte)(246)))), ((int)(((byte)(248)))));
-            this.pnlSidebar.Controls.Add(this.BtnRebuildVectors);
-            this.pnlSidebar.Controls.Add(this.lblChats);
-            this.pnlSidebar.Controls.Add(this.btnNewChat);
             this.pnlSidebar.Controls.Add(this.lstChats);
+            this.pnlSidebar.Controls.Add(this.panel1);
+            this.pnlSidebar.Controls.Add(this.BtnRebuildVectors);
             this.pnlSidebar.Controls.Add(this.btnDeleteChat);
             this.pnlSidebar.Dock = System.Windows.Forms.DockStyle.Left;
             this.pnlSidebar.Location = new System.Drawing.Point(0, 65);
@@ -98,12 +99,13 @@
             // 
             // BtnRebuildVectors
             // 
-            this.BtnRebuildVectors.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(220)))), ((int)(((byte)(53)))), ((int)(((byte)(69)))));
+            this.BtnRebuildVectors.BackColor = System.Drawing.Color.DarkGreen;
+            this.BtnRebuildVectors.Dock = System.Windows.Forms.DockStyle.Bottom;
             this.BtnRebuildVectors.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.BtnRebuildVectors.ForeColor = System.Drawing.Color.White;
-            this.BtnRebuildVectors.Location = new System.Drawing.Point(15, 515);
+            this.BtnRebuildVectors.Location = new System.Drawing.Point(0, 565);
             this.BtnRebuildVectors.Name = "BtnRebuildVectors";
-            this.BtnRebuildVectors.Size = new System.Drawing.Size(220, 35);
+            this.BtnRebuildVectors.Size = new System.Drawing.Size(250, 35);
             this.BtnRebuildVectors.TabIndex = 4;
             this.BtnRebuildVectors.Text = "بازسازی";
             this.BtnRebuildVectors.UseVisualStyleBackColor = false;
@@ -112,8 +114,9 @@
             // lblChats
             // 
             this.lblChats.AutoSize = true;
+            this.lblChats.Dock = System.Windows.Forms.DockStyle.Top;
             this.lblChats.Font = new System.Drawing.Font("Tahoma", 11F, System.Drawing.FontStyle.Bold);
-            this.lblChats.Location = new System.Drawing.Point(15, 15);
+            this.lblChats.Location = new System.Drawing.Point(0, 0);
             this.lblChats.Name = "lblChats";
             this.lblChats.Size = new System.Drawing.Size(65, 18);
             this.lblChats.TabIndex = 0;
@@ -122,11 +125,12 @@
             // btnNewChat
             // 
             this.btnNewChat.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(120)))), ((int)(((byte)(215)))));
+            this.btnNewChat.Dock = System.Windows.Forms.DockStyle.Bottom;
             this.btnNewChat.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnNewChat.ForeColor = System.Drawing.Color.White;
-            this.btnNewChat.Location = new System.Drawing.Point(15, 45);
+            this.btnNewChat.Location = new System.Drawing.Point(0, 27);
             this.btnNewChat.Name = "btnNewChat";
-            this.btnNewChat.Size = new System.Drawing.Size(220, 40);
+            this.btnNewChat.Size = new System.Drawing.Size(250, 40);
             this.btnNewChat.TabIndex = 1;
             this.btnNewChat.Text = "+ گفتگوی جدید";
             this.btnNewChat.UseVisualStyleBackColor = false;
@@ -137,14 +141,15 @@
             this.lstChats.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(245)))), ((int)(((byte)(246)))), ((int)(((byte)(248)))));
             this.lstChats.BorderStyle = System.Windows.Forms.BorderStyle.None;
             this.lstChats.DisplayMember = "Title";
+            this.lstChats.Dock = System.Windows.Forms.DockStyle.Fill;
             this.lstChats.DrawMode = System.Windows.Forms.DrawMode.OwnerDrawFixed;
             this.lstChats.Font = new System.Drawing.Font("Tahoma", 9.5F);
             this.lstChats.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(45)))), ((int)(((byte)(45)))), ((int)(((byte)(48)))));
             this.lstChats.IntegralHeight = false;
             this.lstChats.ItemHeight = 52;
-            this.lstChats.Location = new System.Drawing.Point(10, 100);
+            this.lstChats.Location = new System.Drawing.Point(0, 67);
             this.lstChats.Name = "lstChats";
-            this.lstChats.Size = new System.Drawing.Size(230, 450);
+            this.lstChats.Size = new System.Drawing.Size(250, 498);
             this.lstChats.TabIndex = 2;
             this.lstChats.DrawItem += new System.Windows.Forms.DrawItemEventHandler(this.LstChats_DrawItem);
             this.lstChats.SelectedIndexChanged += new System.EventHandler(this.LstChats_SelectedIndexChanged);
@@ -153,11 +158,12 @@
             // btnDeleteChat
             // 
             this.btnDeleteChat.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(220)))), ((int)(((byte)(53)))), ((int)(((byte)(69)))));
+            this.btnDeleteChat.Dock = System.Windows.Forms.DockStyle.Bottom;
             this.btnDeleteChat.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnDeleteChat.ForeColor = System.Drawing.Color.White;
-            this.btnDeleteChat.Location = new System.Drawing.Point(15, 565);
+            this.btnDeleteChat.Location = new System.Drawing.Point(0, 600);
             this.btnDeleteChat.Name = "btnDeleteChat";
-            this.btnDeleteChat.Size = new System.Drawing.Size(220, 35);
+            this.btnDeleteChat.Size = new System.Drawing.Size(250, 35);
             this.btnDeleteChat.TabIndex = 3;
             this.btnDeleteChat.Text = "حذف گفتگو";
             this.btnDeleteChat.UseVisualStyleBackColor = false;
@@ -223,6 +229,16 @@
             this.btnSend.UseVisualStyleBackColor = false;
             this.btnSend.Click += new System.EventHandler(this.BtnSend_Click);
             // 
+            // panel1
+            // 
+            this.panel1.Controls.Add(this.lblChats);
+            this.panel1.Controls.Add(this.btnNewChat);
+            this.panel1.Dock = System.Windows.Forms.DockStyle.Top;
+            this.panel1.Location = new System.Drawing.Point(0, 0);
+            this.panel1.Name = "panel1";
+            this.panel1.Size = new System.Drawing.Size(250, 67);
+            this.panel1.TabIndex = 2;
+            // 
             // frmMyDocumentChatbot
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
@@ -239,14 +255,16 @@
             this.pnlHeader.ResumeLayout(false);
             this.pnlHeader.PerformLayout();
             this.pnlSidebar.ResumeLayout(false);
-            this.pnlSidebar.PerformLayout();
             this.pnlChat.ResumeLayout(false);
             this.pnlBottom.ResumeLayout(false);
             this.pnlBottom.PerformLayout();
+            this.panel1.ResumeLayout(false);
+            this.panel1.PerformLayout();
             this.ResumeLayout(false);
 
         }
 
         private System.Windows.Forms.Button BtnRebuildVectors;
+        private System.Windows.Forms.Panel panel1;
     }
 }
