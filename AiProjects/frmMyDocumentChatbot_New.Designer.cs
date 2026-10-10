@@ -13,7 +13,6 @@
         private System.Windows.Forms.Button btnDeleteChat;
         private System.Windows.Forms.ListBox lstChats;
         private System.Windows.Forms.Panel pnlChat;
-        private System.Windows.Forms.RichTextBox rtbChat;
         private System.Windows.Forms.Panel pnlBottom;
         private System.Windows.Forms.TextBox txtMessage;
         private System.Windows.Forms.Button btnSend;
@@ -41,11 +40,10 @@
             this.BtnRebuildVectors = new System.Windows.Forms.Button();
             this.btnDeleteChat = new System.Windows.Forms.Button();
             this.pnlChat = new System.Windows.Forms.Panel();
-            this.rtbChat = new System.Windows.Forms.RichTextBox();
+            this.flowLayoutPanel1 = new System.Windows.Forms.FlowLayoutPanel();
             this.pnlBottom = new System.Windows.Forms.Panel();
             this.txtMessage = new System.Windows.Forms.TextBox();
             this.btnSend = new System.Windows.Forms.Button();
-            this.flowLayoutPanel1 = new System.Windows.Forms.FlowLayoutPanel();
             this.pnlHeader.SuspendLayout();
             this.pnlSidebar.SuspendLayout();
             this.panel1.SuspendLayout();
@@ -184,7 +182,6 @@
             // 
             this.pnlChat.BackColor = System.Drawing.Color.White;
             this.pnlChat.Controls.Add(this.flowLayoutPanel1);
-            this.pnlChat.Controls.Add(this.rtbChat);
             this.pnlChat.Controls.Add(this.pnlBottom);
             this.pnlChat.Dock = System.Windows.Forms.DockStyle.Fill;
             this.pnlChat.Location = new System.Drawing.Point(250, 65);
@@ -192,18 +189,16 @@
             this.pnlChat.Size = new System.Drawing.Size(850, 635);
             this.pnlChat.TabIndex = 0;
             // 
-            // rtbChat
+            // flowLayoutPanel1
             // 
-            this.rtbChat.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(249)))), ((int)(((byte)(250)))));
-            this.rtbChat.BorderStyle = System.Windows.Forms.BorderStyle.None;
-            this.rtbChat.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.rtbChat.Font = new System.Drawing.Font("Tahoma", 10F);
-            this.rtbChat.Location = new System.Drawing.Point(0, 0);
-            this.rtbChat.Name = "rtbChat";
-            this.rtbChat.ReadOnly = true;
-            this.rtbChat.Size = new System.Drawing.Size(850, 560);
-            this.rtbChat.TabIndex = 0;
-            this.rtbChat.Text = "";
+            this.flowLayoutPanel1.AutoScroll = true;
+            this.flowLayoutPanel1.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.flowLayoutPanel1.FlowDirection = System.Windows.Forms.FlowDirection.TopDown;
+            this.flowLayoutPanel1.Location = new System.Drawing.Point(0, 0);
+            this.flowLayoutPanel1.Name = "flowLayoutPanel1";
+            this.flowLayoutPanel1.Size = new System.Drawing.Size(850, 560);
+            this.flowLayoutPanel1.TabIndex = 2;
+            this.flowLayoutPanel1.WrapContents = false;
             // 
             // pnlBottom
             // 
@@ -241,15 +236,7 @@
             this.btnSend.UseVisualStyleBackColor = false;
             this.btnSend.Click += new System.EventHandler(this.BtnSend_Click);
             // 
-            // flowLayoutPanel1
-            // 
-            this.flowLayoutPanel1.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.flowLayoutPanel1.Location = new System.Drawing.Point(0, 0);
-            this.flowLayoutPanel1.Name = "flowLayoutPanel1";
-            this.flowLayoutPanel1.Size = new System.Drawing.Size(850, 560);
-            this.flowLayoutPanel1.TabIndex = 2;
-            // 
-            // frmMyDocumentChatbot
+            // frmMyDocumentChatbot_New
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
@@ -258,7 +245,7 @@
             this.Controls.Add(this.pnlSidebar);
             this.Controls.Add(this.pnlHeader);
             this.MinimumSize = new System.Drawing.Size(850, 550);
-            this.Name = "frmMyDocumentChatbot";
+            this.Name = "frmMyDocumentChatbot_New";
             this.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
             this.Text = "AI ChatBot";

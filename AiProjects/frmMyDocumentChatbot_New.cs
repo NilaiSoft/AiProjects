@@ -40,9 +40,6 @@ namespace AiProjects
         {
             InitializeComponent();
             ControlHelper.AttachContextMenuToAllTextBoxes(this);
-            flowLayoutPanel1.AutoScroll = true;
-            flowLayoutPanel1.WrapContents = false;
-            flowLayoutPanel1.FlowDirection = FlowDirection.TopDown;
             // =====================================
             // HTTP CLIENT
             // =====================================
@@ -90,7 +87,6 @@ namespace AiProjects
                 }
             }
         }
-
 
         // =========================================
         // LOAD CONVERSATIONS
@@ -143,9 +139,6 @@ namespace AiProjects
 
             SelectChat(
                 chat.Id);
-
-
-            rtbChat.Clear();
 
 
             txtMessage.Clear();
@@ -214,56 +207,43 @@ namespace AiProjects
         }
 
 
-        private void OpenChat(
-            string id)
+        private void OpenChat(string id)
         {
-            ChatConversation chat =
-                _storage.LoadConversation(
-                    id);
-
+            ChatConversation chat = _storage.LoadConversation(id);
 
             if (chat == null)
                 return;
 
+            _currentChat = chat;
 
-            _currentChat =
-                chat;
+            // پاک کردن پیام‌های گفتگوی قبلی
+            flowLayoutPanel1.SuspendLayout();
 
-
-            rtbChat.Clear();
-
-
-            foreach (
-                ChatMessage message
-                in chat.Messages)
+            try
             {
-                if (
-                    message.role ==
-                    "user")
+                flowLayoutPanel1.Controls.Clear();
+
+                foreach (ChatMessage message in chat.Messages)
                 {
-                    AddUserMessage(
-                        message.content);
-                }
-                else if (
-                    message.role ==
-                    "assistant")
-                {
-                    AddBotMessage(
-                        message.content);
+                    if (message.role == "user")
+                    {
+                        AddUserMessage(message.content);
+                    }
+                    else if (message.role == "assistant")
+                    {
+                        AddBotMessage(message.content);
+                    }
                 }
             }
+            finally
+            {
+                flowLayoutPanel1.ResumeLayout(true);
+            }
 
+            lblStatus.Text = "● آماده";
+            lblStatus.ForeColor = Color.LightGreen;
 
-            ScrollToBottom();
-
-
-            lblStatus.Text =
-                "● آماده";
-
-
-            lblStatus.ForeColor =
-                Color.LightGreen;
-
+            ScrollChatToBottom();
 
             txtMessage.Focus();
         }
@@ -332,7 +312,6 @@ namespace AiProjects
             object sender,
             EventArgs e)
         {
-            rtbChat.Clear();
             //await TestSemanticSearchDetailed();
             await SendMessageAsync();
         }
@@ -1032,14 +1011,9 @@ namespace AiProjects
             finally
             {
                 flowLayoutPanel1.ResumeLayout(true);
+                ScrollChatToBottom();
             }
 
-            // اسکرول به آخرین پیام
-            flowLayoutPanel1.ScrollControlIntoView(
-                flowLayoutPanel1.Controls[
-                    flowLayoutPanel1.Controls.Count - 1
-                ]
-            );
         }
 
 
@@ -1121,30 +1095,35 @@ namespace AiProjects
             finally
             {
                 flowLayoutPanel1.ResumeLayout(true);
+                ScrollChatToBottom();
             }
-
-            // اسکرول به آخرین پیام
-            flowLayoutPanel1.ScrollControlIntoView(
-                flowLayoutPanel1.Controls[
-                    flowLayoutPanel1.Controls.Count - 1
-                ]
-            );
         }
 
-        // =========================================
-        // SCROLL TO BOTTOM
-        // =========================================
 
-        private void ScrollToBottom()
+        private void ScrollChatToBottom()
         {
-            rtbChat.SelectionStart =
-                rtbChat.TextLength;
+            if (flowLayoutPanel1.IsDisposed ||
+                !flowLayoutPanel1.IsHandleCreated)
+                return;
 
+            flowLayoutPanel1.BeginInvoke(new Action(() =>
+            {
+                if (flowLayoutPanel1.IsDisposed)
+                    return;
 
-            rtbChat.ScrollToCaret();
+                flowLayoutPanel1.PerformLayout();
+
+                int max = flowLayoutPanel1.VerticalScroll.Maximum
+                        - flowLayoutPanel1.VerticalScroll.LargeChange + 1;
+
+                if (max < flowLayoutPanel1.VerticalScroll.Minimum)
+                    max = flowLayoutPanel1.VerticalScroll.Minimum;
+
+                flowLayoutPanel1.VerticalScroll.Value = max;
+
+                flowLayoutPanel1.PerformLayout();
+            }));
         }
-
-
         // =========================================
         // RENAME CHAT
         // =========================================
