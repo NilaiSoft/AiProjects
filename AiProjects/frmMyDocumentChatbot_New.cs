@@ -1003,6 +1003,11 @@ namespace AiProjects
                 // تنظیم ارتفاع پنل متناسب با متن
                 messagePanel.Height = messageBox.Height + 20;
 
+                Button btnCopy = CreateCopyButton(message);
+                btnCopy.Location = new Point(10, messagePanel.ClientSize.Height - btnCopy.Height - 5);
+                messagePanel.Controls.Add(btnCopy);
+                btnCopy.BringToFront();
+
                 messagePanel.Controls.Add(messageBox);
 
                 // اضافه کردن پنل به لیست پیام‌ها
@@ -1016,7 +1021,47 @@ namespace AiProjects
 
         }
 
+        private Button CreateCopyButton(string message)
+        {
+            Button btnCopy = new Button
+            {
+                Text = "📋",
+                Width = 35,
+                Height = 30,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.White,
+                ForeColor = Color.DimGray,
+                Font = new Font("Segoe UI Emoji", 11),
+                Cursor = Cursors.Hand,
+                TabStop = false,
+                Anchor = AnchorStyles.Bottom | AnchorStyles.Left
+            };
 
+            btnCopy.FlatAppearance.BorderSize = 0;
+            btnCopy.FlatAppearance.MouseOverBackColor =
+                Color.FromArgb(230, 240, 250);
+
+            btnCopy.Click += (sender, e) =>
+            {
+                try
+                {
+                    Clipboard.SetText(message);
+
+                    ToolTip tip = new ToolTip();
+                    tip.Show("متن کپی شد", btnCopy, 0, -25, 1500);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(
+                        "خطا در کپی متن:\r\n" + ex.Message,
+                        "خطا",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Error);
+                }
+            };
+
+            return btnCopy;
+        }
         // =========================================
         // AI MESSAGE
         // =========================================
@@ -1086,6 +1131,11 @@ namespace AiProjects
 
                 // تنظیم ارتفاع پنل متناسب با متن
                 messagePanel.Height = messageBox.Height + 20;
+
+                Button btnCopy = CreateCopyButton(message);
+                btnCopy.Location = new Point(10, messagePanel.ClientSize.Height - btnCopy.Height - 5);
+                messagePanel.Controls.Add(btnCopy);
+                btnCopy.BringToFront();
 
                 messagePanel.Controls.Add(messageBox);
 
