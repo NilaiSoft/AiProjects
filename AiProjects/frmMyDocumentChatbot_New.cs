@@ -320,8 +320,9 @@ namespace AiProjects
             object sender,
             EventArgs e)
         {
+            string text = txtMessage.Text.Trim();
             //await TestSemanticSearchDetailed();
-            await SendMessageAsync();
+            await SendMessageAsync(text);
         }
 
 
@@ -346,8 +347,8 @@ namespace AiProjects
             else if (e.KeyCode == Keys.Enter)
             {
                 e.SuppressKeyPress = true;
-
-                await SendMessageAsync();
+                string text = txtMessage.Text.Trim();
+                await SendMessageAsync(text);
             }
         }
 
@@ -356,14 +357,10 @@ namespace AiProjects
         // SEND MESSAGE
         // =========================================
 
-        private async Task SendMessageAsync()
+        private async Task SendMessageAsync(string text)
         {
             if (_currentChat == null)
                 return;
-
-
-            string text =
-                txtMessage.Text.Trim();
 
 
             if (
@@ -1016,6 +1013,11 @@ namespace AiProjects
                 messagePanel.Controls.Add(btnCopy);
                 btnCopy.BringToFront();
 
+                Button btnResarch = CreateResearchButton(message);
+                btnResarch.Location = new Point(10 + btnCopy.Width, messagePanel.ClientSize.Height - btnResarch.Height - 5);
+                messagePanel.Controls.Add(btnResarch);
+                btnResarch.BringToFront();
+
                 messagePanel.Controls.Add(messageBox);
 
                 // اضافه کردن پنل به لیست پیام‌ها
@@ -1069,6 +1071,47 @@ namespace AiProjects
             };
 
             return btnCopy;
+        }
+
+        private Button CreateResearchButton(string message)
+        {
+            Button btnResarch = new Button
+            {
+                Text = "🔃",
+                Width = 35,
+                Height = 30,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.White,
+                ForeColor = Color.DimGray,
+                Font = new Font("Segoe UI Emoji", 11),
+                Cursor = Cursors.Hand,
+                TabStop = false,
+                Anchor = AnchorStyles.Bottom | AnchorStyles.Left
+            };
+
+            btnResarch.FlatAppearance.BorderSize = 0;
+            btnResarch.FlatAppearance.MouseOverBackColor =
+                Color.FromArgb(230, 240, 250);
+
+            btnResarch.Click += async (sender, e) =>
+            {
+                try
+                {
+                    ToolTip tip = new ToolTip();
+                    tip.Show("در حال جستجوی دوباره", btnResarch, 0, -25, 1500);
+                    await SendMessageAsync(message);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(
+                        "خطا در جستجوی دوباره:\r\n" + ex.Message,
+                        "خطا",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Error);
+                }
+            };
+
+            return btnResarch;
         }
         // =========================================
         // AI MESSAGE
