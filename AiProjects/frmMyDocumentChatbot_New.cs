@@ -16,7 +16,7 @@ namespace AiProjects
         // =========================================
         // FIELDS
         // =========================================
-
+        private IMessageFilter _chatWheelFilter;
         private HttpClient _httpClient;
 
         private ChatStorage _storage;
@@ -39,6 +39,14 @@ namespace AiProjects
         public frmMyDocumentChatbot_New()
         {
             InitializeComponent();
+
+            flowLayoutPanel1.AutoScroll = true;
+            _chatWheelFilter = new ChatWheelMessageFilter(flowLayoutPanel1);
+            Application.AddMessageFilter(_chatWheelFilter);
+            this.FormClosed += (s, e) =>
+            {
+                Application.RemoveMessageFilter(_chatWheelFilter);
+            };
             ControlHelper.AttachContextMenuToAllTextBoxes(this);
             // =====================================
             // HTTP CLIENT
