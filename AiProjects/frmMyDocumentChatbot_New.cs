@@ -479,7 +479,7 @@ namespace AiProjects
                 // REFRESH CHAT LIST
                 // =================================
 
-                LoadConversations();
+                //LoadConversations();
 
 
                 SelectChat(
