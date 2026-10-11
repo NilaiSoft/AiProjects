@@ -44,7 +44,7 @@ namespace AiProjects
 
             query =
                 query.Normalize()
-                     .NormalizeText();
+                     .NormalizeQuestionText();
 
             float[] queryEmbedding =
                 await _embedding.CreateEmbeddingAsync(

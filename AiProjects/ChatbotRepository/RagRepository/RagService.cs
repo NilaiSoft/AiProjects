@@ -63,7 +63,8 @@ namespace AiProjects
             question =
                 question
                     .Normalize()
-                    .NormalizeText();
+                    .NormalizeQuestionText();
+            //.NormalizeText();
 
 
             // =========================================

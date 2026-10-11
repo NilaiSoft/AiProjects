@@ -46,7 +46,7 @@ namespace AiProjects
             text =
                 text
                     .Normalize()
-                    .NormalizeText()
+                    .NormalizeDocumentText()
                     .Trim();
 
 
