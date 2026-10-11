@@ -761,30 +761,52 @@ namespace AiProjects
             // PROMPT
             // =====================================
 
+            //        string prompt =
+            //"بر اساس اطلاعات زیر به سؤال کاربر پاسخ بده.\r\n" +
+            //"هروقت اسم احسان اومد به جاش بگو آقای مهندس نوذری.\r\n" +
+            //"فقط از اطلاعات موجود در منابع استفاده کن.\r\n" +
+            //"اگر پاسخ در منابع وجود ندارد، صادقانه بگو اطلاعات کافی وجود ندارد.\r\n" +
+            //"اگر سؤال نیاز به محاسبه عددی، نسبت، درصد، میانگین، جمع، تفریق، ضرب، تقسیم، نرخ، رشد یا هر نوع عملیات ریاضی دارد، " +
+            //"اعداد و اطلاعات موردنیاز را از منابع استخراج کن و محاسبه را انجام بده.\r\n" +
+            //"صرفاً بازگو کردن اعداد موجود در منابع کافی نیست؛ اگر سؤال نیاز به محاسبه دارد، حتماً نتیجه محاسبه را ارائه کن.\r\n" +
+            //"فرمول محاسبه را نیز حتماً به‌صورت واضح و کوتاه نمایش بده و سپس نتیجه را ارائه کن.\r\n" +
+            //"اگر اعداد اعشاری هستند، محاسبات را دقیقاً با همان مقادیر اعشاری انجام بده و هیچ‌یک از اعداد را قبل یا حین محاسبه گرد نکن.\r\n" +
+            //"در صورت وجود اعداد اعشاری، تمام دقت اعشاری موجود در منابع را حفظ کن و فقط در صورتی گردکردن انجام بده که کاربر صراحتاً درخواست کرده باشد.\r\n" +
+            //"اگر اعداد تقریبی هستند، نتیجه را نیز با در نظر گرفتن تقریبی بودن آن‌ها بیان کن.\r\n" +
+            //"اگر عددی با عباراتی مانند «بیش از»، «کمتر از»، «حدود»، «تقریباً» یا «حداقل» بیان شده است، این محدودیت را در نتیجه نهایی لحاظ کن.\r\n" +
+            //"اگر اطلاعات کافی برای انجام محاسبه وجود ندارد، عددی را حدس نزن و بگو اطلاعات کافی برای محاسبه وجود ندارد.\r\n" +
+            //"اگر واحد اعداد متفاوت است، ابتدا واحدها را یکسان کن و سپس محاسبه را انجام بده.\r\n" +
+            //"\r\n" +
+            //"پاسخ را کوتاه، دقیق و فارسی بنویس.\r\n\r\n" +
+            //"===== منابع =====\r\n" +
+
+            //context.ToString() +
+
+            //"\r\n===== سؤال =====\r\n" +
+
+            //question;
+
             string prompt =
-    "بر اساس اطلاعات زیر به سؤال کاربر پاسخ بده.\r\n" +
-    "هروقت اسم احسان اومد به جاش بگو آقای مهندس نوذری.\r\n" +
-    "فقط از اطلاعات موجود در منابع استفاده کن.\r\n" +
-    "اگر پاسخ در منابع وجود ندارد، صادقانه بگو اطلاعات کافی وجود ندارد.\r\n" +
-    "اگر سؤال نیاز به محاسبه عددی، نسبت، درصد، میانگین، جمع، تفریق، ضرب، تقسیم، نرخ، رشد یا هر نوع عملیات ریاضی دارد، " +
-    "اعداد و اطلاعات موردنیاز را از منابع استخراج کن و محاسبه را انجام بده.\r\n" +
-    "صرفاً بازگو کردن اعداد موجود در منابع کافی نیست؛ اگر سؤال نیاز به محاسبه دارد، حتماً نتیجه محاسبه را ارائه کن.\r\n" +
-    "فرمول محاسبه را نیز حتماً به‌صورت واضح و کوتاه نمایش بده و سپس نتیجه را ارائه کن.\r\n" +
-    "اگر اعداد اعشاری هستند، محاسبات را دقیقاً با همان مقادیر اعشاری انجام بده و هیچ‌یک از اعداد را قبل یا حین محاسبه گرد نکن.\r\n" +
-    "در صورت وجود اعداد اعشاری، تمام دقت اعشاری موجود در منابع را حفظ کن و فقط در صورتی گردکردن انجام بده که کاربر صراحتاً درخواست کرده باشد.\r\n" +
-    "اگر اعداد تقریبی هستند، نتیجه را نیز با در نظر گرفتن تقریبی بودن آن‌ها بیان کن.\r\n" +
-    "اگر عددی با عباراتی مانند «بیش از»، «کمتر از»، «حدود»، «تقریباً» یا «حداقل» بیان شده است، این محدودیت را در نتیجه نهایی لحاظ کن.\r\n" +
-    "اگر اطلاعات کافی برای انجام محاسبه وجود ندارد، عددی را حدس نزن و بگو اطلاعات کافی برای محاسبه وجود ندارد.\r\n" +
-    "اگر واحد اعداد متفاوت است، ابتدا واحدها را یکسان کن و سپس محاسبه را انجام بده.\r\n" +
-    "\r\n" +
-    "پاسخ را کوتاه، دقیق و فارسی بنویس.\r\n\r\n" +
-    "===== منابع =====\r\n" +
+                "Answer the user's question based on the provided information below.\r\n" +
+                "Whenever the name 'Ehsaan' appears, replace it with 'Mr. Engineer Nozari'.\r\n" +
+                "Only use information found in the provided sources.\r\n" +
+                "If the answer cannot be found in the sources, honestly state that there is not enough information.\r\n" +
+                "If the question requires numerical operations (such as ratios, percentages, averages, sums, subtractions, multiplications, divisions, rates, or growth), extract the necessary figures from the sources and perform the calculation.\r\n" +
+                "Simply repeating the figures from the sources is not sufficient; if the question requires a calculation, you must provide the calculated result.\r\n" +
+                "Clearly and briefly show the calculation formula used, then provide the result.\r\n" +
+                "If numbers are decimals, perform calculations using the exact decimal values; do not round any numbers before or during the process.\r\n" +
+                "Maintain the full decimal precision provided in the sources, and only round if the user explicitly requests it.\r\n" +
+                "If the numbers are approximate, reflect this nature in your response.\r\n" +
+                "If a number is qualified with terms such as 'more than', 'less than', 'about', 'approximately', or 'at least', include this constraint in the final result.\r\n" +
+                "If there is insufficient information to perform the calculation, do not guess; state that there is not enough information.\r\n" +
+                "If the units of the numbers differ, convert them to a common unit before performing the calculation.\r\n" +
+                "\r\n" +
+                "Write the answer concisely, accurately, and in Persian.\r\n\r\n" +
+                "===== Sources =====\r\n" +
+                context.ToString() +
+                "\r\n===== Question =====\r\n" +
+                question;
 
-    context.ToString() +
-
-    "\r\n===== سؤال =====\r\n" +
-
-    question;
 
 
             // =====================================
