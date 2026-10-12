@@ -449,6 +449,7 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="icons8-clock-48.ico" />
+    <None Include="Resources\01-scaled.jpg" />
   </ItemGroup>
   <ItemGroup />
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
