@@ -24,12 +24,10 @@ namespace AiProjects
         private ChatConversation _currentChat;
 
 
-        private const string OllamaUrl =
-            "http://127.0.0.1:11500/api/chat";
+        private const string OllamaUrl = "http://127.0.0.1:11500/api/chat";
 
 
-        private const string Model =
-            "llama3.1:8b";
+        private const string Model = "llama3.1:8b";
 
 
         // =========================================
@@ -52,19 +50,16 @@ namespace AiProjects
             // HTTP CLIENT
             // =====================================
 
-            _httpClient =
-                new HttpClient();
+            _httpClient = new HttpClient();
 
-            _httpClient.Timeout =
-                TimeSpan.FromMinutes(10);
+            _httpClient.Timeout = TimeSpan.FromMinutes(10);
 
 
             // =====================================
             // CHAT STORAGE
             // =====================================
 
-            _storage =
-                new ChatStorage("aiChatDocument");
+            _storage = new ChatStorage("aiChatDocument");
 
 
             // =====================================
@@ -84,9 +79,7 @@ namespace AiProjects
             }
             else
             {
-                ConversationInfo info =
-                    lstChats.Items[0]
-                    as ConversationInfo;
+                ConversationInfo info = lstChats.Items[0] as ConversationInfo;
 
 
                 if (info != null)
@@ -105,14 +98,10 @@ namespace AiProjects
             lstChats.Items.Clear();
 
 
-            List<ConversationInfo>
-                conversations =
-                _storage.GetConversations();
+            List<ConversationInfo> conversations = _storage.GetConversations();
 
 
-            foreach (
-                ConversationInfo chat
-                in conversations)
+            foreach (ConversationInfo chat in conversations)
             {
                 lstChats.Items.Add(chat);
             }
@@ -123,9 +112,7 @@ namespace AiProjects
         // NEW CHAT
         // =========================================
 
-        private void BtnNewChat_Click(
-            object sender,
-            EventArgs e)
+        private void BtnNewChat_Click(object sender, EventArgs e)
         {
             CreateNewChat();
         }
@@ -133,31 +120,25 @@ namespace AiProjects
 
         private void CreateNewChat()
         {
-            ChatConversation chat =
-                _storage.CreateConversation(
-                    "گفتگوی جدید");
+            ChatConversation chat = _storage.CreateConversation("گفتگوی جدید");
 
 
-            _currentChat =
-                chat;
+            _currentChat = chat;
 
 
             LoadConversations();
 
 
-            SelectChat(
-                chat.Id);
+            SelectChat(chat.Id);
 
 
             txtMessage.Clear();
 
 
-            lblStatus.Text =
-                "● آماده";
+            lblStatus.Text = "● آماده";
 
 
-            lblStatus.ForeColor =
-                Color.LightGreen;
+            lblStatus.ForeColor = Color.LightGreen;
 
 
             txtMessage.Focus();
@@ -168,25 +149,15 @@ namespace AiProjects
         // SELECT CHAT
         // =========================================
 
-        private void SelectChat(
-            string id)
+        private void SelectChat(string id)
         {
-            for (
-                int i = 0;
-                i < lstChats.Items.Count;
-                i++)
+            for (int i = 0; i < lstChats.Items.Count; i++)
             {
-                ConversationInfo info =
-                    lstChats.Items[i]
-                    as ConversationInfo;
+                ConversationInfo info = lstChats.Items[i] as ConversationInfo;
 
-
-                if (
-                    info != null &&
-                    info.Id == id)
+                if (info != null && info.Id == id)
                 {
-                    lstChats.SelectedIndex =
-                        i;
+                    lstChats.SelectedIndex = i;
 
                     return;
                 }
@@ -198,18 +169,12 @@ namespace AiProjects
         // OPEN CHAT
         // =========================================
 
-        private void LstChats_SelectedIndexChanged(
-            object sender,
-            EventArgs e)
+        private void LstChats_SelectedIndexChanged(object sender, EventArgs e)
         {
-            ConversationInfo info =
-                lstChats.SelectedItem
-                as ConversationInfo;
-
+            ConversationInfo info = lstChats.SelectedItem as ConversationInfo;
 
             if (info == null)
                 return;
-
 
             OpenChat(info.Id);
         }
@@ -262,13 +227,10 @@ namespace AiProjects
         // DELETE CHAT
         // =========================================
 
-        private void BtnDeleteChat_Click(
-            object sender,
-            EventArgs e)
+        private void BtnDeleteChat_Click(object sender, EventArgs e)
         {
             if (_currentChat == null)
                 return;
-
 
             DialogResult result =
                 MessageBox.Show(
@@ -278,24 +240,19 @@ namespace AiProjects
                     MessageBoxIcon.Warning);
 
 
-            if (
-                result !=
-                DialogResult.Yes)
+            if (result != DialogResult.Yes)
             {
                 return;
             }
 
 
-            string id =
-                _currentChat.Id;
+            string id = _currentChat.Id;
 
 
-            _storage.DeleteConversation(
-                id);
+            _storage.DeleteConversation(id);
 
 
-            _currentChat =
-                null;
+            _currentChat = null;
 
 
             LoadConversations();
@@ -317,9 +274,7 @@ namespace AiProjects
         // SEND BUTTON
         // =========================================
 
-        private async void BtnSend_Click(
-            object sender,
-            EventArgs e)
+        private async void BtnSend_Click(object sender, EventArgs e)
         {
             string text = txtMessage.Text.Trim();
             //await TestSemanticSearchDetailed();
@@ -333,9 +288,7 @@ namespace AiProjects
         // ENTER KEY
         // =========================================
 
-        private async void TxtMessage_KeyDown(
-            object sender,
-            KeyEventArgs e)
+        private async void TxtMessage_KeyDown(object sender, KeyEventArgs e)
         {
             if (e.Shift && e.KeyCode == Keys.Enter)
             {
@@ -367,9 +320,7 @@ namespace AiProjects
                 return;
 
 
-            if (
-                string.IsNullOrWhiteSpace(
-                    text))
+            if (string.IsNullOrWhiteSpace(text))
             {
                 return;
             }
@@ -386,51 +337,43 @@ namespace AiProjects
             // DISPLAY USER MESSAGE
             // =====================================
 
-            AddUserMessage(
-                text);
+            AddUserMessage(text);
 
 
             // =====================================
             // SAVE USER MESSAGE
             // =====================================
 
-            _currentChat.Messages.Add(
-                new ChatMessage
-                {
-                    role = "user",
+            _currentChat.Messages.Add(new ChatMessage
+            {
+                role = "user",
 
-                    content = text,
+                content = text,
 
-                    date = DateTime.Now
-                });
+                date = DateTime.Now
+            });
 
 
             // =====================================
             // CREATE CHAT TITLE
             // =====================================
 
-            if (
-                _currentChat.Messages.Count ==
-                1)
+            if (_currentChat.Messages.Count == 1)
             {
-                _currentChat.Title =
-                    CreateTitle(text);
+                _currentChat.Title = CreateTitle(text);
             }
 
 
-            _storage.SaveConversation(
-                _currentChat);
+            _storage.SaveConversation(_currentChat);
 
 
             // =====================================
             // DISABLE UI
             // =====================================
 
-            btnSend.Enabled =
-                false;
+            btnSend.Enabled = false;
 
-            txtMessage.Enabled =
-                false;
+            txtMessage.Enabled = false;
 
 
             //lblStatus.Text =
@@ -439,8 +382,7 @@ namespace AiProjects
 
             lblStatus.Text = "● در حال آماده‌سازی پاسخ...";
 
-            lblStatus.ForeColor =
-                Color.Gold;
+            lblStatus.ForeColor = Color.Gold;
 
             try
             {
@@ -456,8 +398,7 @@ namespace AiProjects
                 // DISPLAY AI MESSAGE
                 // =================================
 
-                AddBotMessage(
-                    answer);
+                AddBotMessage(answer);
 
 
                 // =================================
@@ -475,8 +416,7 @@ namespace AiProjects
                     });
 
 
-                _storage.SaveConversation(
-                    _currentChat);
+                _storage.SaveConversation(_currentChat);
 
 
                 // =================================
@@ -486,30 +426,21 @@ namespace AiProjects
                 //LoadConversations();
 
 
-                SelectChat(
-                    _currentChat.Id);
+                SelectChat(_currentChat.Id);
 
 
-                lblStatus.Text =
-                    "● آماده";
+                lblStatus.Text = "● آماده";
 
 
-                lblStatus.ForeColor =
-                    Color.LightGreen;
+                lblStatus.ForeColor = Color.LightGreen;
             }
             catch (Exception ex)
             {
-                AddBotMessage(
-                    "❌ خطا در اجرای RAG:\r\n\r\n" +
-                    ex.Message);
+                AddBotMessage("❌ خطا در اجرای RAG:\r\n\r\n" + ex.Message);
 
+                lblStatus.Text = "● خطا";
 
-                lblStatus.Text =
-                    "● خطا";
-
-
-                lblStatus.ForeColor =
-                    Color.Red;
+                lblStatus.ForeColor = Color.Red;
             }
             finally
             {
@@ -517,13 +448,10 @@ namespace AiProjects
                 // ENABLE UI
                 // =================================
 
-                btnSend.Enabled =
-                    true;
+                btnSend.Enabled = true;
 
 
-                txtMessage.Enabled =
-                    true;
-
+                txtMessage.Enabled = true;
 
                 txtMessage.Focus();
             }
@@ -541,9 +469,7 @@ namespace AiProjects
                 return text;
 
 
-            return text.Substring(
-                0,
-                30) + "...";
+            return text.Substring(0, 30) + "...";
         }
 
 
@@ -551,19 +477,13 @@ namespace AiProjects
         // RAG
         // =========================================
 
-        private async Task<string>
-            AskRagAsync(
-                string question)
+        private async Task<string> AskRagAsync(string question)
         {
             // =====================================
             // VECTOR FILE
             // =====================================
 
-            string vectorFile =
-                Path.Combine(
-                    Application.StartupPath,
-                    "Data",
-                    "vectors.json");
+            string vectorFile = Path.Combine(Application.StartupPath, "Data", "vectors.json");
 
 
             // =====================================
@@ -583,45 +503,35 @@ namespace AiProjects
             // EMBEDDING
             // =====================================
 
-            OllamaEmbedding embedding =
-                new OllamaEmbedding();
+            OllamaEmbedding embedding = new OllamaEmbedding();
 
 
             // =====================================
             // VECTOR STORE
             // =====================================
 
-            LocalVectorStore store =
-                new LocalVectorStore(
-                    vectorFile);
+            LocalVectorStore store = new LocalVectorStore(vectorFile);
 
 
             // =====================================
             // SEMANTIC SEARCH
             // =====================================
 
-            SemanticSearch search =
-                new SemanticSearch(
-                    embedding,
-                    store);
+            SemanticSearch search = new SemanticSearch(embedding, store);
 
 
             // =====================================
             // OLLAMA CHAT
             // =====================================
 
-            OllamaChat chat =
-                new OllamaChat();
+            OllamaChat chat = new OllamaChat();
 
 
             // =====================================
             // RAG SERVICE
             // =====================================
 
-            RagService rag =
-                new RagService(
-                    search,
-                    chat);
+            RagService rag = new RagService(search, chat);
 
 
             // =====================================
@@ -649,8 +559,7 @@ namespace AiProjects
 
             var output = new StringBuilder();
 
-            output.AppendLine(
-                result.Answer);
+            output.AppendLine(result.Answer);
 
             if (
                 result.Sources != null &&
@@ -671,11 +580,7 @@ namespace AiProjects
 
         private async Task<string> AskRagWithSourceAsync(string question)
         {
-            string vectorFile =
-                Path.Combine(
-                    Application.StartupPath,
-                    "Data",
-                    "vectors.json");
+            string vectorFile = Path.Combine(Application.StartupPath, "Data", "vectors.json");
 
             if (!File.Exists(vectorFile))
             {
@@ -689,55 +594,42 @@ namespace AiProjects
             // EMBEDDING
             // =====================================
 
-            OllamaEmbedding embedding =
-                new OllamaEmbedding();
+            OllamaEmbedding embedding = new OllamaEmbedding();
 
             // =====================================
             // VECTOR STORE
             // =====================================
 
-            LocalVectorStore store =
-                new LocalVectorStore(
-                    vectorFile);
+            LocalVectorStore store = new LocalVectorStore(vectorFile);
 
             // =====================================
             // SEMANTIC SEARCH
             // =====================================
 
-            SemanticSearch search =
-                new SemanticSearch(
-                    embedding,
-                    store);
+            SemanticSearch search = new SemanticSearch(embedding, store);
 
             // =====================================
             // اول منابع مرتبط را پیدا کن
             // =====================================
 
-            List<SearchResult> results =
-                await search.SearchWithScoreAsync(
-                    question,
-                    8);
+            List<SearchResult> results = await search.SearchWithScoreAsync(question, 8);
 
-            if (results == null ||
-                results.Count == 0)
+            if (results == null || results.Count == 0)
             {
-                return
-                    "اطلاعات مرتبطی در اسناد پیدا نشد.";
+                return "اطلاعات مرتبطی در اسناد پیدا نشد.";
             }
 
             // =====================================
             // OLLAMA CHAT
             // =====================================
 
-            OllamaChat chat =
-                new OllamaChat();
+            OllamaChat chat = new OllamaChat();
 
             // =====================================
             // ساخت Context
             // =====================================
 
-            StringBuilder context =
-                new StringBuilder();
+            StringBuilder context = new StringBuilder();
 
             foreach (SearchResult result in results)
             {
@@ -747,18 +639,13 @@ namespace AiProjects
                     continue;
                 }
 
-                context.AppendLine(
-                    "منبع: " +
-                    result.Chunk.FileName);
+                context.AppendLine("منبع: " + result.Chunk.FileName);
 
-                context.AppendLine(
-                    "محتوا:");
+                context.AppendLine("محتوا:");
 
-                context.AppendLine(
-                    result.Chunk.Content);
+                context.AppendLine(result.Chunk.Content);
 
-                context.AppendLine(
-                    "-----------------------------");
+                context.AppendLine("-----------------------------");
             }
 
             // =====================================
@@ -819,29 +706,24 @@ namespace AiProjects
             // ASK OLLAMA
             // =====================================
 
-            string answer =
-                await chat.GenerateAsync(prompt);
+            string answer = await chat.GenerateAsync(prompt);
 
             if (string.IsNullOrWhiteSpace(answer))
             {
-                answer =
-                    "پاسخی از سیستم دریافت نشد.";
+                answer = "پاسخی از سیستم دریافت نشد.";
             }
 
             // =====================================
             // ADD SOURCES
             // =====================================
 
-            StringBuilder finalAnswer =
-                new StringBuilder();
+            StringBuilder finalAnswer = new StringBuilder();
 
-            finalAnswer.AppendLine(
-                answer.Trim());
+            finalAnswer.AppendLine(answer.Trim());
 
             finalAnswer.AppendLine();
 
-            finalAnswer.AppendLine(
-                "📚 منابع:");
+            finalAnswer.AppendLine("📚 منابع:");
 
             // جلوگیری از تکرار نام فایل
             List<string> sourceNames =
@@ -876,14 +758,10 @@ namespace AiProjects
         private async Task<string>
             AskOllamaAsync()
         {
-            List<OllamaMessage>
-                messages =
-                new List<OllamaMessage>();
+            List<OllamaMessage> messages = new List<OllamaMessage>();
 
 
-            foreach (
-                ChatMessage message
-                in _currentChat.Messages)
+            foreach (ChatMessage message in _currentChat.Messages)
             {
                 messages.Add(
                     new OllamaMessage
@@ -911,14 +789,10 @@ namespace AiProjects
                 };
 
 
-            JavaScriptSerializer serializer =
-                new JavaScriptSerializer();
+            JavaScriptSerializer serializer = new JavaScriptSerializer();
 
 
-            string json =
-                serializer.Serialize(
-                    request);
-
+            string json = serializer.Serialize(request);
 
             using (
                 StringContent content =
@@ -933,13 +807,10 @@ namespace AiProjects
                         content);
 
 
-                string responseJson =
-                    await response.Content
-                        .ReadAsStringAsync();
+                string responseJson = await response.Content.ReadAsStringAsync();
 
 
-                if (
-                    !response.IsSuccessStatusCode)
+                if (!response.IsSuccessStatusCode)
                 {
                     throw new Exception(
                         response.StatusCode +
@@ -948,11 +819,7 @@ namespace AiProjects
                 }
 
 
-                OllamaResponse result =
-                    serializer.Deserialize<
-                        OllamaResponse>(
-                            responseJson);
-
+                OllamaResponse result = serializer.Deserialize<OllamaResponse>(responseJson);
 
                 if (
                     result == null ||
@@ -983,9 +850,7 @@ namespace AiProjects
 
             try
             {
-                int panelWidth = Math.Max(
-                    200,
-                    flowLayoutPanel1.ClientSize.Width - 30
+                int panelWidth = Math.Max(200, flowLayoutPanel1.ClientSize.Width - 30
                 );
 
                 Panel messagePanel = new Panel
@@ -1012,8 +877,7 @@ namespace AiProjects
                 };
 
                 messageBox.SelectionColor = Color.DodgerBlue;
-                messageBox.SelectionFont =
-                    new Font("Tahoma", 10, FontStyle.Bold);
+                messageBox.SelectionFont = new Font("Tahoma", 10, FontStyle.Bold);
 
                 messageBox.AppendText("شما:\r\n");
 
@@ -1076,8 +940,7 @@ namespace AiProjects
             };
 
             btnCopy.FlatAppearance.BorderSize = 0;
-            btnCopy.FlatAppearance.MouseOverBackColor =
-                Color.FromArgb(230, 240, 250);
+            btnCopy.FlatAppearance.MouseOverBackColor = Color.FromArgb(230, 240, 250);
 
             btnCopy.Click += (sender, e) =>
             {
@@ -1158,9 +1021,7 @@ namespace AiProjects
 
             try
             {
-                int panelWidth = Math.Max(
-                    200,
-                    flowLayoutPanel1.ClientSize.Width - 30
+                int panelWidth = Math.Max(200, flowLayoutPanel1.ClientSize.Width - 30
                 );
 
                 Panel messagePanel = new Panel
@@ -1257,58 +1118,39 @@ namespace AiProjects
         // RENAME CHAT
         // =========================================
 
-        private void LstChats_DoubleClick(
-            object sender,
-            EventArgs e)
+        private void LstChats_DoubleClick(object sender, EventArgs e)
         {
-            ConversationInfo info =
-                lstChats.SelectedItem
-                as ConversationInfo;
-
+            ConversationInfo info = lstChats.SelectedItem as ConversationInfo;
 
             if (info == null)
                 return;
 
 
-            string oldTitle =
-                info.Title;
+            string oldTitle = info.Title;
 
 
-            string newTitle =
-                ShowInputDialog(
-                    "تغییر نام گفتگو",
-                    "نام جدید گفتگو:",
-                    oldTitle);
+            string newTitle = ShowInputDialog("تغییر نام گفتگو", "نام جدید گفتگو:", oldTitle);
 
-
-            if (
-                string.IsNullOrWhiteSpace(
-                    newTitle))
+            if (string.IsNullOrWhiteSpace(newTitle))
             {
                 return;
             }
 
 
-            newTitle =
-                newTitle.Trim();
-
+            newTitle = newTitle.Trim();
 
             ChatConversation chat =
-                _storage.LoadConversation(
-                    info.Id);
-
+                _storage.LoadConversation(info.Id);
 
             if (chat == null)
                 return;
 
 
-            chat.Title =
-                newTitle;
+            chat.Title = newTitle;
 
 
             _storage.SaveConversation(
                 chat);
-
 
             if (
                 _currentChat != null &&
@@ -1318,9 +1160,7 @@ namespace AiProjects
                     newTitle;
             }
 
-
             LoadConversations();
-
 
             SelectChat(
                 chat.Id);
@@ -1331,147 +1171,85 @@ namespace AiProjects
         // INPUT DIALOG
         // =========================================
 
-        private string ShowInputDialog(
-            string title,
-            string message,
-            string defaultValue)
+        private string ShowInputDialog(string title, string message, string defaultValue)
         {
-            Form form =
-                new Form();
+            Form form = new Form();
 
+            Label label = new Label();
 
-            Label label =
-                new Label();
+            TextBox textBox = new TextBox();
 
+            Button buttonOk = new Button();
 
-            TextBox textBox =
-                new TextBox();
-
-
-            Button buttonOk =
-                new Button();
-
-
-            Button buttonCancel =
-                new Button();
-
+            Button buttonCancel = new Button();
 
             // =====================================
             // FORM
             // =====================================
 
-            form.Text =
-                title;
+            form.Text = title;
 
+            form.StartPosition = FormStartPosition.CenterParent;
 
-            form.StartPosition =
-                FormStartPosition.CenterParent;
+            form.FormBorderStyle = FormBorderStyle.FixedDialog;
 
+            form.ClientSize = new Size(400, 150);
 
-            form.FormBorderStyle =
-                FormBorderStyle.FixedDialog;
+            form.MinimizeBox = false;
 
+            form.MaximizeBox = false;
 
-            form.ClientSize =
-                new Size(
-                    400,
-                    150);
-
-
-            form.MinimizeBox =
-                false;
-
-
-            form.MaximizeBox =
-                false;
-
-
-            form.ShowInTaskbar =
-                false;
-
+            form.ShowInTaskbar = false;
 
             // =====================================
             // LABEL
             // =====================================
 
-            label.Text =
-                message;
+            label.Text = message;
 
 
-            label.AutoSize =
-                true;
+            label.AutoSize = true;
 
 
-            label.Location =
-                new Point(
-                    20,
-                    20);
+            label.Location = new Point(20, 20);
 
 
             // =====================================
             // TEXTBOX
             // =====================================
 
-            textBox.Text =
-                defaultValue;
+            textBox.Text = defaultValue;
 
+            textBox.Location = new Point(20, 50);
 
-            textBox.Location =
-                new Point(
-                    20,
-                    50);
+            textBox.Width = 350;
 
-
-            textBox.Width =
-                350;
-
-
-            textBox.RightToLeft =
-                RightToLeft.Yes;
-
+            textBox.RightToLeft = RightToLeft.Yes;
 
             // =====================================
             // OK
             // =====================================
 
-            buttonOk.Text =
-                "ذخیره";
+            buttonOk.Text = "ذخیره";
 
+            buttonOk.DialogResult = DialogResult.OK;
 
-            buttonOk.DialogResult =
-                DialogResult.OK;
+            buttonOk.Location = new Point(210, 95);
 
-
-            buttonOk.Location =
-                new Point(
-                    210,
-                    95);
-
-
-            buttonOk.Width =
-                75;
-
+            buttonOk.Width = 75;
 
             // =====================================
             // CANCEL
             // =====================================
 
-            buttonCancel.Text =
-                "انصراف";
+            buttonCancel.Text = "انصراف";
 
 
-            buttonCancel.DialogResult =
-                DialogResult.Cancel;
+            buttonCancel.DialogResult = DialogResult.Cancel;
 
+            buttonCancel.Location = new Point(295, 95);
 
-            buttonCancel.Location =
-                new Point(
-                    295,
-                    95);
-
-
-            buttonCancel.Width =
-                75;
+            buttonCancel.Width = 75;
 
 
             // =====================================
@@ -1486,27 +1264,19 @@ namespace AiProjects
 
             form.Controls.Add(buttonCancel);
 
+            form.AcceptButton = buttonOk;
 
-            form.AcceptButton =
-                buttonOk;
-
-
-            form.CancelButton =
-                buttonCancel;
-
+            form.CancelButton = buttonCancel;
 
             textBox.SelectAll();
 
             textBox.Focus();
 
-
             if (
-                form.ShowDialog(this) ==
-                DialogResult.OK)
+                form.ShowDialog(this) == DialogResult.OK)
             {
                 return textBox.Text;
             }
-
 
             return null;
         }
@@ -1516,27 +1286,20 @@ namespace AiProjects
         // PROFESSIONAL CHAT LIST
         // =========================================
 
-        private void LstChats_DrawItem(
-            object sender,
-            DrawItemEventArgs e)
+        private void LstChats_DrawItem(object sender, DrawItemEventArgs e)
         {
             if (e.Index < 0)
                 return;
 
 
-            ConversationInfo info =
-                lstChats.Items[e.Index]
-                as ConversationInfo;
+            ConversationInfo info = lstChats.Items[e.Index] as ConversationInfo;
 
 
             if (info == null)
                 return;
 
 
-            bool selected =
-                (e.State &
-                 DrawItemState.Selected)
-                == DrawItemState.Selected;
+            bool selected = (e.State & DrawItemState.Selected) == DrawItemState.Selected;
 
 
             // =====================================
@@ -1548,32 +1311,17 @@ namespace AiProjects
 
             if (selected)
             {
-                backgroundColor =
-                    Color.FromArgb(
-                        225,
-                        238,
-                        252);
+                backgroundColor = Color.FromArgb(225, 238, 252);
             }
             else
             {
-                backgroundColor =
-                    Color.FromArgb(
-                        245,
-                        246,
-                        248);
+                backgroundColor = Color.FromArgb(245, 246, 248);
             }
 
-
-            using (
-                SolidBrush background =
-                    new SolidBrush(
-                        backgroundColor))
+            using (SolidBrush background = new SolidBrush(backgroundColor))
             {
-                e.Graphics.FillRectangle(
-                    background,
-                    e.Bounds);
+                e.Graphics.FillRectangle(background, e.Bounds);
             }
-
 
             // =====================================
             // BLUE INDICATOR
@@ -1581,70 +1329,37 @@ namespace AiProjects
 
             if (selected)
             {
-                using (
-                    SolidBrush indicator =
-                        new SolidBrush(
-                            Color.FromArgb(
-                                0,
-                                120,
-                                215)))
+                using (SolidBrush indicator = new SolidBrush(Color.FromArgb(0, 120, 215)))
                 {
-                    e.Graphics.FillRectangle(
-                        indicator,
-                        e.Bounds.X,
-                        e.Bounds.Y,
-                        4,
-                        e.Bounds.Height);
+                    e.Graphics.FillRectangle(indicator, e.Bounds.X, e.Bounds.Y, 4, e.Bounds.Height);
                 }
             }
-
 
             // =====================================
             // CHAT ICON
             // =====================================
 
-            string icon =
-                "💬";
+            string icon = "💬";
 
-
-            using (
-                Font iconFont =
-                    new Font(
-                        "Segoe UI Emoji",
-                        14F))
+            using (Font iconFont = new Font("Segoe UI Emoji", 14F))
             {
-                e.Graphics.DrawString(
-                    icon,
-                    iconFont,
-                    Brushes.Gray,
-                    e.Bounds.X + 12,
-                    e.Bounds.Y + 14);
+                e.Graphics.DrawString(icon, iconFont, Brushes.Gray, e.Bounds.X + 12, e.Bounds.Y + 14);
             }
-
 
             // =====================================
             // TITLE
             // =====================================
 
-            string title =
-                info.Title;
-
+            string title = info.Title;
 
             if (
-                string.IsNullOrWhiteSpace(
-                    title))
+                string.IsNullOrWhiteSpace(title))
             {
-                title =
-                    "گفتگوی جدید";
+                title = "گفتگوی جدید";
             }
 
-
             Rectangle textRectangle =
-                new Rectangle(
-                    e.Bounds.X + 48,
-                    e.Bounds.Y + 8,
-                    e.Bounds.Width - 58,
-                    35);
+                new Rectangle(e.Bounds.X + 48, e.Bounds.Y + 8, e.Bounds.Width - 58, 35);
 
 
             Color textColor;
@@ -1652,32 +1367,16 @@ namespace AiProjects
 
             if (selected)
             {
-                textColor =
-                    Color.FromArgb(
-                        0,
-                        80,
-                        150);
+                textColor = Color.FromArgb(0, 80, 150);
             }
             else
             {
-                textColor =
-                    Color.FromArgb(
-                        50,
-                        50,
-                        50);
+                textColor = Color.FromArgb(50, 50, 50);
             }
 
 
-            using (
-                Font titleFont =
-                    new Font(
-                        "Tahoma",
-                        9.5F,
-                        FontStyle.Bold))
-            using (
-                SolidBrush textBrush =
-                    new SolidBrush(
-                        textColor))
+            using (Font titleFont = new Font("Tahoma", 9.5F, FontStyle.Bold))
+            using (SolidBrush textBrush = new SolidBrush(textColor))
             {
                 e.Graphics.DrawString(
                     title,
@@ -1693,11 +1392,7 @@ namespace AiProjects
 
             using (
                 Pen separator =
-                    new Pen(
-                        Color.FromArgb(
-                            230,
-                            231,
-                            233)))
+                    new Pen(Color.FromArgb(230, 231, 233)))
             {
                 e.Graphics.DrawLine(
                     separator,
@@ -1722,18 +1417,14 @@ namespace AiProjects
 
         private async Task TestEmbedding()
         {
-            OllamaEmbedding embedding =
-                new OllamaEmbedding();
+            OllamaEmbedding embedding = new OllamaEmbedding();
 
 
-            float[] vector =
-                await embedding.CreateEmbeddingAsync(
+            float[] vector = await embedding.CreateEmbeddingAsync(
                     "شرکت ما در سال 1395 تأسیس شد.");
 
 
-            MessageBox.Show(
-                "تعداد اعداد Vector: " +
-                vector.Length);
+            MessageBox.Show("تعداد اعداد Vector: " + vector.Length);
         }
 
         private async Task TestSemanticSearchDetailed()
@@ -1744,75 +1435,49 @@ namespace AiProjects
                     "Data",
                     "vectors.json");
 
-            OllamaEmbedding embedding =
-                new OllamaEmbedding();
+            OllamaEmbedding embedding = new OllamaEmbedding();
 
-            LocalVectorStore store =
-                new LocalVectorStore(
-                    vectorFile);
+            LocalVectorStore store = new LocalVectorStore(vectorFile);
 
-            SemanticSearch search =
-                new SemanticSearch(
-                    embedding,
-                    store);
+            SemanticSearch search = new SemanticSearch(embedding, store);
 
-            string question =
-                "مهرکام پارس چه محصولاتی تولید می کند؟";
+            string question = "مهرکام پارس چه محصولاتی تولید می کند؟";
 
-            List<SearchResult> results =
-                await search.SearchWithScoreAsync(
-                    question,
-                    100);
+            List<SearchResult> results = await search.SearchWithScoreAsync(question, 100);
 
-            StringBuilder sb =
-                new StringBuilder();
+            StringBuilder sb = new StringBuilder();
 
-            sb.AppendLine(
-                "QUESTION:");
+            sb.AppendLine("QUESTION:");
             sb.AppendLine(question);
             sb.AppendLine();
-            sb.AppendLine(
-                "RESULT COUNT: " +
-                results.Count);
+            sb.AppendLine("RESULT COUNT: " + results.Count);
             sb.AppendLine();
 
             int index = 1;
 
             foreach (SearchResult result in results)
             {
-                sb.AppendLine(
-                    "RESULT #" +
-                    index);
+                sb.AppendLine("RESULT #" + index);
 
-                sb.AppendLine(
-                    "Score: " +
-                    result.Score.ToString("0.000000"));
+                sb.AppendLine("Score: " + result.Score.ToString("0.000000"));
 
-                sb.AppendLine(
-                    "File: " +
-                    result.Chunk.FileName);
+                sb.AppendLine("File: " + result.Chunk.FileName);
 
-                sb.AppendLine(
-                    "ChunkIndex: " +
-                    result.Chunk.ChunkIndex);
+                sb.AppendLine("ChunkIndex: " + result.Chunk.ChunkIndex);
 
                 sb.AppendLine();
 
-                sb.AppendLine(
-                    result.Chunk.Content);
+                sb.AppendLine(result.Chunk.Content);
 
                 sb.AppendLine();
-                sb.AppendLine(
-                    "================================");
+                sb.AppendLine("================================");
 
                 sb.AppendLine();
 
                 index++;
             }
 
-            MessageBox.Show(
-                sb.ToString(),
-                "Detailed Semantic Search");
+            MessageBox.Show(sb.ToString(), "Detailed Semantic Search");
         }
 
 
@@ -1822,43 +1487,19 @@ namespace AiProjects
 
         private async Task TestRag()
         {
-            string vectorFile =
-                Path.Combine(
-                    Application.StartupPath,
-                    "Data",
-                    "vectors.json");
+            string vectorFile = Path.Combine(Application.StartupPath, "Data", "vectors.json");
 
+            OllamaEmbedding embedding = new OllamaEmbedding();
 
-            OllamaEmbedding embedding =
-                new OllamaEmbedding();
+            LocalVectorStore store = new LocalVectorStore(vectorFile);
 
+            TextChunker chunker = new TextChunker(500, 100);
 
-            LocalVectorStore store =
-                new LocalVectorStore(
-                    vectorFile);
+            KnowledgeIndexer indexer = new KnowledgeIndexer(chunker, embedding, store);
 
+            int count = await indexer.IndexFileAsync(@"C:\Test\test.txt");
 
-            TextChunker chunker =
-                new TextChunker(
-                    500,
-                    100);
-
-
-            KnowledgeIndexer indexer =
-                new KnowledgeIndexer(
-                    chunker,
-                    embedding,
-                    store);
-
-
-            int count =
-                await indexer.IndexFileAsync(
-                    @"C:\Test\test.txt");
-
-
-            MessageBox.Show(
-                "تعداد Chunk های ایجاد شده: " +
-                count);
+            MessageBox.Show("تعداد Chunk های ایجاد شده: " + count);
         }
 
 
@@ -1868,36 +1509,17 @@ namespace AiProjects
 
         private async Task TestSemanticSearch()
         {
-            string vectorFile =
-                Path.Combine(
-                    Application.StartupPath,
-                    "Data",
-                    "vectors.json");
+            string vectorFile = Path.Combine(Application.StartupPath, "Data", "vectors.json");
 
+            OllamaEmbedding embedding = new OllamaEmbedding();
 
-            OllamaEmbedding embedding =
-                new OllamaEmbedding();
+            LocalVectorStore store = new LocalVectorStore(vectorFile);
 
+            SemanticSearch search = new SemanticSearch(embedding, store);
 
-            LocalVectorStore store =
-                new LocalVectorStore(
-                    vectorFile);
+            List<SearchResult> results = await search.SearchWithScoreAsync("زبان برنامه نویسی پروژه چیست؟", 3);
 
-
-            SemanticSearch search =
-                new SemanticSearch(
-                    embedding,
-                    store);
-
-
-            List<SearchResult> results =
-                await search.SearchWithScoreAsync(
-                    "زبان برنامه نویسی پروژه چیست؟",
-                    3);
-
-
-            StringBuilder sb =
-                new StringBuilder();
+            StringBuilder sb = new StringBuilder();
 
 
             foreach (
