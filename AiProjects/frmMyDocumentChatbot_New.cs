@@ -224,6 +224,7 @@ namespace AiProjects
 
             _currentChat = chat;
 
+            this.Text = chat.Title;
             // پاک کردن پیام‌های گفتگوی قبلی
             flowLayoutPanel1.SuspendLayout();
 
