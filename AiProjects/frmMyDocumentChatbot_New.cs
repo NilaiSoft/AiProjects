@@ -662,7 +662,7 @@ namespace AiProjects
     "محاسبات رو بعد از بدنه اصلی جواب یک خط بعد از بدنه جواب اصلی محاسبه و نمایش بده.\r\n" +
     "اعداد و اطلاعات موردنیاز را از منابع استخراج کن و محاسبه را انجام بده.\r\n" +
     "صرفاً بازگو کردن اعداد موجود در منابع کافی نیست؛ اگر سؤال نیاز به محاسبه دارد، حتماً نتیجه محاسبه را ارائه کن.\r\n" +
-    "فرمول محاسبه را نیز حتماً به‌صورت واضح و کوتاه نمایش بده و سپس نتیجه را ارائه کن.\r\n" +
+    "اگر جواب محاسباتی بود فرمول محاسبه را نیز حتماً به‌صورت واضح و کوتاه نمایش بده و سپس نتیجه را ارائه کن.\r\n" +
     "اگر اعداد اعشاری هستند، محاسبات را دقیقاً با همان مقادیر اعشاری انجام بده و هیچ‌یک از اعداد را قبل یا حین محاسبه گرد نکن.\r\n" +
     "در صورت وجود اعداد اعشاری، تمام دقت اعشاری موجود در منابع را حفظ کن و فقط در صورتی گردکردن انجام بده که کاربر صراحتاً درخواست کرده باشد.\r\n" +
     "اگر اعداد تقریبی هستند، نتیجه را نیز با در نظر گرفتن تقریبی بودن آن‌ها بیان کن.\r\n" +
@@ -910,6 +910,11 @@ namespace AiProjects
                 messagePanel.Controls.Add(btnResarch);
                 btnResarch.BringToFront();
 
+                Button btnEdit = CreateEditButton(message);
+                btnEdit.Location = new Point(10 + btnCopy.Width + btnResarch.Width, messagePanel.ClientSize.Height - btnEdit.Height - 5);
+                messagePanel.Controls.Add(btnEdit);
+                btnEdit.BringToFront();
+
                 messagePanel.Controls.Add(messageBox);
 
                 // اضافه کردن پنل به لیست پیام‌ها
@@ -991,6 +996,45 @@ namespace AiProjects
                     ToolTip tip = new ToolTip();
                     tip.Show("در حال جستجوی دوباره", btnResarch, 0, -25, 1500);
                     await SendMessageAsync(message);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(
+                        "خطا در جستجوی دوباره:\r\n" + ex.Message,
+                        "خطا",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Error);
+                }
+            };
+
+            return btnResarch;
+        }
+
+        private Button CreateEditButton(string message)
+        {
+            Button btnResarch = new Button
+            {
+                Text = "🎨",
+                Width = 35,
+                Height = 30,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.White,
+                ForeColor = Color.DimGray,
+                Font = new Font("Segoe UI Emoji", 11),
+                Cursor = Cursors.Hand,
+                TabStop = false,
+                Anchor = AnchorStyles.Bottom | AnchorStyles.Left
+            };
+
+            btnResarch.FlatAppearance.BorderSize = 0;
+            btnResarch.FlatAppearance.MouseOverBackColor =
+                Color.FromArgb(230, 240, 250);
+
+            btnResarch.Click += async (sender, e) =>
+            {
+                try
+                {
+                    txtMessage.Text = message;
                 }
                 catch (Exception ex)
                 {
