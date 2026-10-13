@@ -353,6 +353,24 @@ namespace AiProjects
                 date = DateTime.Now
             });
 
+            var rtb = new List<string>();
+            foreach (Control parentControl in flowLayoutPanel1.Controls)
+                foreach (Control control in parentControl.Controls)
+                {
+                    if (control.GetType() == typeof(RichTextBox))
+                    {
+                        rtb.Add(control.Text);
+                    }
+                }
+
+            _currentChat.Messages.Add(new ChatMessage
+            {
+                role = "assistant",
+
+                content = string.Join(",", rtb.SelectMany(x => x.Trim().Split(','))),
+
+                date = DateTime.Now
+            });
 
             // =====================================
             // CREATE CHAT TITLE
