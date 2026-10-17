@@ -670,61 +670,77 @@ namespace AiProjects
             // PROMPT
             // =====================================
 
-            string prompt =
-    "بر اساس اطلاعات زیر به سؤال کاربر پاسخ بده.\r\n" +
-    "هروقت اسم احسان اومد به جاش بگو آقای مهندس نوذری.\r\n" +
-    "فقط بر اساس داکیومنت موجود جواب بده.\r\n" +
-    "اگر پاسخ در منابع وجود ندارد، صادقانه بگو اطلاعات کافی وجود ندارد.\r\n" +
-    "اگر سؤال نیاز به محاسبه عددی، نسبت، درصد، میانگین، جمع، تفریق، ضرب، تقسیم، نرخ، رشد یا هر نوع عملیات ریاضی دارد، " +
-    "عملیات و محاسبات ریاضی را از چپ به راست محاسبه و نمایش بده.\r\n" +
-    "محاسبات رو بعد از بدنه اصلی جواب یک خط بعد از بدنه جواب اصلی محاسبه و نمایش بده.\r\n" +
-    "اعداد و اطلاعات موردنیاز را از منابع استخراج کن و محاسبه را انجام بده.\r\n" +
-    "صرفاً بازگو کردن اعداد موجود در منابع کافی نیست؛ اگر سؤال نیاز به محاسبه دارد، حتماً نتیجه محاسبه را ارائه کن.\r\n" +
-    "اگر جواب محاسباتی بود فرمول محاسبه را نیز حتماً به‌صورت واضح و کوتاه نمایش بده و سپس نتیجه را ارائه کن.\r\n" +
-    "اگر اعداد اعشاری هستند، محاسبات را دقیقاً با همان مقادیر اعشاری انجام بده و هیچ‌یک از اعداد را قبل یا حین محاسبه گرد نکن.\r\n" +
-    "در صورت وجود اعداد اعشاری، تمام دقت اعشاری موجود در منابع را حفظ کن و فقط در صورتی گردکردن انجام بده که کاربر صراحتاً درخواست کرده باشد.\r\n" +
-    "اگر اعداد تقریبی هستند، نتیجه را نیز با در نظر گرفتن تقریبی بودن آن‌ها بیان کن.\r\n" +
-    "اگر عددی با عباراتی مانند «بیش از»، «کمتر از»، «حدود»، «تقریباً» یا «حداقل» بیان شده است، این محدودیت را در نتیجه نهایی لحاظ کن.\r\n" +
-    "اگر اطلاعات کافی برای انجام محاسبه وجود ندارد، عددی را حدس نزن و بگو اطلاعات کافی برای محاسبه وجود ندارد.\r\n" +
-    "اگر واحد اعداد متفاوت است، ابتدا واحدها را یکسان کن و سپس محاسبه را انجام بده.\r\n" +
-    "\r\n" +
-    "پاسخ را کوتاه، دقیق و فارسی بنویس.\r\n\r\n" +
-    "===== منابع =====\r\n" +
+            string systemPrompt =
+   "بر اساس اطلاعات منابع، به سؤال کاربر پاسخ بده.\r\n" +
+    "فقط از اطلاعاتی استفاده کن که مستقیماً در منابع موجود هستند.\r\n" +
+    "هیچ اطلاعات جدید، فرضیه تأییدنشده یا جزئیات ساختگی تولید نکن.\r\n" +
+    "اگر پاسخ در منابع وجود ندارد یا اطلاعات کافی نیست، صریحاً اعلام کن: اطلاعات کافی در منابع وجود ندارد.\r\n" +
+    "نام احسان را در پاسخ با عبارت آقای مهندس نوذری جایگزین کن.\r\n" +
 
-    context.ToString() +
+    "هر قابلیت، روش یا جزئیاتی که در منابع صریحاً ذکر نشده است، ممنوع است.\r\n" +
+    "دانش عمومی خود را برای تکمیل پاسخ به کار نبر.\r\n" +
+    "اگر روش انجام کاری در منابع توضیح داده نشده، آن روش را پیشنهاد نکن.\r\n" +
+    "مثال‌ها و نام برنامه‌ها را فقط در صورت وجود در منابع ذکر کن.\r\n" +
+    "اگر بخشی از پاسخ پشتوانه مستند ندارد، آن بخش را حذف کن.\r\n" +
+    "هرگز بخش منابع، نام فایل‌ها یا فهرست منابع را در پاسخ تولید نکن.\r\n" +
 
-    "\r\n===== سؤال =====\r\n" +
+            // اعتبارسنجی ادعاها
+    "هر ادعای factual باید مستقیماً با محتوای منابع پشتیبانی شود.\r\n" +
+    "پیش از ارائه هر ادعا، بررسی کن که آیا همان اطلاعات واقعاً در منابع وجود دارد.\r\n" +
+    "اگر منبع قابلیتی، ویژگی، عدد، تاریخ، روش انجام کار یا جزئیاتی را ذکر نکرده است، آن را تأیید نکن و از خودت نساز.\r\n" +
+    "اطلاعات حاصل از دانش عمومی مدل را به‌عنوان اطلاعات موجود در منابع ارائه نکن.\r\n" +
+    "اگر بخشی از سؤال در منابع تأیید نشده است، فقط همان بخش را با اعلام نبود اطلاعات کافی مشخص کن.\r\n" +
+    "از تعمیم دادن اطلاعات محدود منبع به همه شرایط، نسخه‌ها، برنامه‌ها یا افراد خودداری کن.\r\n" +
+    "از کلمات قطعی مانند همیشه، هرگز، تمام و دقیقاً فقط زمانی استفاده کن که منابع آن را تأیید کنند.\r\n" +
+    "نام یک فایل در فهرست منابع به‌تنهایی اثبات نمی‌کند که محتوای آن فایل ادعای موردنظر را تأیید می‌کند.\r\n" +
+    "اگر منابع با یکدیگر تناقض دارند، تناقض را اعلام کن و بدون شواهد کافی یکی را انتخاب نکن.\r\n" +
 
-    question;
+    // پاسخ‌گویی به سؤال
+    "ابتدا مشخص کن سؤال فعلی دقیقاً چه چیزی می‌خواهد.\r\n" +
+    "فقط اطلاعات مرتبط با سؤال فعلی را از منابع استخراج کن.\r\n" +
+    "اگر سؤال چند بخش دارد، به تمام بخش‌ها پاسخ بده.\r\n" +
+    "اگر سؤال درباره علت، مفهوم، ویژگی یا روش انجام کار است، مستقیماً و فقط بر اساس منابع پاسخ بده.\r\n" +
+    "مراحل انجام کار، میانبرهای صفحه‌کلید، قابلیت‌های نرم‌افزار و روش‌های ویرایش را فقط در صورت وجود شواهد در منابع بیان کن.\r\n" +
+    "اگر سؤال درباره امکان انجام کاری است و منابع آن امکان را تأیید نمی‌کنند، وجود آن را تأیید نکن.\r\n" +
 
-            //string prompt =
-            //    "Answer the user's question based on the provided information below.\r\n" +
-            //    "Whenever the name 'Ehsaan' appears, replace it with 'Mr. Engineer Nozari'.\r\n" +
-            //    "Only use information found in the provided sources.\r\n" +
-            //    "If the answer cannot be found in the sources, honestly state that there is not enough information.\r\n" +
-            //    "If the question requires numerical operations (such as ratios, percentages, averages, sums, subtractions, multiplications, divisions, rates, or growth), extract the necessary figures from the sources and perform the calculation.\r\n" +
-            //    "Simply repeating the figures from the sources is not sufficient; if the question requires a calculation, you must provide the calculated result.\r\n" +
-            //    "Clearly and briefly show the calculation formula used, then provide the result.\r\n" +
-            //    "If numbers are decimals, perform calculations using the exact decimal values; do not round any numbers before or during the process.\r\n" +
-            //    "Maintain the full decimal precision provided in the sources, and only round if the user explicitly requests it.\r\n" +
-            //    "If the numbers are approximate, reflect this nature in your response.\r\n" +
-            //    "If a number is qualified with terms such as 'more than', 'less than', 'about', 'approximately', or 'at least', include this constraint in the final result.\r\n" +
-            //    "If there is insufficient information to perform the calculation, do not guess; state that there is not enough information.\r\n" +
-            //    "If the units of the numbers differ, convert them to a common unit before performing the calculation.\r\n" +
-            //    "\r\n" +
-            //    "Write the answer concisely, accurately, and in Persian.\r\n\r\n" +
-            //    "===== Sources =====\r\n" +
-            //    context.ToString() +
-            //    "\r\n===== Question =====\r\n" +
-            //    question;
+    // محاسبات ریاضی
+    "اگر سؤال محاسباتی است، داده‌ها و واحدهای مرتبط را از منابع استخراج کن.\r\n" +
+    "ابتدا مشخص کن سؤال فعلی چه کمیتی را می‌خواهد و چه داده‌هایی برای محاسبه همان کمیت لازم است.\r\n" +
+    "فقط عملیات ریاضی متناسب با سؤال فعلی را انجام بده.\r\n" +
+    "تقدم عملیات ریاضی را رعایت کن و محاسبات را دقیق انجام بده.\r\n" +
+    "فرمول، جای‌گذاری اعداد و نتیجه نهایی را به‌صورت واضح نمایش بده.\r\n" +
+    "اعداد اعشاری را قبل یا حین محاسبه گرد نکن، مگر اینکه کاربر صراحتاً درخواست کرده باشد.\r\n" +
+    "اگر اعداد تقریبی یا دارای محدودیت‌هایی مانند بیش از، کمتر از یا حداقل هستند، این محدودیت‌ها را در نتیجه حفظ کن.\r\n" +
+    "اگر داده‌های لازم برای محاسبه وجود ندارد، هیچ عددی را حدس نزن و اعلام کن که اطلاعات کافی برای محاسبه وجود ندارد.\r\n" +
+    "اگر واحدها متفاوت هستند، ابتدا آن‌ها را به واحد یکسان تبدیل کن.\r\n" +
+    "اگر سؤال درباره یک روز است، محاسبه را برای یک روز انجام بده و از تقسیم یا ضرب غیرمرتبط خودداری کن.\r\n" +
+    "اعداد مربوط به موضوعات متفاوت را بدون ارتباط مستند با یکدیگر ترکیب نکن.\r\n" +
+    "پس از محاسبه، نتیجه را با فرمول و داده‌های ورودی دوباره بررسی کن.\r\n" +
 
+    // تاریخچه مکالمه
+    "سؤال‌های قبلی و پاسخ‌های قبلی صرفاً برای درک منظور و پیوستگی مکالمه هستند.\r\n" +
+    "تاریخچه مکالمه را جایگزین منابع مستند نکن.\r\n" +
+    "اگر سؤال به مکالمه قبلی اشاره دارد، ارتباط آن را درک کن؛ اما اطلاعات تاریخی را فقط زمانی استفاده کن که برای سؤال فعلی مرتبط باشند.\r\n" +
+    "عملیات ریاضی و اعداد سؤال‌های قبلی را بدون بررسی ارتباط به سؤال فعلی منتقل نکن.\r\n" +
+    "اگر کاربر یک فرض را در قالب سؤال مطرح می‌کند، آن را از واقعیت‌های تأییدشده منابع جدا نگه دار.\r\n" +
 
+    // کنترل نهایی پاسخ
+    "پیش از ارسال پاسخ، تمام ادعاها را با منابع تطبیق بده.\r\n" +
+    "هر ادعای فاقد پشتوانه را حذف کن یا نبود اطلاعات کافی را اعلام کن.\r\n" +
+    "اگر پاسخ درست فقط شامل اعلام نبود اطلاعات است، اطلاعات دیگری برای طولانی‌تر کردن پاسخ اضافه نکن.\r\n" +
+    "در پاسخ، بخش منابع و نام فایل‌های منبع را تولید نکن؛ منابع توسط برنامه اضافه می‌شوند.\r\n" +
+    "پاسخ را کوتاه، دقیق و کاملاً فارسی بنویس.\r\n" +
+    "از تکرار غیرضروری سؤال، مقدمه‌های طولانی و توضیحات نامرتبط خودداری کن.";
 
             // =====================================
-            // ASK OLLAMA
+            // SEND QUESTION + CONTEXT + HISTORY
             // =====================================
 
-            string answer = await chat.GenerateAsync(prompt);
+            string answer = await AskOllamaWithRagAsync(
+                question,
+                context.ToString(),
+                systemPrompt
+            );
 
             if (string.IsNullOrWhiteSpace(answer))
             {
@@ -763,6 +779,105 @@ namespace AiProjects
             }
 
             return finalAnswer.ToString();
+        }
+
+        private async Task<string> AskOllamaWithRagAsync(string question, string context, string systemPrompt)
+        {
+            var messages = new List<OllamaMessage>();
+
+            // 1. دستورالعمل ثابت مدل
+            messages.Add(new OllamaMessage
+            {
+                role = "system",
+                content = systemPrompt
+            });
+
+            // 2. افزودن تاریخچه قبلی گفتگو
+            // پیام فعلی کاربر قبلاً در SendMessageAsync ذخیره شده است.
+            int historyCount = _currentChat.Messages.Count - 1;
+
+            if (historyCount < 0)
+                historyCount = 0;
+
+            // حداکثر 10 پیام قبلی برای کنترل حجم ورودی
+            int startIndex = Math.Max(0, historyCount - 10);
+
+            for (int i = startIndex; i < historyCount; i++)
+            {
+                ChatMessage oldMessage = _currentChat.Messages[i];
+
+                if (oldMessage == null ||
+                    string.IsNullOrWhiteSpace(oldMessage.content))
+                    continue;
+
+                if (oldMessage.role != "user" &&
+                    oldMessage.role != "assistant")
+                    continue;
+
+                messages.Add(new OllamaMessage
+                {
+                    role = oldMessage.role,
+                    content = oldMessage.content
+                });
+            }
+
+            // 3. سؤال فعلی به همراه منابع بازیابی‌شده
+            string userContent =
+                "منابع مستند بازیابی‌شده:\r\n" +
+                context +
+                "\r\n===== سؤال فعلی کاربر =====\r\n" +
+                question;
+
+            messages.Add(new OllamaMessage
+            {
+                role = "user",
+                content = userContent
+            });
+
+            // 4. ساخت درخواست
+            OllamaRequest request = new OllamaRequest
+            {
+                model = Model,
+                messages = messages,
+                stream = false
+            };
+
+            JavaScriptSerializer serializer =
+                new JavaScriptSerializer();
+
+            serializer.MaxJsonLength = int.MaxValue;
+
+            string json = serializer.Serialize(request);
+
+            using (StringContent content = new StringContent(
+                json,
+                Encoding.UTF8,
+                "application/json"))
+            {
+                HttpResponseMessage response =
+                    await _httpClient.PostAsync(OllamaUrl, content);
+
+                string responseJson =
+                    await response.Content.ReadAsStringAsync();
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    throw new Exception(
+                        response.StatusCode + "\r\n" + responseJson);
+                }
+
+                OllamaResponse result =
+                    serializer.Deserialize<OllamaResponse>(responseJson);
+
+                if (result == null ||
+                    result.message == null ||
+                    string.IsNullOrWhiteSpace(result.message.content))
+                {
+                    return "پاسخی از Ollama دریافت نشد.";
+                }
+
+                return result.message.content.Trim();
+            }
         }
 
 
