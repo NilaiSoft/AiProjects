@@ -8,12 +8,13 @@
     <OutputType>WinExe</OutputType>
     <RootNamespace>AiProjects</RootNamespace>
     <AssemblyName>AiProjects</AssemblyName>
-    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <TargetFrameworkVersion>v4.6.1</TargetFrameworkVersion>
     <FileAlignment>512</FileAlignment>
     <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
     <Deterministic>true</Deterministic>
     <NuGetPackageImportStamp>
     </NuGetPackageImportStamp>
+    <TargetFrameworkProfile />
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
     <PlatformTarget>AnyCPU</PlatformTarget>
@@ -347,12 +348,6 @@
     <Compile Include="Utilitys\Utilitys.cs" />
     <Compile Include="VerticalProgressBar.cs">
       <SubType>UserControl</SubType>
-    </Compile>
-    <Compile Include="frmExportTextFromImage.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="frmExportTextFromImage.Designer.cs">
-      <DependentUpon>frmExportTextFromImage.cs</DependentUpon>
     </Compile>
     <Compile Include="frmMonitoring.cs">
       <SubType>Form</SubType>

@@ -630,7 +630,8 @@ namespace AiProjects
             // اول منابع مرتبط را پیدا کن
             // =====================================
 
-            List<SearchResult> results = await search.SearchWithScoreAsync(question, 30);
+            //List<SearchResult> results = await search.SearchWithScoreAsync(question, 30);
+            List<SearchResult> results = await search.SearchHybridAsync(question, topK: 30, candidateCount: 100);
 
             if (results == null || results.Count == 0)
             {

@@ -102,5 +102,45 @@ namespace AiProjects
                 File.Delete(_filePath);
             }
         }
+
+        public void ReplaceFile(
+    string sourcePath,
+    List<KnowledgeChunk> newChunks)
+        {
+            if (string.IsNullOrWhiteSpace(sourcePath))
+                throw new ArgumentException(
+                    "مسیر فایل معتبر نیست.",
+                    nameof(sourcePath));
+
+            if (newChunks == null)
+                throw new ArgumentNullException(
+                    nameof(newChunks));
+
+            string fullPath =
+                Path.GetFullPath(sourcePath);
+
+            List<KnowledgeChunk> chunks = Load();
+
+            // حذف چانک‌های قبلی همین فایل
+            chunks.RemoveAll(x =>
+                x != null &&
+                !string.IsNullOrWhiteSpace(x.SourcePath) &&
+                string.Equals(
+                    x.SourcePath,
+                    fullPath,
+                    StringComparison.OrdinalIgnoreCase));
+
+            // افزودن چانک‌های جدید
+            foreach (KnowledgeChunk chunk in newChunks)
+            {
+                if (chunk == null)
+                    continue;
+
+                chunk.SourcePath = fullPath;
+                chunks.Add(chunk);
+            }
+
+            Save(chunks);
+        }
     }
 }
