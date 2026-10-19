@@ -64,29 +64,30 @@ namespace AiProjects
                             content);
 
 
-                KnowledgeChunk chunk = new KnowledgeChunk
-                {
-                    Id = Guid.NewGuid().ToString(),
+                KnowledgeChunk chunk =
+                    new KnowledgeChunk
+                    {
+                        Id = Guid.NewGuid()
+                            .ToString(),
 
-                    FileName = Path.GetFileName(filePath),
+                        FileName =
+                            Path.GetFileName(filePath),
 
-                    SourcePath = Path.GetFullPath(filePath),
+                        ChunkIndex = i,
 
-                    ChunkIndex = i,
+                        Content = content,
 
-                    Content = content,
+                        Embedding = embedding,
 
-                    Embedding = embedding,
-
-                    Date = DateTime.Now
-                };
+                        Date = DateTime.Now
+                    };
 
 
                 result.Add(chunk);
             }
 
 
-            _store.ReplaceFile(filePath, result);
+            _store.AddRange(result);
 
 
             return result.Count;

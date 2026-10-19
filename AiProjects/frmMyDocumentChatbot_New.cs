@@ -24,7 +24,7 @@ namespace AiProjects
         private ChatConversation _currentChat;
 
 
-        private const string OllamaUrl = "http://127.0.0.1:11500/api/chat";
+        private const string OllamaUrl = "http://127.0.0.1:11434/api/chat";
 
 
         private const string Model = "llama3.1:8b";
@@ -630,8 +630,7 @@ namespace AiProjects
             // اول منابع مرتبط را پیدا کن
             // =====================================
 
-            //List<SearchResult> results = await search.SearchWithScoreAsync(question, 30);
-            List<SearchResult> results = await search.SearchHybridAsync(question, topK: 30, candidateCount: 100);
+            List<SearchResult> results = await search.SearchWithScoreAsync(question, 8);
 
             if (results == null || results.Count == 0)
             {

@@ -1,8 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Text;
-using System.Text.RegularExpressions;
 
 namespace AiProjects
 {
@@ -12,209 +10,237 @@ namespace AiProjects
         private readonly int _overlap;
 
         public TextChunker(
-            int chunkSize = 1000,
-            int overlap = 150)
+            int chunkSize = 800,
+            int overlap = 100)
         {
             if (chunkSize <= 0)
                 throw new ArgumentException(
                     "chunkSize نامعتبر است.");
 
-            if (overlap < 0 || overlap >= chunkSize)
+            if (overlap < 0 ||
+                overlap >= chunkSize)
+            {
                 throw new ArgumentException(
                     "overlap نامعتبر است.");
+            }
 
             _chunkSize = chunkSize;
             _overlap = overlap;
         }
 
-        public List<string> Split(string text)
+
+        public List<string> Split(
+            string text)
         {
-            var chunks = new List<string>();
+            List<string> chunks =
+                new List<string>();
 
             if (string.IsNullOrWhiteSpace(text))
                 return chunks;
 
-            text = text
-                .Normalize()
-                .NormalizeDocumentText()
-                .Trim();
 
-            // حفظ مرز پاراگراف‌ها
-            string[] paragraphs = Regex.Split(
-                text,
-                @"\r?\n\s*\r?\n+");
+            // =========================================
+            // NORMALIZE
+            // =========================================
 
-            var current = new StringBuilder();
+            text =
+                text
+                    .Normalize()
+                    .NormalizeDocumentText()
+                    .Trim();
 
-            foreach (string rawParagraph in paragraphs)
-            {
-                string paragraph = rawParagraph.Trim();
 
-                if (string.IsNullOrWhiteSpace(paragraph))
-                    continue;
+            // =========================================
+            // SPLIT BY PARAGRAPHS
+            // =========================================
 
-                // پاراگراف بزرگ را جداگانه تقسیم کن.
-                if (paragraph.Length > _chunkSize)
-                {
-                    FlushCurrent(chunks, current);
-
-                    List<string> parts =
-                        SplitLargeParagraph(paragraph);
-
-                    foreach (string part in parts)
-                        chunks.Add(part);
-
-                    continue;
-                }
-
-                int requiredLength =
-                    current.Length == 0
-                        ? paragraph.Length
-                        : current.Length + 2 + paragraph.Length;
-
-                if (requiredLength > _chunkSize)
-                {
-                    string previous = current.ToString().Trim();
-
-                    FlushCurrent(chunks, current);
-
-                    // هم‌پوشانی بین چانک‌ها
-                    string overlapText =
-                        GetTail(previous, _overlap);
-
-                    if (!string.IsNullOrWhiteSpace(overlapText))
+            string[] paragraphs =
+                text.Split(
+                    new string[]
                     {
-                        current.Append(overlapText);
-                        current.AppendLine();
-                        current.AppendLine();
+                    "\r\n\r\n",
+                    "\n\n"
+                    },
+                    StringSplitOptions.RemoveEmptyEntries);
+
+
+            StringBuilder currentChunk =
+                new StringBuilder();
+
+
+            foreach (string paragraph in paragraphs)
+            {
+                string cleanParagraph =
+                    paragraph.Trim();
+
+
+                if (string.IsNullOrWhiteSpace(
+                    cleanParagraph))
+                {
+                    continue;
+                }
+
+
+                // =====================================
+                // SMALL ENOUGH PARAGRAPH
+                // =====================================
+
+                if (
+                    currentChunk.Length > 0 &&
+                    currentChunk.Length +
+                    cleanParagraph.Length +
+                    2 >
+                    _chunkSize)
+                {
+                    AddChunk(
+                        chunks,
+                        currentChunk.ToString());
+
+
+                    currentChunk.Clear();
+                }
+
+
+                // =====================================
+                // VERY LARGE PARAGRAPH
+                // =====================================
+
+                if (
+                    cleanParagraph.Length >
+                    _chunkSize)
+                {
+                    if (currentChunk.Length > 0)
+                    {
+                        AddChunk(
+                            chunks,
+                            currentChunk.ToString());
+
+                        currentChunk.Clear();
                     }
+
+
+                    List<string> largeParts =
+                        SplitLargeText(
+                            cleanParagraph);
+
+
+                    foreach (string part
+                        in largeParts)
+                    {
+                        AddChunk(
+                            chunks,
+                            part);
+                    }
+
+
+                    continue;
                 }
 
-                if (current.Length > 0)
+
+                // =====================================
+                // ADD PARAGRAPH
+                // =====================================
+
+                if (currentChunk.Length > 0)
                 {
-                    current.AppendLine();
-                    current.AppendLine();
+                    currentChunk.AppendLine();
+                    currentChunk.AppendLine();
                 }
 
-                // اگر overlap باعث پر شدن چانک شد،
-                // پاراگراف را در چانک بعدی قرار بده.
-                if (current.Length + paragraph.Length > _chunkSize)
-                {
-                    FlushCurrent(chunks, current);
-                }
 
-                current.Append(paragraph);
+                currentChunk.Append(
+                    cleanParagraph);
             }
 
-            FlushCurrent(chunks, current);
+
+            // =========================================
+            // LAST CHUNK
+            // =========================================
+
+            if (currentChunk.Length > 0)
+            {
+                AddChunk(
+                    chunks,
+                    currentChunk.ToString());
+            }
+
 
             return chunks;
         }
 
-        private List<string> SplitLargeParagraph(string text)
+
+        // =============================================
+        // ADD CHUNK
+        // =============================================
+
+        private void AddChunk(
+            List<string> chunks,
+            string text)
         {
-            var result = new List<string>();
+            if (string.IsNullOrWhiteSpace(text))
+                return;
 
-            // ابتدا بر اساس مرز جمله‌ها تقسیم می‌کنیم.
-            string[] sentences = Regex.Split(
-                text,
-                @"(?<=[.!?؟؛])\s+");
 
-            var current = new StringBuilder();
+            string clean =
+                text.Trim();
 
-            foreach (string rawSentence in sentences)
+
+            if (!string.IsNullOrWhiteSpace(clean))
             {
-                string sentence = rawSentence.Trim();
-
-                if (sentence.Length == 0)
-                    continue;
-
-                if (sentence.Length > _chunkSize)
-                {
-                    FlushCurrent(result, current);
-
-                    SplitByWindow(sentence, result);
-                    continue;
-                }
-
-                if (current.Length > 0 &&
-                    current.Length + 1 + sentence.Length > _chunkSize)
-                {
-                    string previous = current.ToString().Trim();
-
-                    FlushCurrent(result, current);
-
-                    string tail = GetTail(previous, _overlap);
-
-                    if (tail.Length > 0)
-                    {
-                        current.Append(tail);
-                        current.Append(' ');
-                    }
-                }
-
-                if (current.Length + sentence.Length > _chunkSize)
-                    FlushCurrent(result, current);
-
-                if (current.Length > 0)
-                    current.Append(' ');
-
-                current.Append(sentence);
+                chunks.Add(clean);
             }
-
-            FlushCurrent(result, current);
-
-            return result;
         }
 
-        private void SplitByWindow(
-            string text,
-            List<string> output)
+
+        // =============================================
+        // SPLIT LARGE TEXT
+        // =============================================
+
+        private List<string> SplitLargeText(
+            string text)
         {
+            List<string> result =
+                new List<string>();
+
+
             int start = 0;
-            int step = _chunkSize - _overlap;
+
 
             while (start < text.Length)
             {
-                int length = Math.Min(
-                    _chunkSize,
-                    text.Length - start);
+                int length =
+                    Math.Min(
+                        _chunkSize,
+                        text.Length - start);
 
-                string part = text
-                    .Substring(start, length)
+
+                string chunk =
+                    text.Substring(
+                        start,
+                        length)
                     .Trim();
 
-                if (part.Length > 0)
-                    output.Add(part);
 
-                if (start + length >= text.Length)
+                if (!string.IsNullOrWhiteSpace(chunk))
+                {
+                    result.Add(chunk);
+                }
+
+
+                if (
+                    start + length >=
+                    text.Length)
+                {
                     break;
+                }
 
-                start += step;
+
+                start +=
+                    _chunkSize - _overlap;
             }
-        }
 
-        private string GetTail(string text, int length)
-        {
-            if (string.IsNullOrEmpty(text) || length == 0)
-                return string.Empty;
 
-            if (text.Length <= length)
-                return text;
-
-            return text.Substring(text.Length - length);
-        }
-
-        private void FlushCurrent(
-            List<string> chunks,
-            StringBuilder current)
-        {
-            string value = current.ToString().Trim();
-
-            if (value.Length > 0)
-                chunks.Add(value);
-
-            current.Clear();
+            return result;
         }
     }
 }

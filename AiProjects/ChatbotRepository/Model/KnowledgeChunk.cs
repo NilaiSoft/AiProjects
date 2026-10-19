@@ -15,6 +15,5 @@ namespace AiProjects
         public float[] Embedding { get; set; }
 
         public DateTime Date { get; set; }
-        public string SourcePath { get; set; }
     }
 }

@@ -19,7 +19,7 @@ namespace AiProjects
 
 
         private const string OllamaUrl =
-            "http://127.0.0.1:11500/api/chat";
+            "http://127.0.0.1:11434/api/chat";
 
 
         private const string Model =
