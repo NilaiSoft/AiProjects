@@ -33,66 +33,65 @@ namespace AiProjects
                 .ToList();
         }
 
+
         public async Task<List<SearchResult>> SearchWithScoreAsync(
             string query,
-            int topK = 8)
+            int topK = 8,
+            int candidateCount = 100)
         {
             if (string.IsNullOrWhiteSpace(query))
-            {
                 return new List<SearchResult>();
-            }
 
-            query =
-                query.Normalize()
-                     .NormalizeQuestionText();
+            query = query.Normalize().NormalizeQuestionText();
 
             float[] queryEmbedding =
-                await _embedding.CreateEmbeddingAsync(
-                    query);
+                await _embedding.CreateEmbeddingAsync(query);
 
-            List<KnowledgeChunk> chunks =
-                _store.Load();
+            List<KnowledgeChunk> chunks = _store.Load();
 
-            List<SearchResult> results =
-                new List<SearchResult>();
+            List<SearchResult> results = new List<SearchResult>();
 
             foreach (KnowledgeChunk chunk in chunks)
             {
-                if (
-                    chunk == null ||
-                    string.IsNullOrWhiteSpace(
-                        chunk.Content) ||
+                if (chunk == null ||
+                    string.IsNullOrWhiteSpace(chunk.Content) ||
                     chunk.Embedding == null ||
                     chunk.Embedding.Length == 0)
-                {
                     continue;
-                }
+
+                // بردارهای با ابعاد متفاوت قابل مقایسه نیستند.
+                if (queryEmbedding == null ||
+                    queryEmbedding.Length != chunk.Embedding.Length)
+                    continue;
 
                 double similarity;
 
                 try
                 {
-                    similarity =
-                        CosineSimilarity(
-                            queryEmbedding,
-                            chunk.Embedding);
+                    similarity = CosineSimilarity(
+                        queryEmbedding,
+                        chunk.Embedding);
                 }
                 catch
                 {
                     continue;
                 }
 
-                results.Add(
-                    new SearchResult
-                    {
-                        Chunk = chunk,
-                        Score = similarity
-                    });
+                results.Add(new SearchResult
+                {
+                    Chunk = chunk,
+                    Score = similarity
+                });
             }
 
-            return results
-                .OrderByDescending(
-                    x => x.Score)
+            // ابتدا بهترین کاندیداها را نگه دار.
+            var candidates = results
+                .OrderByDescending(x => x.Score)
+                .Take(Math.Max(topK, candidateCount))
+                .ToList();
+
+            // در نسخه فعلی، همان بهترین topK نتیجه نهایی است.
+            return candidates
                 .Take(topK)
                 .ToList();
         }

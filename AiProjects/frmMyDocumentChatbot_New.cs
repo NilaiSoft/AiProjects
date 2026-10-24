@@ -27,7 +27,7 @@ namespace AiProjects
         private const string OllamaUrl = "http://127.0.0.1:11434/api/chat";
 
 
-        private const string Model = "llama3.1:8b";
+        private const string Model = "my-rag-assistant";
 
 
         // =========================================
@@ -52,7 +52,7 @@ namespace AiProjects
 
             _httpClient = new HttpClient();
 
-            _httpClient.Timeout = TimeSpan.FromMinutes(10);
+            _httpClient.Timeout = TimeSpan.FromMinutes(20);
 
 
             // =====================================
@@ -630,7 +630,7 @@ namespace AiProjects
             // اول منابع مرتبط را پیدا کن
             // =====================================
 
-            List<SearchResult> results = await search.SearchWithScoreAsync(question, 8);
+            List<SearchResult> results = await search.SearchWithScoreAsync(question, 30);
 
             if (results == null || results.Count == 0)
             {
@@ -670,8 +670,19 @@ namespace AiProjects
             // PROMPT
             // =====================================
 
-            string systemPrompt =
-   "بر اساس اطلاعات منابع، به سؤال کاربر پاسخ بده.\r\n" +
+            string systemPrompt = @"شما یک دستیار پاسخ‌گو بر اساس داکیومنت‌های بازیابی‌شده هستید.
+    قوانین الزامی:
+    اگه نیاز به محاسبه داشت محاسبات ریاضی رو روش انجام بده
+    فقط از اطلاعات صریح موجود در متن داکیومنت‌های ارائه‌شده در Context استفاده کن.
+    از دانش عمومی، اطلاعات قبلی مدل، حدس، فرض و اطلاعات خارج از Context استفاده نکن.
+    برای پاسخ به سؤالات محاسباتی، فقط از اعداد و داده‌های موجود در Context استفاده کن. انجام محاسبات ریاضی روی این داده‌ها مجاز است.
+    اگر پاسخ سؤال مستقیماً در داکیومنت موجود نیست، بگو: «اطلاعات کافی برای پاسخ به این سؤال در داکیومنت موجود نیست.»
+    اگر بخشی از پاسخ در داکیومنت موجود است، فقط همان بخش را پاسخ بده و کمبود اطلاعات را صریحاً اعلام کن.
+    اطلاعاتی را که از دانش عمومی استنباط می‌کنی، به‌عنوان محتوای داکیومنت ارائه نکن.
+    در صورت امکان، شماره بخش یا عبارت مرتبط از داکیومنت را برای هر ادعا مشخص کن.
+    پیش از تولید پاسخ، هر ادعا را با Context تطبیق بده و ادعاهای فاقد پشتوانه را حذف کن.
+    خروجی باید مستند، دقیق و محدود به اطلاعات داکیومنت باشد." + "\r\n" +
+    "بر اساس اطلاعات منابع، به سؤال کاربر پاسخ بده.\r\n" +
     "فقط از اطلاعاتی استفاده کن که مستقیماً در منابع موجود هستند.\r\n" +
     "هیچ اطلاعات جدید، فرضیه تأییدنشده یا جزئیات ساختگی تولید نکن.\r\n" +
     "اگر پاسخ در منابع وجود ندارد یا اطلاعات کافی نیست، صریحاً اعلام کن: اطلاعات کافی در منابع وجود ندارد.\r\n" +
@@ -781,102 +792,146 @@ namespace AiProjects
             return finalAnswer.ToString();
         }
 
-        private async Task<string> AskOllamaWithRagAsync(string question, string context, string systemPrompt)
+        private async Task<string> AskOllamaWithRagAsync(
+            string question,
+            string context,
+            string systemPrompt)
         {
-            var messages = new List<OllamaMessage>();
+            var sw = System.Diagnostics.Stopwatch.StartNew();
 
-            // 1. دستورالعمل ثابت مدل
-            messages.Add(new OllamaMessage
+            try
             {
-                role = "system",
-                content = systemPrompt
-            });
-
-            // 2. افزودن تاریخچه قبلی گفتگو
-            // پیام فعلی کاربر قبلاً در SendMessageAsync ذخیره شده است.
-            int historyCount = _currentChat.Messages.Count - 1;
-
-            if (historyCount < 0)
-                historyCount = 0;
-
-            // حداکثر 10 پیام قبلی برای کنترل حجم ورودی
-            int startIndex = Math.Max(0, historyCount - 10);
-
-            for (int i = startIndex; i < historyCount; i++)
-            {
-                ChatMessage oldMessage = _currentChat.Messages[i];
-
-                if (oldMessage == null ||
-                    string.IsNullOrWhiteSpace(oldMessage.content))
-                    continue;
-
-                if (oldMessage.role != "user" &&
-                    oldMessage.role != "assistant")
-                    continue;
+                var messages = new List<OllamaMessage>();
 
                 messages.Add(new OllamaMessage
                 {
-                    role = oldMessage.role,
-                    content = oldMessage.content
+                    role = "system",
+                    content = systemPrompt
                 });
+
+                int historyCount = Math.Max(
+                    0, _currentChat.Messages.Count - 1);
+
+                int startIndex = Math.Max(0, historyCount - 10);
+
+                for (int i = startIndex; i < historyCount; i++)
+                {
+                    ChatMessage oldMessage = _currentChat.Messages[i];
+
+                    if (oldMessage == null ||
+                        string.IsNullOrWhiteSpace(oldMessage.content))
+                        continue;
+
+                    if (oldMessage.role != "user" &&
+                        oldMessage.role != "assistant")
+                        continue;
+
+                    messages.Add(new OllamaMessage
+                    {
+                        role = oldMessage.role,
+                        content = oldMessage.content
+                    });
+                }
+
+                string userContent =
+                    "منابع مستند بازیابی‌شده:\r\n" +
+                    (context ?? "") +
+                    "\r\n===== سؤال فعلی کاربر =====\r\n" +
+                    question;
+
+                messages.Add(new OllamaMessage
+                {
+                    role = "user",
+                    content = userContent
+                });
+
+                var request = new OllamaRequest
+                {
+                    model = Model,
+                    messages = messages,
+                    stream = false
+                };
+
+                var serializer = new JavaScriptSerializer
+                {
+                    MaxJsonLength = int.MaxValue
+                };
+
+                string json = serializer.Serialize(request);
+
+                System.Diagnostics.Debug.WriteLine(
+                    $"Ollama URL: {OllamaUrl}");
+
+                System.Diagnostics.Debug.WriteLine(
+                    $"Model: {Model}");
+
+                System.Diagnostics.Debug.WriteLine(
+                    $"Messages: {messages.Count}");
+
+                System.Diagnostics.Debug.WriteLine(
+                    $"Context chars: {(context ?? "").Length}");
+
+                System.Diagnostics.Debug.WriteLine(
+                    $"Request JSON chars: {json.Length}");
+
+                using (var content = new StringContent(
+                    json, Encoding.UTF8, "application/json"))
+                using (HttpResponseMessage response =
+                    await _httpClient.PostAsync(OllamaUrl, content))
+                {
+                    string responseJson =
+                        await response.Content.ReadAsStringAsync();
+
+                    System.Diagnostics.Debug.WriteLine(
+                        $"HTTP status: {(int)response.StatusCode}");
+
+                    System.Diagnostics.Debug.WriteLine(
+                        $"Elapsed: {sw.Elapsed}");
+
+                    if (!response.IsSuccessStatusCode)
+                    {
+                        throw new Exception(
+                            "Ollama HTTP error: " +
+                            response.StatusCode + "\r\n" +
+                            responseJson);
+                    }
+
+                    OllamaResponse result =
+                        serializer.Deserialize<OllamaResponse>(
+                            responseJson);
+
+                    if (result == null ||
+                        result.message == null ||
+                        string.IsNullOrWhiteSpace(
+                            result.message.content))
+                    {
+                        throw new Exception(
+                            "Ollama returned an empty response.");
+                    }
+
+                    return result.message.content.Trim();
+                }
             }
-
-            // 3. سؤال فعلی به همراه منابع بازیابی‌شده
-            string userContent =
-                "منابع مستند بازیابی‌شده:\r\n" +
-                context +
-                "\r\n===== سؤال فعلی کاربر =====\r\n" +
-                question;
-
-            messages.Add(new OllamaMessage
+            catch (TaskCanceledException ex)
             {
-                role = "user",
-                content = userContent
-            });
+                System.Diagnostics.Debug.WriteLine(
+                    $"Ollama canceled after {sw.Elapsed}");
 
-            // 4. ساخت درخواست
-            OllamaRequest request = new OllamaRequest
+                System.Diagnostics.Debug.WriteLine(
+                    $"HttpClient timeout: {_httpClient.Timeout}");
+
+                System.Diagnostics.Debug.WriteLine(ex.ToString());
+
+                throw;
+            }
+            catch (Exception ex)
             {
-                model = Model,
-                messages = messages,
-                stream = false
-            };
+                System.Diagnostics.Debug.WriteLine(
+                    $"Ollama error after {sw.Elapsed}");
 
-            JavaScriptSerializer serializer =
-                new JavaScriptSerializer();
+                System.Diagnostics.Debug.WriteLine(ex.ToString());
 
-            serializer.MaxJsonLength = int.MaxValue;
-
-            string json = serializer.Serialize(request);
-
-            using (StringContent content = new StringContent(
-                json,
-                Encoding.UTF8,
-                "application/json"))
-            {
-                HttpResponseMessage response =
-                    await _httpClient.PostAsync(OllamaUrl, content);
-
-                string responseJson =
-                    await response.Content.ReadAsStringAsync();
-
-                if (!response.IsSuccessStatusCode)
-                {
-                    throw new Exception(
-                        response.StatusCode + "\r\n" + responseJson);
-                }
-
-                OllamaResponse result =
-                    serializer.Deserialize<OllamaResponse>(responseJson);
-
-                if (result == null ||
-                    result.message == null ||
-                    string.IsNullOrWhiteSpace(result.message.content))
-                {
-                    return "پاسخی از Ollama دریافت نشد.";
-                }
-
-                return result.message.content.Trim();
+                throw;
             }
         }
 
@@ -2058,16 +2113,15 @@ namespace AiProjects
         #endregion
 
         #region NewVectorMethodForMoreFiles
+
         private async Task RebuildVectorsAsync()
         {
-            string vectorFile =
-                Path.Combine(
-                    Application.StartupPath,
-                    "Data",
-                    "vectors.json");
+            string vectorFile = Path.Combine(
+                Application.StartupPath,
+                "Data",
+                "vectors.json");
 
-            string sourceDirectory =
-                @"C:\Test";
+            string sourceDirectory = @"C:\Test";
 
             if (!Directory.Exists(sourceDirectory))
             {
@@ -2081,30 +2135,46 @@ namespace AiProjects
                 return;
             }
 
+            string newVectorFile = vectorFile + ".new";
+            string backupVectorFile = vectorFile + ".bak";
+
             try
             {
                 btnSend.Enabled = false;
 
-                lblStatus.Text =
-                    "● در حال پیدا کردن فایل‌ها...";
-
-                lblStatus.ForeColor =
-                    Color.Gold;
+                lblStatus.Text = "● در حال پیدا کردن فایل‌ها...";
+                lblStatus.ForeColor = Color.Gold;
 
                 // =========================================
-                // FIND ALL TXT FILES
+                // FIND TXT AND DOCX FILES
                 // =========================================
 
-                string[] files =
-                    Directory.GetFiles(
+                string[] files = Directory
+                    .EnumerateFiles(
                         sourceDirectory,
-                        "*.txt",
-                        SearchOption.TopDirectoryOnly);
+                        "*.*",
+                        SearchOption.TopDirectoryOnly)
+                    .Where(file =>
+                    {
+                        string ext = Path.GetExtension(file);
+
+                        return ext.Equals(
+                                   ".txt",
+                                   StringComparison.OrdinalIgnoreCase)
+                            || ext.Equals(
+                                   ".docx",
+                                   StringComparison.OrdinalIgnoreCase);
+                    })
+                    .Where(file =>
+                        !Path.GetFileName(file)
+                            .StartsWith("~$"))
+                    .OrderBy(file => file)
+                    .ToArray();
 
                 if (files.Length == 0)
                 {
                     MessageBox.Show(
-                        "هیچ فایل TXT در پوشه پیدا نشد.",
+                        "هیچ فایل TXT یا DOCX در پوشه پیدا نشد.",
                         "RAG",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Information);
@@ -2113,12 +2183,18 @@ namespace AiProjects
                 }
 
                 // =========================================
-                // DELETE OLD VECTOR FILE
+                // PREPARE NEW VECTOR FILE
                 // =========================================
 
-                if (File.Exists(vectorFile))
+                string dataDirectory =
+                    Path.GetDirectoryName(vectorFile);
+
+                Directory.CreateDirectory(dataDirectory);
+
+                // حذف فایل موقت باقی‌مانده از اجرای قبلی
+                if (File.Exists(newVectorFile))
                 {
-                    File.Delete(vectorFile);
+                    File.Delete(newVectorFile);
                 }
 
                 // =========================================
@@ -2129,13 +2205,10 @@ namespace AiProjects
                     new OllamaEmbedding();
 
                 LocalVectorStore store =
-                    new LocalVectorStore(
-                        vectorFile);
+                    new LocalVectorStore(newVectorFile);
 
                 TextChunker chunker =
-                    new TextChunker(
-                        1000,
-                        150);
+                    new TextChunker(1000, 150);
 
                 KnowledgeIndexer indexer =
                     new KnowledgeIndexer(
@@ -2148,13 +2221,10 @@ namespace AiProjects
                 // =========================================
 
                 int totalChunks = 0;
-
                 int processedFiles = 0;
 
                 foreach (string file in files)
                 {
-                    processedFiles++;
-
                     string fileName =
                         Path.GetFileName(file);
 
@@ -2162,62 +2232,89 @@ namespace AiProjects
                         "● در حال Index کردن: " +
                         fileName +
                         "\r\n" +
-                        processedFiles +
+                        (processedFiles + 1) +
                         " از " +
                         files.Length;
 
                     lblStatus.Refresh();
 
-                    // =====================================
-                    // INDEX FILE
-                    // =====================================
-
+                    // خواندن مستقیم TXT یا DOCX
+                    // بدون ساخت فایل موقت
                     int count =
-                        await indexer.IndexFileAsync(
-                            file);
+                        await indexer.IndexFileAsync(file);
 
                     totalChunks += count;
+                    processedFiles++;
+                }
+
+                if (totalChunks == 0)
+                {
+                    throw new Exception(
+                        "هیچ Chunk معتبری تولید نشد.");
+                }
+
+                if (!File.Exists(newVectorFile))
+                {
+                    throw new FileNotFoundException(
+                        "فایل Vector جدید ایجاد نشد.",
+                        newVectorFile);
+                }
+
+                // =========================================
+                // REPLACE OLD VECTOR FILE
+                // =========================================
+
+                lblStatus.Text =
+                    "● در حال ذخیره اطلاعات جدید...";
+
+                lblStatus.Refresh();
+
+                if (File.Exists(vectorFile))
+                {
+                    // جایگزینی همراه با نسخه پشتیبان
+                    File.Replace(
+                        newVectorFile,
+                        vectorFile,
+                        backupVectorFile);
+                }
+                else
+                {
+                    File.Move(
+                        newVectorFile,
+                        vectorFile);
                 }
 
                 // =========================================
                 // SUCCESS
                 // =========================================
 
-                lblStatus.Text =
-                    "● آماده";
+                lblStatus.Text = "● آماده";
+                lblStatus.ForeColor = Color.LightGreen;
 
-                lblStatus.ForeColor =
-                    Color.LightGreen;
-
-                MessageBox.Show(Owner == null ? this : Owner,
+                MessageBox.Show(
+                    this,
                     "Index کردن با موفقیت انجام شد.\r\n\r\n" +
-
                     "تعداد فایل‌ها: " +
                     processedFiles +
                     "\r\n" +
-
                     "تعداد Chunkها: " +
                     totalChunks,
-
                     "RAG",
-
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information);
             }
             catch (Exception ex)
             {
-                lblStatus.Text =
-                    "● خطا";
-
-                lblStatus.ForeColor =
-                    Color.Red;
+                lblStatus.Text = "● خطا";
+                lblStatus.ForeColor = Color.Red;
 
                 MessageBox.Show(
+                    this,
                     "خطا در Index کردن فایل‌ها:\r\n\r\n" +
-                    ex.Message,
-
+                    ex.Message +
+                    "\r\n\r\n" +
+                    "اطلاعات قبلی در صورت وجود حفظ شده‌اند.",
                     "خطا",
-
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
             }
@@ -2227,5 +2324,18 @@ namespace AiProjects
             }
         }
         #endregion
+
+        private string ReadWordFile(string filePath)
+        {
+            using (var document =
+                DocumentFormat.OpenXml.Packaging
+                    .WordprocessingDocument.Open(filePath, false))
+            {
+                return document.MainDocumentPart?
+                    .Document?
+                    .Body?
+                    .InnerText ?? string.Empty;
+            }
+        }
     }
 }

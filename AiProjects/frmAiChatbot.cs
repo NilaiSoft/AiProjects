@@ -23,7 +23,7 @@ namespace AiProjects
 
 
         private const string Model =
-            "llama3.1:8b";
+            "my-rag-assistant";
 
 
         // =========================================

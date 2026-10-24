@@ -26,7 +26,7 @@ namespace AiProjects
                 new HttpClient();
 
             _client.Timeout =
-                TimeSpan.FromMinutes(5);
+                TimeSpan.FromMinutes(10);
         }
 
 
