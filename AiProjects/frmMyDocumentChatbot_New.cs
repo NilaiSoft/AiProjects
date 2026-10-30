@@ -1116,7 +1116,7 @@ namespace AiProjects
                 ToolTip toolTip = new ToolTip();
 
                 Button btnCopy = CreateCopyButton(message);
-                toolTip.SetToolTip(btnCopy, "روتوشت");
+                toolTip.SetToolTip(btnCopy, "رونوشت");
                 btnCopy.Location = new Point(10, messagePanel.ClientSize.Height - btnCopy.Height - 5);
                 messagePanel.Controls.Add(btnCopy);
                 btnCopy.BringToFront();
