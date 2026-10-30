@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
@@ -596,7 +597,336 @@ namespace AiProjects
             return output.ToString();
         }
 
+
         private async Task<string> AskRagWithSourceAsync(string question)
+        {
+            // =====================================
+            // VALIDATE QUESTION
+            // =====================================
+
+            if (string.IsNullOrWhiteSpace(question))
+            {
+                return "لطفاً سؤال خود را وارد کنید.";
+            }
+
+            // =====================================
+            // SQLITE DATABASE
+            // =====================================
+
+            string databaseFile = Path.Combine(
+                Application.StartupPath,
+                "Data",
+                "knowledge.db");
+
+            if (!File.Exists(databaseFile))
+            {
+                throw new FileNotFoundException(
+                    "دیتابیس دانش پیدا نشد.\r\n\r\n" +
+                    "ابتدا اسناد را Index کنید.",
+                    databaseFile);
+            }
+
+            // =====================================
+            // INITIALIZE RAG COMPONENTS
+            // =====================================
+
+            OllamaEmbedding embedding =
+                new OllamaEmbedding();
+
+            LocalVectorStore store =
+                new LocalVectorStore(databaseFile);
+
+            SemanticSearch search =
+                new SemanticSearch(embedding, store);
+
+            // =====================================
+            // SEMANTIC SEARCH
+            // =====================================
+
+            List<SearchResult> results =
+                await search.SearchWithScoreAsync(
+                    question,
+                    30);
+
+            if (results == null || results.Count == 0)
+            {
+                return "اطلاعات مرتبطی در اسناد پیدا نشد.";
+            }
+
+            // =====================================
+            // BUILD CONTEXT WITH SOURCE IDS
+            // =====================================
+
+            StringBuilder context =
+                new StringBuilder();
+
+            Dictionary<int, SearchResult> sourceMap =
+                new Dictionary<int, SearchResult>();
+
+            int sourceId = 0;
+
+            foreach (SearchResult result in results)
+            {
+                if (result == null ||
+                    result.Chunk == null ||
+                    string.IsNullOrWhiteSpace(
+                        result.Chunk.Content))
+                {
+                    continue;
+                }
+
+                sourceId++;
+
+                sourceMap.Add(sourceId, result);
+
+                context.AppendLine(
+                    "[SOURCE:" + sourceId + "]");
+
+                context.AppendLine(
+                    result.Chunk.Content);
+
+                context.AppendLine("[END_SOURCE]");
+                context.AppendLine();
+            }
+
+            if (sourceMap.Count == 0)
+            {
+                return "اطلاعات مرتبطی در اسناد پیدا نشد.";
+            }
+
+            // =====================================
+            // SYSTEM PROMPT
+            // =====================================
+
+            string systemPrompt = @"
+                        شما یک دستیار هوشمند سازمانی مبتنی بر RAG هستید.
+
+                        وظیفه شما پاسخ‌گویی دقیق به سؤال کاربر
+                        فقط بر اساس اطلاعات موجود در Context است.
+
+                        ==============================
+                        قوانین اصلی
+                        ==============================
+
+                        1. فقط از اطلاعات صریح موجود در منابع بازیابی‌شده استفاده کن.
+
+                        2. از دانش عمومی، حدس، فرضیات و اطلاعات خارج از Context استفاده نکن.
+
+                        3. هیچ اطلاعات، عدد، تاریخ، نام، قابلیت یا روش انجام کاری را از خودت نساز.
+
+                        4. اگر پاسخ سؤال در منابع وجود ندارد، اعلام کن:
+                        «اطلاعات کافی برای پاسخ به این سؤال در اسناد موجود نیست.»
+
+                        5. اگر فقط بخشی از پاسخ در منابع وجود دارد،
+                        همان بخش را پاسخ بده و کمبود اطلاعات را اعلام کن.
+
+                        6. اگر منابع با یکدیگر تناقض دارند،
+                        تناقض را توضیح بده و بدون شواهد کافی نتیجه‌گیری نکن.
+
+                        7. نام احسان را در متن پاسخ با عبارت
+                        «آقای مهندس نوذری» جایگزین کن.
+
+                        8. پاسخ را به زبان فارسی، دقیق، روشن و بدون
+                        مقدمه‌های غیرضروری ارائه کن.
+
+                        ==============================
+                        قوانین استناد به منابع
+                        ==============================
+
+                        1. هر قطعه متن در Context دارای شناسه‌ای
+                        با قالب [SOURCE:n] است.
+
+                        2. فقط به قطعاتی استناد کن که اطلاعات آن‌ها
+                        واقعاً از ادعای مطرح‌شده پشتیبانی می‌کند.
+
+                        3. در انتهای هر جمله یا ادعای مستند،
+                        شناسه منبع مربوطه را درج کن.
+
+                        4. قالب استناد باید دقیقاً به این صورت باشد:
+                        [SOURCE:1]
+
+                        5. اگر یک ادعا به چند منبع نیاز دارد،
+                        شناسه تمام منابع ضروری را درج کن.
+
+                        6. هرگز شناسه‌ای که در Context وجود ندارد تولید نکن.
+
+                        7. صرفاً مرتبط بودن یک متن با سؤال،
+                        به معنی پشتیبانی آن از پاسخ نیست.
+
+                        8. اگر هیچ منبعی پاسخ را تأیید نمی‌کند،
+                        پاسخ مستند تولید نکن و شناسه‌ای ذکر نکن.
+
+                        9. نام فایل‌ها، مسیر فایل‌ها و فهرست منابع
+                        را در پاسخ ننویس.
+
+                        10. فقط شناسه منابع را درج کن؛
+                        برنامه نام فایل‌ها را استخراج و نمایش می‌دهد.
+
+                        ==============================
+                        قوانین محاسبات ریاضی
+                        ==============================
+
+                        1. اگر سؤال نیازمند محاسبه است،
+                        فقط از اعداد و داده‌های موجود در Context استفاده کن.
+
+                        2. ابتدا داده‌های لازم و واحدهای آن‌ها را مشخص کن.
+
+                        3. فقط عملیات ریاضی مرتبط با سؤال را انجام بده.
+
+                        4. تقدم عملیات ریاضی را رعایت کن.
+
+                        5. در صورت نیاز فرمول و جای‌گذاری اعداد را نمایش بده.
+
+                        6. اگر اطلاعات کافی برای محاسبه وجود ندارد،
+                        هیچ عددی را حدس نزن.
+
+                        7. اگر اعداد تقریبی هستند،
+                        تقریبی بودن آن‌ها را در نتیجه حفظ کن.
+
+                        8. اعداد مربوط به موضوعات متفاوت را
+                        بدون ارتباط مستند با یکدیگر ترکیب نکن.
+
+                        9. نتیجه محاسبه را دوباره بررسی کن.
+
+                        10. برای نتیجه محاسباتی نیز شناسه منابع
+                        حاوی داده‌های ورودی را درج کن.
+
+                        ==============================
+                        قوانین تاریخچه گفتگو
+                        ==============================
+
+                        1. تاریخچه مکالمه فقط برای درک سؤال فعلی است.
+
+                        2. پاسخ‌های قبلی را منبع مستند در نظر نگیر.
+
+                        3. اگر سؤال به گفتگوی قبلی اشاره دارد،
+                        موضوع آن را درک کن ولی پاسخ را بر اساس
+                        Context فعلی ارائه بده.
+
+                        4. اعداد و نتایج محاسبات قبلی را
+                        بدون ارتباط معتبر به سؤال جدید منتقل نکن.
+
+                        ==============================
+                        کنترل نهایی پاسخ
+                        ==============================
+
+                        قبل از ارائه پاسخ:
+
+                        1. تمام ادعاها را با Context تطبیق بده.
+
+                        2. ادعاهای فاقد پشتوانه را حذف کن.
+
+                        3. بررسی کن هر شناسه منبع واقعاً
+                        از جمله مربوط به خودش پشتیبانی می‌کند.
+
+                        4. شناسه‌های ساختگی یا نامعتبر تولید نکن.
+
+                        5. اگر پاسخ مستند وجود ندارد،
+                        فقط نبود اطلاعات کافی را اعلام کن.
+
+                        6. پاسخ را کوتاه، دقیق و کاملاً فارسی بنویس.
+
+                        7. فهرست منابع و نام فایل‌ها را تولید نکن.
+                        ";
+
+            // =====================================
+            // ASK OLLAMA
+            // =====================================
+
+            string answer =
+                await AskOllamaWithRagAsync(
+                    question,
+                    context.ToString(),
+                    systemPrompt);
+
+            if (string.IsNullOrWhiteSpace(answer))
+            {
+                return "پاسخی از سیستم دریافت نشد.";
+            }
+
+            // =====================================
+            // EXTRACT CITED SOURCE IDS
+            // =====================================
+
+            MatchCollection matches = Regex.Matches(
+                answer,
+                @"\[SOURCE:(\d+)\]");
+
+            HashSet<string> sourceNames =
+                new HashSet<string>(
+                    StringComparer.OrdinalIgnoreCase);
+
+            foreach (Match match in matches)
+            {
+                int id;
+
+                if (!int.TryParse(
+                    match.Groups[1].Value,
+                    out id))
+                {
+                    continue;
+                }
+
+                SearchResult source;
+
+                if (!sourceMap.TryGetValue(
+                    id,
+                    out source))
+                {
+                    continue;
+                }
+
+                if (source.Chunk == null)
+                    continue;
+
+                string fileName =
+                    source.Chunk.FileName;
+
+                if (string.IsNullOrWhiteSpace(fileName))
+                    continue;
+
+                sourceNames.Add(fileName);
+            }
+
+            // =====================================
+            // REMOVE SOURCE TAGS
+            // =====================================
+
+            string cleanAnswer = Regex.Replace(
+                answer,
+                @"\[SOURCE:\d+\]",
+                "").Trim();
+
+            // =====================================
+            // BUILD FINAL ANSWER
+            // =====================================
+
+            StringBuilder finalAnswer =
+                new StringBuilder();
+
+            finalAnswer.AppendLine(cleanAnswer);
+
+            // فقط منابعی که مدل به آن‌ها
+            // استناد کرده نمایش داده می‌شوند.
+
+            if (sourceNames.Count > 0)
+            {
+                finalAnswer.AppendLine();
+
+                finalAnswer.AppendLine(
+                    "📚 منابع استنادشده:");
+
+                foreach (string fileName in sourceNames)
+                {
+                    finalAnswer.AppendLine(
+                        "• " + fileName);
+                }
+            }
+
+            return finalAnswer.ToString().Trim();
+        }
+
+        private async Task<string> AskRagWithSourceAsync2(string question)
         {
             string databaseFile =
                 Path.Combine(
@@ -1331,12 +1661,10 @@ namespace AiProjects
 
                 messageBox.Height = Math.Max(40, textHeight + 15);
 
-                ToolTip toolTip = new ToolTip();
                 // تنظیم ارتفاع پنل متناسب با متن
                 messagePanel.Height = messageBox.Height + 20;
 
                 Button btnCopy = CreateCopyButton(message);
-                toolTip.SetToolTip(btnCopy, "رونوشت");
                 btnCopy.Location = new Point(10, messagePanel.ClientSize.Height - btnCopy.Height - 5);
                 messagePanel.Controls.Add(btnCopy);
                 btnCopy.BringToFront();
