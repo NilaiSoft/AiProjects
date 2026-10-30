@@ -598,39 +598,56 @@ namespace AiProjects
 
         private async Task<string> AskRagWithSourceAsync(string question)
         {
-            string vectorFile = Path.Combine(Application.StartupPath, "Data", "vectors.json");
+            string databaseFile =
+                Path.Combine(
+                    Application.StartupPath,
+                    "Data",
+                    "knowledge.db");
 
-            if (!File.Exists(vectorFile))
+            if (!File.Exists(databaseFile))
             {
                 throw new FileNotFoundException(
-                    "فایل vectors.json پیدا نشد.\r\n\r\n" +
-                    "ابتدا اسناد را Index کنید.",
-                    vectorFile);
+                    "دیتابیس دانش پیدا نشد.\r\n\r\n" +
+                    "ابتدا اسناد TXT و Word را Index کنید.",
+                    databaseFile);
+            }
+
+            if (string.IsNullOrWhiteSpace(question))
+            {
+                return "لطفاً سؤال خود را وارد کنید.";
             }
 
             // =====================================
             // EMBEDDING
             // =====================================
 
-            OllamaEmbedding embedding = new OllamaEmbedding();
+            OllamaEmbedding embedding =
+                new OllamaEmbedding();
 
             // =====================================
-            // VECTOR STORE
+            // SQLITE VECTOR STORE
             // =====================================
 
-            LocalVectorStore store = new LocalVectorStore(vectorFile);
+            LocalVectorStore store =
+                new LocalVectorStore(databaseFile);
 
             // =====================================
             // SEMANTIC SEARCH
             // =====================================
 
-            SemanticSearch search = new SemanticSearch(embedding, store);
+            SemanticSearch search =
+                new SemanticSearch(
+                    embedding,
+                    store);
 
             // =====================================
-            // اول منابع مرتبط را پیدا کن
+            // RETRIEVE RELEVANT CHUNKS
             // =====================================
 
-            List<SearchResult> results = await search.SearchWithScoreAsync(question, 30);
+            List<SearchResult> results =
+                await search.SearchWithScoreAsync(
+                    question,
+                    30);
 
             if (results == null || results.Count == 0)
             {
@@ -638,36 +655,44 @@ namespace AiProjects
             }
 
             // =====================================
-            // OLLAMA CHAT
+            // BUILD CONTEXT
             // =====================================
 
-            OllamaChat chat = new OllamaChat();
+            StringBuilder context =
+                new StringBuilder();
 
-            // =====================================
-            // ساخت Context
-            // =====================================
-
-            StringBuilder context = new StringBuilder();
+            int validChunks = 0;
 
             foreach (SearchResult result in results)
             {
                 if (result == null ||
-                    result.Chunk == null)
+                    result.Chunk == null ||
+                    string.IsNullOrWhiteSpace(
+                        result.Chunk.Content))
                 {
                     continue;
                 }
 
-                context.AppendLine("منبع: " + result.Chunk.FileName);
+                validChunks++;
 
-                context.AppendLine("محتوا:");
+                context.AppendLine(
+                    "محتوای بازیابی‌شده شماره " +
+                    validChunks + ":");
 
-                context.AppendLine(result.Chunk.Content);
+                context.AppendLine(
+                    result.Chunk.Content);
 
-                context.AppendLine("-----------------------------");
+                context.AppendLine(
+                    "-----------------------------");
+            }
+
+            if (validChunks == 0)
+            {
+                return "اطلاعات مرتبطی در اسناد پیدا نشد.";
             }
 
             // =====================================
-            // PROMPT
+            // SYSTEM PROMPT
             // =====================================
 
             string systemPrompt = @"شما یک دستیار پاسخ‌گو بر اساس داکیومنت‌های بازیابی‌شده هستید.
@@ -744,14 +769,14 @@ namespace AiProjects
     "از تکرار غیرضروری سؤال، مقدمه‌های طولانی و توضیحات نامرتبط خودداری کن.";
 
             // =====================================
-            // SEND QUESTION + CONTEXT + HISTORY
+            // ASK OLLAMA
             // =====================================
 
-            string answer = await AskOllamaWithRagAsync(
-                question,
-                context.ToString(),
-                systemPrompt
-            );
+            string answer =
+                await AskOllamaWithRagAsync(
+                    question,
+                    context.ToString(),
+                    systemPrompt);
 
             if (string.IsNullOrWhiteSpace(answer))
             {
@@ -759,18 +784,16 @@ namespace AiProjects
             }
 
             // =====================================
-            // ADD SOURCES
+            // ADD SOURCE FILES
             // =====================================
 
-            StringBuilder finalAnswer = new StringBuilder();
+            StringBuilder finalAnswer =
+                new StringBuilder();
 
             finalAnswer.AppendLine(answer.Trim());
-
             finalAnswer.AppendLine();
-
             finalAnswer.AppendLine("📚 منابع:");
 
-            // جلوگیری از تکرار نام فایل
             List<string> sourceNames =
                 results
                     .Where(x =>
@@ -778,15 +801,13 @@ namespace AiProjects
                         x.Chunk != null &&
                         !string.IsNullOrWhiteSpace(
                             x.Chunk.FileName))
-                    .Select(x =>
-                        x.Chunk.FileName)
+                    .Select(x => x.Chunk.FileName)
                     .Distinct()
                     .ToList();
 
             foreach (string source in sourceNames)
             {
-                finalAnswer.AppendLine(
-                    "• " + source);
+                finalAnswer.AppendLine("• " + source);
             }
 
             return finalAnswer.ToString();
@@ -2116,12 +2137,14 @@ namespace AiProjects
 
         private async Task RebuildVectorsAsync()
         {
-            string vectorFile = Path.Combine(
-                Application.StartupPath,
-                "Data",
-                "vectors.json");
+            string databaseFile =
+                Path.Combine(
+                    Application.StartupPath,
+                    "Data",
+                    "knowledge.db");
 
-            string sourceDirectory = @"C:\Test";
+            string sourceDirectory =
+                @"C:\Test";
 
             if (!Directory.Exists(sourceDirectory))
             {
@@ -2135,66 +2158,37 @@ namespace AiProjects
                 return;
             }
 
-            string newVectorFile = vectorFile + ".new";
-            string backupVectorFile = vectorFile + ".bak";
-
             try
             {
                 btnSend.Enabled = false;
 
-                lblStatus.Text = "● در حال پیدا کردن فایل‌ها...";
+                lblStatus.Text =
+                    "● در حال پیدا کردن فایل‌ها...";
+
                 lblStatus.ForeColor = Color.Gold;
 
-                // =========================================
-                // FIND TXT AND DOCX FILES
-                // =========================================
-
-                string[] files = Directory
-                    .EnumerateFiles(
-                        sourceDirectory,
-                        "*.*",
-                        SearchOption.TopDirectoryOnly)
+                string[] files =
+                    Directory.GetFiles(sourceDirectory, "*.*", SearchOption.TopDirectoryOnly)
                     .Where(file =>
-                    {
-                        string ext = Path.GetExtension(file);
+                        {
+                            string extension =
+                                Path.GetExtension(file).ToLowerInvariant();
 
-                        return ext.Equals(
-                                   ".txt",
-                                   StringComparison.OrdinalIgnoreCase)
-                            || ext.Equals(
-                                   ".docx",
-                                   StringComparison.OrdinalIgnoreCase);
-                    })
-                    .Where(file =>
-                        !Path.GetFileName(file)
-                            .StartsWith("~$"))
-                    .OrderBy(file => file)
-                    .ToArray();
+                            return extension == ".txt"
+                                || extension == ".docx"
+                                || extension == ".doc";
+                        })
+                        .ToArray();
 
                 if (files.Length == 0)
                 {
                     MessageBox.Show(
-                        "هیچ فایل TXT یا DOCX در پوشه پیدا نشد.",
+                        "هیچ فایل TXT در پوشه پیدا نشد.",
                         "RAG",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Information);
 
                     return;
-                }
-
-                // =========================================
-                // PREPARE NEW VECTOR FILE
-                // =========================================
-
-                string dataDirectory =
-                    Path.GetDirectoryName(vectorFile);
-
-                Directory.CreateDirectory(dataDirectory);
-
-                // حذف فایل موقت باقی‌مانده از اجرای قبلی
-                if (File.Exists(newVectorFile))
-                {
-                    File.Delete(newVectorFile);
                 }
 
                 // =========================================
@@ -2205,7 +2199,7 @@ namespace AiProjects
                     new OllamaEmbedding();
 
                 LocalVectorStore store =
-                    new LocalVectorStore(newVectorFile);
+                    new LocalVectorStore(databaseFile);
 
                 TextChunker chunker =
                     new TextChunker(1000, 150);
@@ -2217,6 +2211,12 @@ namespace AiProjects
                         store);
 
                 // =========================================
+                // CLEAR OLD DATA BEFORE REBUILD
+                // =========================================
+
+                store.Clear();
+
+                // =========================================
                 // INDEX ALL FILES
                 // =========================================
 
@@ -2225,6 +2225,8 @@ namespace AiProjects
 
                 foreach (string file in files)
                 {
+                    processedFiles++;
+
                     string fileName =
                         Path.GetFileName(file);
 
@@ -2232,73 +2234,26 @@ namespace AiProjects
                         "● در حال Index کردن: " +
                         fileName +
                         "\r\n" +
-                        (processedFiles + 1) +
+                        processedFiles +
                         " از " +
                         files.Length;
 
                     lblStatus.Refresh();
 
-                    // خواندن مستقیم TXT یا DOCX
-                    // بدون ساخت فایل موقت
                     int count =
                         await indexer.IndexFileAsync(file);
 
                     totalChunks += count;
-                    processedFiles++;
                 }
-
-                if (totalChunks == 0)
-                {
-                    throw new Exception(
-                        "هیچ Chunk معتبری تولید نشد.");
-                }
-
-                if (!File.Exists(newVectorFile))
-                {
-                    throw new FileNotFoundException(
-                        "فایل Vector جدید ایجاد نشد.",
-                        newVectorFile);
-                }
-
-                // =========================================
-                // REPLACE OLD VECTOR FILE
-                // =========================================
-
-                lblStatus.Text =
-                    "● در حال ذخیره اطلاعات جدید...";
-
-                lblStatus.Refresh();
-
-                if (File.Exists(vectorFile))
-                {
-                    // جایگزینی همراه با نسخه پشتیبان
-                    File.Replace(
-                        newVectorFile,
-                        vectorFile,
-                        backupVectorFile);
-                }
-                else
-                {
-                    File.Move(
-                        newVectorFile,
-                        vectorFile);
-                }
-
-                // =========================================
-                // SUCCESS
-                // =========================================
 
                 lblStatus.Text = "● آماده";
                 lblStatus.ForeColor = Color.LightGreen;
 
                 MessageBox.Show(
-                    this,
                     "Index کردن با موفقیت انجام شد.\r\n\r\n" +
-                    "تعداد فایل‌ها: " +
-                    processedFiles +
-                    "\r\n" +
-                    "تعداد Chunkها: " +
-                    totalChunks,
+                    "تعداد فایل‌ها: " + processedFiles + "\r\n" +
+                    "تعداد Chunkها: " + totalChunks + "\r\n\r\n" +
+                    "مسیر دیتابیس:\r\n" + databaseFile,
                     "RAG",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information);
@@ -2309,11 +2264,8 @@ namespace AiProjects
                 lblStatus.ForeColor = Color.Red;
 
                 MessageBox.Show(
-                    this,
                     "خطا در Index کردن فایل‌ها:\r\n\r\n" +
-                    ex.Message +
-                    "\r\n\r\n" +
-                    "اطلاعات قبلی در صورت وجود حفظ شده‌اند.",
+                    ex.ToString(),
                     "خطا",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);

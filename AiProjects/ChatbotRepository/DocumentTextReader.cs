@@ -1,45 +1,104 @@
 ﻿using System;
 using System.IO;
+using System.Text;
 using System.Linq;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
+using System.IO.Compression;
+using System.Xml.Linq;
 
-public static class DocumentTextReader
+namespace AiProjects
 {
-    public static string ReadText(string filePath)
+    public static class DocumentTextReader
     {
-        string extension = Path.GetExtension(filePath)
-            .ToLowerInvariant();
-
-        switch (extension)
+        public static string ReadText(string filePath)
         {
-            case ".txt":
-                return File.ReadAllText(filePath);
+            if (!File.Exists(filePath))
+            {
+                throw new FileNotFoundException(
+                    "فایل پیدا نشد.",
+                    filePath);
+            }
 
-            case ".docx":
-                return ReadDocx(filePath);
+            string extension =
+                Path.GetExtension(filePath)
+                    .ToLowerInvariant();
 
-            default:
-                throw new NotSupportedException(
-                    "فرمت فایل پشتیبانی نمی‌شود: " + extension);
+            switch (extension)
+            {
+                case ".txt":
+                    return File.ReadAllText(
+                        filePath,
+                        Encoding.UTF8);
+
+                case ".docx":
+                    return ReadDocx(filePath);
+
+                case ".doc":
+                    throw new NotSupportedException(
+                        "فایل DOC قدیمی مستقیماً پشتیبانی نمی‌شود. " +
+                        "آن را در Microsoft Word به DOCX تبدیل کن.");
+
+                default:
+                    throw new NotSupportedException(
+                        "فرمت فایل پشتیبانی نمی‌شود: " +
+                        extension);
+            }
         }
-    }
 
-    private static string ReadDocx(string filePath)
-    {
-        using (var document =
-            WordprocessingDocument.Open(filePath, false))
+        private static string ReadDocx(string filePath)
         {
-            var body = document.MainDocumentPart?
-                .Document?.Body;
+            using (ZipArchive archive =
+                ZipFile.OpenRead(filePath))
+            {
+                ZipArchiveEntry entry =
+                    archive.GetEntry(
+                        "word/document.xml");
 
-            if (body == null)
-                return string.Empty;
+                if (entry == null)
+                {
+                    throw new InvalidDataException(
+                        "ساختار فایل DOCX معتبر نیست.");
+                }
 
-            return string.Join(
-                Environment.NewLine,
-                body.Descendants<Paragraph>()
-                    .Select(p => p.InnerText));
+                using (Stream stream = entry.Open())
+                {
+                    XDocument document =
+                        XDocument.Load(stream);
+
+                    XNamespace ns =
+                        "http://schemas.openxmlformats.org/" +
+                        "wordprocessingml/2006/main";
+
+                    StringBuilder result =
+                        new StringBuilder();
+
+                    foreach (XElement paragraph in
+                        document.Descendants(ns + "p"))
+                    {
+                        string paragraphText =
+                            string.Concat(
+                                paragraph
+                                    .Descendants()
+                                    .Where(e =>
+                                        e.Name == ns + "t" ||
+                                        e.Name == ns + "tab" ||
+                                        e.Name == ns + "br")
+                                    .Select(e =>
+                                    {
+                                        if (e.Name == ns + "tab")
+                                            return "\t";
+
+                                        if (e.Name == ns + "br")
+                                            return "\n";
+
+                                        return e.Value;
+                                    }));
+
+                        result.AppendLine(paragraphText);
+                    }
+
+                    return result.ToString();
+                }
+            }
         }
     }
 }
