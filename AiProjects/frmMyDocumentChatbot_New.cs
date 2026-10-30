@@ -1113,17 +1113,22 @@ namespace AiProjects
                 // تنظیم ارتفاع پنل متناسب با متن
                 messagePanel.Height = messageBox.Height + 20;
 
+                ToolTip toolTip = new ToolTip();
+
                 Button btnCopy = CreateCopyButton(message);
+                toolTip.SetToolTip(btnCopy, "روتوشت");
                 btnCopy.Location = new Point(10, messagePanel.ClientSize.Height - btnCopy.Height - 5);
                 messagePanel.Controls.Add(btnCopy);
                 btnCopy.BringToFront();
 
                 Button btnResarch = CreateResearchButton(message);
+                toolTip.SetToolTip(btnResarch, "ارسال دوباره");
                 btnResarch.Location = new Point(10 + btnCopy.Width, messagePanel.ClientSize.Height - btnResarch.Height - 5);
                 messagePanel.Controls.Add(btnResarch);
                 btnResarch.BringToFront();
 
                 Button btnEdit = CreateEditButton(message);
+                toolTip.SetToolTip(btnEdit, "ویرایش");
                 btnEdit.Location = new Point(10 + btnCopy.Width + btnResarch.Width, messagePanel.ClientSize.Height - btnEdit.Height - 5);
                 messagePanel.Controls.Add(btnEdit);
                 btnEdit.BringToFront();
