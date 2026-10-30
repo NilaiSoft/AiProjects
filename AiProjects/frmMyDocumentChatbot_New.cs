@@ -1331,10 +1331,12 @@ namespace AiProjects
 
                 messageBox.Height = Math.Max(40, textHeight + 15);
 
+                ToolTip toolTip = new ToolTip();
                 // تنظیم ارتفاع پنل متناسب با متن
                 messagePanel.Height = messageBox.Height + 20;
 
                 Button btnCopy = CreateCopyButton(message);
+                toolTip.SetToolTip(btnCopy, "رونوشت");
                 btnCopy.Location = new Point(10, messagePanel.ClientSize.Height - btnCopy.Height - 5);
                 messagePanel.Controls.Add(btnCopy);
                 btnCopy.BringToFront();
