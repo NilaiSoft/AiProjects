@@ -792,22 +792,26 @@ namespace AiProjects
 
             finalAnswer.AppendLine(answer.Trim());
             finalAnswer.AppendLine();
-            finalAnswer.AppendLine("📚 منابع:");
 
-            List<string> sourceNames =
-                results
-                    .Where(x =>
-                        x != null &&
-                        x.Chunk != null &&
-                        !string.IsNullOrWhiteSpace(
-                            x.Chunk.FileName))
-                    .Select(x => x.Chunk.FileName)
-                    .Distinct()
-                    .ToList();
-
-            foreach (string source in sourceNames)
+            if (false)
             {
-                finalAnswer.AppendLine("• " + source);
+                finalAnswer.AppendLine("📚 منابع:");
+
+                List<string> sourceNames =
+                    results
+                        .Where(x =>
+                            x != null &&
+                            x.Chunk != null &&
+                            !string.IsNullOrWhiteSpace(
+                                x.Chunk.FileName))
+                        .Select(x => x.Chunk.FileName)
+                        .Distinct()
+                        .ToList();
+
+                foreach (string source in sourceNames)
+                {
+                    finalAnswer.AppendLine("• " + source);
+                }
             }
 
             return finalAnswer.ToString();
