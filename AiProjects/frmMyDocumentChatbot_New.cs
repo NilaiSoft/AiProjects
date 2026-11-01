@@ -5,7 +5,6 @@ using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Text;
-using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
@@ -200,13 +199,14 @@ namespace AiProjects
 
                 foreach (ChatMessage message in chat.Messages)
                 {
+                    var ans = ParseBotResponse(message.content);
                     if (message.role == "user")
                     {
-                        AddUserMessage(message.content);
+                        AddUserMessage(ans.answer);
                     }
                     else if (message.role == "assistant")
                     {
-                        AddBotMessage(message.content);
+                        AddBotMessage(ans.answer, ans.sources);
                     }
                 }
             }
@@ -410,15 +410,14 @@ namespace AiProjects
                 // =================================
 
                 //string answer = await AskRagAsync(text);
-                string answer = await AskRagWithSourceAsync(text);
+                var answer = await AskRagWithSourceAsync(text);
 
 
                 // =================================
                 // DISPLAY AI MESSAGE
                 // =================================
 
-                AddBotMessage(answer);
-
+                AddBotMessage(answer.Item1, answer.Item2);
 
                 // =================================
                 // SAVE AI MESSAGE
@@ -429,7 +428,7 @@ namespace AiProjects
                     {
                         role = "assistant",
 
-                        content = answer,
+                        content = answer.Item1,
 
                         date = DateTime.Now
                     });
@@ -455,7 +454,7 @@ namespace AiProjects
             }
             catch (Exception ex)
             {
-                AddBotMessage("❌ خطا در اجرای RAG:\r\n\r\n" + ex.Message);
+                AddBotMessage("❌ خطا در اجرای RAG:\r\n\r\n" + ex.Message, "");
 
                 lblStatus.Text = "● خطا";
 
@@ -597,336 +596,7 @@ namespace AiProjects
             return output.ToString();
         }
 
-
-        private async Task<string> AskRagWithSourceAsync(string question)
-        {
-            // =====================================
-            // VALIDATE QUESTION
-            // =====================================
-
-            if (string.IsNullOrWhiteSpace(question))
-            {
-                return "لطفاً سؤال خود را وارد کنید.";
-            }
-
-            // =====================================
-            // SQLITE DATABASE
-            // =====================================
-
-            string databaseFile = Path.Combine(
-                Application.StartupPath,
-                "Data",
-                "knowledge.db");
-
-            if (!File.Exists(databaseFile))
-            {
-                throw new FileNotFoundException(
-                    "دیتابیس دانش پیدا نشد.\r\n\r\n" +
-                    "ابتدا اسناد را Index کنید.",
-                    databaseFile);
-            }
-
-            // =====================================
-            // INITIALIZE RAG COMPONENTS
-            // =====================================
-
-            OllamaEmbedding embedding =
-                new OllamaEmbedding();
-
-            LocalVectorStore store =
-                new LocalVectorStore(databaseFile);
-
-            SemanticSearch search =
-                new SemanticSearch(embedding, store);
-
-            // =====================================
-            // SEMANTIC SEARCH
-            // =====================================
-
-            List<SearchResult> results =
-                await search.SearchWithScoreAsync(
-                    question,
-                    30);
-
-            if (results == null || results.Count == 0)
-            {
-                return "اطلاعات مرتبطی در اسناد پیدا نشد.";
-            }
-
-            // =====================================
-            // BUILD CONTEXT WITH SOURCE IDS
-            // =====================================
-
-            StringBuilder context =
-                new StringBuilder();
-
-            Dictionary<int, SearchResult> sourceMap =
-                new Dictionary<int, SearchResult>();
-
-            int sourceId = 0;
-
-            foreach (SearchResult result in results)
-            {
-                if (result == null ||
-                    result.Chunk == null ||
-                    string.IsNullOrWhiteSpace(
-                        result.Chunk.Content))
-                {
-                    continue;
-                }
-
-                sourceId++;
-
-                sourceMap.Add(sourceId, result);
-
-                context.AppendLine(
-                    "[SOURCE:" + sourceId + "]");
-
-                context.AppendLine(
-                    result.Chunk.Content);
-
-                context.AppendLine("[END_SOURCE]");
-                context.AppendLine();
-            }
-
-            if (sourceMap.Count == 0)
-            {
-                return "اطلاعات مرتبطی در اسناد پیدا نشد.";
-            }
-
-            // =====================================
-            // SYSTEM PROMPT
-            // =====================================
-
-            string systemPrompt = @"
-                        شما یک دستیار هوشمند سازمانی مبتنی بر RAG هستید.
-
-                        وظیفه شما پاسخ‌گویی دقیق به سؤال کاربر
-                        فقط بر اساس اطلاعات موجود در Context است.
-
-                        ==============================
-                        قوانین اصلی
-                        ==============================
-
-                        1. فقط از اطلاعات صریح موجود در منابع بازیابی‌شده استفاده کن.
-
-                        2. از دانش عمومی، حدس، فرضیات و اطلاعات خارج از Context استفاده نکن.
-
-                        3. هیچ اطلاعات، عدد، تاریخ، نام، قابلیت یا روش انجام کاری را از خودت نساز.
-
-                        4. اگر پاسخ سؤال در منابع وجود ندارد، اعلام کن:
-                        «اطلاعات کافی برای پاسخ به این سؤال در اسناد موجود نیست.»
-
-                        5. اگر فقط بخشی از پاسخ در منابع وجود دارد،
-                        همان بخش را پاسخ بده و کمبود اطلاعات را اعلام کن.
-
-                        6. اگر منابع با یکدیگر تناقض دارند،
-                        تناقض را توضیح بده و بدون شواهد کافی نتیجه‌گیری نکن.
-
-                        7. نام احسان را در متن پاسخ با عبارت
-                        «آقای مهندس نوذری» جایگزین کن.
-
-                        8. پاسخ را به زبان فارسی، دقیق، روشن و بدون
-                        مقدمه‌های غیرضروری ارائه کن.
-
-                        ==============================
-                        قوانین استناد به منابع
-                        ==============================
-
-                        1. هر قطعه متن در Context دارای شناسه‌ای
-                        با قالب [SOURCE:n] است.
-
-                        2. فقط به قطعاتی استناد کن که اطلاعات آن‌ها
-                        واقعاً از ادعای مطرح‌شده پشتیبانی می‌کند.
-
-                        3. در انتهای هر جمله یا ادعای مستند،
-                        شناسه منبع مربوطه را درج کن.
-
-                        4. قالب استناد باید دقیقاً به این صورت باشد:
-                        [SOURCE:1]
-
-                        5. اگر یک ادعا به چند منبع نیاز دارد،
-                        شناسه تمام منابع ضروری را درج کن.
-
-                        6. هرگز شناسه‌ای که در Context وجود ندارد تولید نکن.
-
-                        7. صرفاً مرتبط بودن یک متن با سؤال،
-                        به معنی پشتیبانی آن از پاسخ نیست.
-
-                        8. اگر هیچ منبعی پاسخ را تأیید نمی‌کند،
-                        پاسخ مستند تولید نکن و شناسه‌ای ذکر نکن.
-
-                        9. نام فایل‌ها، مسیر فایل‌ها و فهرست منابع
-                        را در پاسخ ننویس.
-
-                        10. فقط شناسه منابع را درج کن؛
-                        برنامه نام فایل‌ها را استخراج و نمایش می‌دهد.
-
-                        ==============================
-                        قوانین محاسبات ریاضی
-                        ==============================
-
-                        1. اگر سؤال نیازمند محاسبه است،
-                        فقط از اعداد و داده‌های موجود در Context استفاده کن.
-
-                        2. ابتدا داده‌های لازم و واحدهای آن‌ها را مشخص کن.
-
-                        3. فقط عملیات ریاضی مرتبط با سؤال را انجام بده.
-
-                        4. تقدم عملیات ریاضی را رعایت کن.
-
-                        5. در صورت نیاز فرمول و جای‌گذاری اعداد را نمایش بده.
-
-                        6. اگر اطلاعات کافی برای محاسبه وجود ندارد،
-                        هیچ عددی را حدس نزن.
-
-                        7. اگر اعداد تقریبی هستند،
-                        تقریبی بودن آن‌ها را در نتیجه حفظ کن.
-
-                        8. اعداد مربوط به موضوعات متفاوت را
-                        بدون ارتباط مستند با یکدیگر ترکیب نکن.
-
-                        9. نتیجه محاسبه را دوباره بررسی کن.
-
-                        10. برای نتیجه محاسباتی نیز شناسه منابع
-                        حاوی داده‌های ورودی را درج کن.
-
-                        ==============================
-                        قوانین تاریخچه گفتگو
-                        ==============================
-
-                        1. تاریخچه مکالمه فقط برای درک سؤال فعلی است.
-
-                        2. پاسخ‌های قبلی را منبع مستند در نظر نگیر.
-
-                        3. اگر سؤال به گفتگوی قبلی اشاره دارد،
-                        موضوع آن را درک کن ولی پاسخ را بر اساس
-                        Context فعلی ارائه بده.
-
-                        4. اعداد و نتایج محاسبات قبلی را
-                        بدون ارتباط معتبر به سؤال جدید منتقل نکن.
-
-                        ==============================
-                        کنترل نهایی پاسخ
-                        ==============================
-
-                        قبل از ارائه پاسخ:
-
-                        1. تمام ادعاها را با Context تطبیق بده.
-
-                        2. ادعاهای فاقد پشتوانه را حذف کن.
-
-                        3. بررسی کن هر شناسه منبع واقعاً
-                        از جمله مربوط به خودش پشتیبانی می‌کند.
-
-                        4. شناسه‌های ساختگی یا نامعتبر تولید نکن.
-
-                        5. اگر پاسخ مستند وجود ندارد،
-                        فقط نبود اطلاعات کافی را اعلام کن.
-
-                        6. پاسخ را کوتاه، دقیق و کاملاً فارسی بنویس.
-
-                        7. فهرست منابع و نام فایل‌ها را تولید نکن.
-                        ";
-
-            // =====================================
-            // ASK OLLAMA
-            // =====================================
-
-            string answer =
-                await AskOllamaWithRagAsync(
-                    question,
-                    context.ToString(),
-                    systemPrompt);
-
-            if (string.IsNullOrWhiteSpace(answer))
-            {
-                return "پاسخی از سیستم دریافت نشد.";
-            }
-
-            // =====================================
-            // EXTRACT CITED SOURCE IDS
-            // =====================================
-
-            MatchCollection matches = Regex.Matches(
-                answer,
-                @"\[SOURCE:(\d+)\]");
-
-            HashSet<string> sourceNames =
-                new HashSet<string>(
-                    StringComparer.OrdinalIgnoreCase);
-
-            foreach (Match match in matches)
-            {
-                int id;
-
-                if (!int.TryParse(
-                    match.Groups[1].Value,
-                    out id))
-                {
-                    continue;
-                }
-
-                SearchResult source;
-
-                if (!sourceMap.TryGetValue(
-                    id,
-                    out source))
-                {
-                    continue;
-                }
-
-                if (source.Chunk == null)
-                    continue;
-
-                string fileName =
-                    source.Chunk.FileName;
-
-                if (string.IsNullOrWhiteSpace(fileName))
-                    continue;
-
-                sourceNames.Add(fileName);
-            }
-
-            // =====================================
-            // REMOVE SOURCE TAGS
-            // =====================================
-
-            string cleanAnswer = Regex.Replace(
-                answer,
-                @"\[SOURCE:\d+\]",
-                "").Trim();
-
-            // =====================================
-            // BUILD FINAL ANSWER
-            // =====================================
-
-            StringBuilder finalAnswer =
-                new StringBuilder();
-
-            finalAnswer.AppendLine(cleanAnswer);
-
-            // فقط منابعی که مدل به آن‌ها
-            // استناد کرده نمایش داده می‌شوند.
-
-            if (sourceNames.Count > 0)
-            {
-                finalAnswer.AppendLine();
-
-                finalAnswer.AppendLine(
-                    "📚 منابع استنادشده:");
-
-                foreach (string fileName in sourceNames)
-                {
-                    finalAnswer.AppendLine(
-                        "• " + fileName);
-                }
-            }
-
-            return finalAnswer.ToString().Trim();
-        }
-
-        private async Task<string> AskRagWithSourceAsync2(string question)
+        private async Task<Tuple<string, string>> AskRagWithSourceAsync(string question)
         {
             string databaseFile =
                 Path.Combine(
@@ -944,7 +614,7 @@ namespace AiProjects
 
             if (string.IsNullOrWhiteSpace(question))
             {
-                return "لطفاً سؤال خود را وارد کنید.";
+                return new Tuple<string, string>("لطفاً سؤال خود را وارد کنید.", "");
             }
 
             // =====================================
@@ -981,7 +651,7 @@ namespace AiProjects
 
             if (results == null || results.Count == 0)
             {
-                return "اطلاعات مرتبطی در اسناد پیدا نشد.";
+                return new Tuple<string, string>("اطلاعات مرتبطی در اسناد پیدا نشد.", "");
             }
 
             // =====================================
@@ -1005,9 +675,7 @@ namespace AiProjects
 
                 validChunks++;
 
-                context.AppendLine(
-                    "محتوای بازیابی‌شده شماره " +
-                    validChunks + ":");
+                context.AppendLine($"{result.Chunk.FileName} : ");
 
                 context.AppendLine(
                     result.Chunk.Content);
@@ -1018,7 +686,7 @@ namespace AiProjects
 
             if (validChunks == 0)
             {
-                return "اطلاعات مرتبطی در اسناد پیدا نشد.";
+                return new Tuple<string, string>("اطلاعات مرتبطی در اسناد پیدا نشد.", "");
             }
 
             // =====================================
@@ -1094,9 +762,24 @@ namespace AiProjects
     "پیش از ارسال پاسخ، تمام ادعاها را با منابع تطبیق بده.\r\n" +
     "هر ادعای فاقد پشتوانه را حذف کن یا نبود اطلاعات کافی را اعلام کن.\r\n" +
     "اگر پاسخ درست فقط شامل اعلام نبود اطلاعات است، اطلاعات دیگری برای طولانی‌تر کردن پاسخ اضافه نکن.\r\n" +
-    "در پاسخ، بخش منابع و نام فایل‌های منبع را تولید نکن؛ منابع توسط برنامه اضافه می‌شوند.\r\n" +
     "پاسخ را کوتاه، دقیق و کاملاً فارسی بنویس.\r\n" +
-    "از تکرار غیرضروری سؤال، مقدمه‌های طولانی و توضیحات نامرتبط خودداری کن.";
+    "از تکرار غیرضروری سؤال، مقدمه‌های طولانی و توضیحات نامرتبط خودداری کن.\r\n" +
+    "5. در انتهای هر پاسخ، نام فایل یا فایل‌های منبع را ذکر کن.\r\n" +
+    ".فقط فایل‌هایی را به‌عنوان منبع معرفی کن که اطلاعات\r\n" +
+    "پاسخ واقعاً از آن‌ها استخراج شده است.\r\n" +
+    "7.نام فایل‌ها را دقیقاً مطابق مقدار FileName در Context بنویس.\r\n" +
+    "8.نام فایل یا منبع ساختگی تولید نکن.\r\n" +
+    "9.اگر هیچ منبع معتبری برای پاسخ وجود ندارد،بخش منابع را نمایش نده.\r\n" +
+
+    "فرمت پاسخ:" +
+
+    "پاسخ:\r\n" +
+
+    "[متن پاسخ]\r\n" +
+
+    "منابع:\r\n" +
+
+    "[نام فایل‌های استفاده‌شده]\r\n";
 
             // =====================================
             // ASK OLLAMA
@@ -1120,13 +803,14 @@ namespace AiProjects
             StringBuilder finalAnswer =
                 new StringBuilder();
 
+            var ans = ParseBotResponse(answer);
+
             finalAnswer.AppendLine(answer.Trim());
             finalAnswer.AppendLine();
 
             if (false)
             {
                 finalAnswer.AppendLine("📚 منابع:");
-
                 List<string> sourceNames =
                     results
                         .Where(x =>
@@ -1144,7 +828,7 @@ namespace AiProjects
                 }
             }
 
-            return finalAnswer.ToString();
+            return new Tuple<string, string>(ans.answer, ans.sources);
         }
 
         private async Task<string> AskOllamaWithRagAsync(
@@ -1601,11 +1285,11 @@ namespace AiProjects
         // =========================================
 
 
-        private void AddBotMessage(string message)
+        private void AddBotMessage(string message, string source)
         {
             if (this.InvokeRequired)
             {
-                this.Invoke(new Action(() => AddBotMessage(message)));
+                this.Invoke(new Action(() => AddBotMessage(message, source)));
                 return;
             }
 
@@ -1613,18 +1297,22 @@ namespace AiProjects
 
             try
             {
-                int panelWidth = Math.Max(200, flowLayoutPanel1.ClientSize.Width - 30
+                int panelWidth = Math.Max(
+                    200,
+                    flowLayoutPanel1.ClientSize.Width - 30
                 );
 
+                // پنل اصلی پیام
                 Panel messagePanel = new Panel
                 {
                     Width = panelWidth,
                     AutoSize = false,
                     BackColor = Color.Honeydew,
-                    Margin = new Padding(5, 5, 5, 10),
+                    Margin = new Padding(5, 5, 5, 0),
                     Padding = new Padding(10)
                 };
 
+                // متن پیام
                 RichTextBox messageBox = new RichTextBox
                 {
                     BorderStyle = BorderStyle.None,
@@ -1661,18 +1349,133 @@ namespace AiProjects
 
                 messageBox.Height = Math.Max(40, textHeight + 15);
 
-                // تنظیم ارتفاع پنل متناسب با متن
-                messagePanel.Height = messageBox.Height + 20;
+                // دکمه باز و بسته کردن منابع
+                Button btnExpand = new Button
+                {
+                    Text = "▼ منابع",
+                    Width = 90,
+                    Height = 28,
+                    FlatStyle = FlatStyle.Flat,
+                    BackColor = Color.Honeydew,
+                    Font = new Font("Tahoma", 9),
+                    Cursor = Cursors.Hand
+                };
 
+                btnExpand.FlatAppearance.BorderSize = 0;
+
+                // پنل فرزند منابع
+                Panel sourcePanel = new Panel
+                {
+                    Width = panelWidth,
+                    BackColor = Color.WhiteSmoke,
+                    Visible = false,
+                    Margin = Padding.Empty,
+                    Padding = new Padding(10)
+                };
+
+                // ریچ تکست باکس منابع
+                RichTextBox sourceBox = new RichTextBox
+                {
+                    BorderStyle = BorderStyle.None,
+                    ReadOnly = true,
+                    DetectUrls = true,
+                    WordWrap = true,
+                    ScrollBars = RichTextBoxScrollBars.None,
+                    BackColor = Color.WhiteSmoke,
+                    RightToLeft = RightToLeft.Yes,
+                    Font = new Font("Tahoma", 9),
+                    Dock = DockStyle.Fill,
+                };
+
+                sourcePanel.Controls.Add(sourceBox);
+
+                // نمونه منابع
+                // در آینده منابع واقعی را اینجا اضافه کن
+                var sources = source.Split(',');
+                foreach (var src in sources)
+                {
+                    sourceBox.AppendText(src.Trim());
+                    sourceBox.AppendText(Environment.NewLine);
+                }
+
+                // اندازه پنل فرزند
+                sourcePanel.Height = 100;
+
+                // تنظیم ارتفاع پنل والد
+                messagePanel.Height =
+                    messageBox.Height + btnExpand.Height + 40;
+
+                // محل قرارگیری کنترل‌ها
+                btnExpand.Location = new Point(50, messagePanel.ClientSize.Height - btnExpand.Height - 5);
+                messagePanel.Controls.Add(messageBox);
+
+                ToolTip toolTip = new ToolTip();
                 Button btnCopy = CreateCopyButton(message);
+                toolTip.SetToolTip(btnCopy, "رونوشت");
                 btnCopy.Location = new Point(10, messagePanel.ClientSize.Height - btnCopy.Height - 5);
                 messagePanel.Controls.Add(btnCopy);
                 btnCopy.BringToFront();
 
-                messagePanel.Controls.Add(messageBox);
+                messagePanel.Controls.Add(btnExpand);
 
-                // اضافه کردن پنل به لیست پیام‌ها
-                flowLayoutPanel1.Controls.Add(messagePanel);
+                // پنل والد و فرزند در یک پنل مشترک قرار می‌گیرند
+                Panel container = new Panel
+                {
+                    Width = panelWidth,
+                    AutoSize = false,
+                    BackColor = Color.Transparent,
+                    Margin = new Padding(5, 5, 5, 10)
+                };
+
+                container.Controls.Add(messagePanel);
+                container.Controls.Add(sourcePanel);
+
+                messagePanel.Location = new Point(0, 0);
+
+                sourcePanel.Location = new Point(
+                    0,
+                    messagePanel.Height
+                );
+
+                // رویداد باز و بسته شدن منابع
+                btnExpand.Click += (s, e) =>
+                {
+                    flowLayoutPanel1.SuspendLayout();
+
+                    try
+                    {
+                        sourcePanel.Visible = !sourcePanel.Visible;
+
+                        if (sourcePanel.Visible)
+                        {
+                            btnExpand.Text = "▲ بستن منابع";
+
+                            sourcePanel.Location = new Point(
+                                0,
+                                messagePanel.Height
+                            );
+
+                            container.Height =
+                                messagePanel.Height + sourcePanel.Height;
+                        }
+                        else
+                        {
+                            btnExpand.Text = "▼ منابع";
+
+                            container.Height = messagePanel.Height;
+                        }
+
+                        ScrollChatToBottom();
+                    }
+                    finally
+                    {
+                        flowLayoutPanel1.ResumeLayout(true);
+                    }
+                };
+
+                container.Height = messagePanel.Height;
+
+                flowLayoutPanel1.Controls.Add(container);
             }
             finally
             {
@@ -1680,7 +1483,6 @@ namespace AiProjects
                 ScrollChatToBottom();
             }
         }
-
 
         private void ScrollChatToBottom()
         {
@@ -2158,6 +1960,34 @@ namespace AiProjects
             await RebuildVectorsAsync();
         }
 
+        private (string answer, string sources) ParseBotResponse(string message)
+        {
+            if (string.IsNullOrWhiteSpace(message))
+                return ("", "");
+
+            const string sourcesTag = "منابع:";
+
+            int index = message.IndexOf(
+                sourcesTag,
+                StringComparison.OrdinalIgnoreCase
+            );
+
+            if (index == -1)
+                return (message.Trim(), "");
+
+            // استخراج متن پاسخ
+            string answer = message
+                .Substring(0, index)
+                .Trim();
+
+            // استخراج منابع
+            string sources = message
+                .Substring(index + sourcesTag.Length)
+                .Trim();
+
+            return (answer, sources);
+        }
+
         //private async Task RebuildVectorsAsync()
         //{
         //    string vectorFile =
@@ -2509,14 +2339,14 @@ namespace AiProjects
                 string[] files =
                     Directory.GetFiles(sourceDirectory, "*.*", SearchOption.TopDirectoryOnly)
                     .Where(file =>
-                        {
-                            string extension =
-                                Path.GetExtension(file).ToLowerInvariant();
+                    {
+                        string extension =
+                            Path.GetExtension(file).ToLowerInvariant();
 
-                            return extension == ".txt"
-                                || extension == ".docx"
-                                || extension == ".doc";
-                        })
+                        return extension == ".txt"
+                            || extension == ".docx"
+                            || extension == ".doc";
+                    })
                         .ToArray();
 
                 if (files.Length == 0)
