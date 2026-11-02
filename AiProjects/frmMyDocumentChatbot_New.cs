@@ -1,4 +1,5 @@
-﻿using System;
+﻿using AiProjects.Database.Models;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
@@ -410,7 +411,60 @@ namespace AiProjects
                 // =================================
 
                 //string answer = await AskRagAsync(text);
-                var answer = await AskRagWithSourceAsync(text);
+
+                // =====================================
+                // STEP 1: ANALYZE USER QUESTION
+                // =====================================
+
+                QuestionAnalysis analysis =
+                    await AnalyzeQuestionAsync(text);
+
+                // =====================================
+                // STEP 2: CHECK QUESTION COMPLETENESS
+                // =====================================
+
+                if (!analysis.IsComplete)
+                {
+                    string clarification =
+                        analysis.ClarificationQuestion;
+
+                    if (string.IsNullOrWhiteSpace(clarification))
+                    {
+                        clarification =
+                            "لطفاً سؤال خود را دقیق‌تر توضیح دهید.";
+                    }
+
+                    // نمایش سؤال تکمیلی
+                    AddBotMessage(clarification, "");
+
+                    // ذخیره در تاریخچه مکالمه
+                    _currentChat.Messages.Add(
+                        new ChatMessage
+                        {
+                            role = "assistant",
+                            content = clarification,
+                            date = DateTime.Now
+                        });
+
+                    _storage.SaveConversation(_currentChat);
+
+                    lblStatus.Text = "● منتظر پاسخ شما";
+                    lblStatus.ForeColor = Color.Gold;
+
+                    return;
+                }
+
+                // =====================================
+                // STEP 3: SEND COMPLETE QUESTION TO RAG
+                // =====================================
+
+                string finalQuestion =
+                    string.IsNullOrWhiteSpace(analysis.RefinedQuestion)
+                        ? text
+                        : analysis.RefinedQuestion;
+
+                var answer =
+                    await AskRagWithSourceAsync(finalQuestion);
 
 
                 // =================================
@@ -427,12 +481,10 @@ namespace AiProjects
                     new ChatMessage
                     {
                         role = "assistant",
-
                         content = answer.Item1,
-
+                        sources = answer.Item2,
                         date = DateTime.Now
                     });
-
 
                 _storage.SaveConversation(_currentChat);
 
@@ -644,54 +696,71 @@ namespace AiProjects
             // RETRIEVE RELEVANT CHUNKS
             // =====================================
 
-            List<SearchResult> results =
-                await search.SearchWithScoreAsync(
-                    question,
-                    30);
+            // =====================================
+            // RETRIEVE CANDIDATE CHUNKS
+            // =====================================
 
-            if (results == null || results.Count == 0)
+            // =====================================
+            // HYBRID SEARCH
+            // =====================================
+
+            List<SearchResult> results =
+                await search.HybridSearchAsync(
+                    question,
+                    topK: 8,
+                    candidateCount: 100);
+
+            // =====================================
+            // VALIDATE RESULTS
+            // =====================================
+
+            List<SearchResult> relevantResults =
+                results
+                    .Where(x =>
+                        x != null &&
+                        x.Chunk != null &&
+                        !string.IsNullOrWhiteSpace(x.Chunk.Content))
+                    .ToList();
+
+            if (relevantResults.Count == 0)
             {
-                return new Tuple<string, string>("اطلاعات مرتبطی در اسناد پیدا نشد.", "");
+                return new Tuple<string, string>(
+                    "اطلاعات مرتبطی در اسناد پیدا نشد.", "");
             }
 
             // =====================================
             // BUILD CONTEXT
             // =====================================
 
-            StringBuilder context =
-                new StringBuilder();
+            StringBuilder context = new StringBuilder();
 
-            int validChunks = 0;
+            int index = 1;
 
-            foreach (SearchResult result in results)
+            foreach (SearchResult result in relevantResults)
             {
-                if (result == null ||
-                    result.Chunk == null ||
-                    string.IsNullOrWhiteSpace(
-                        result.Chunk.Content))
-                {
-                    continue;
-                }
+                context.AppendLine(
+                    "===== سند " + index + " =====");
 
-                validChunks++;
+                context.AppendLine(
+                    "نام فایل: " +
+                    result.Chunk.FileName);
 
-                context.AppendLine($"{result.Chunk.FileName} : ");
+                context.AppendLine(
+                    "محتوای مرتبط:");
 
                 context.AppendLine(
                     result.Chunk.Content);
 
                 context.AppendLine(
-                    "-----------------------------");
-            }
+                    "============================");
 
-            if (validChunks == 0)
-            {
-                return new Tuple<string, string>("اطلاعات مرتبطی در اسناد پیدا نشد.", "");
+                index++;
             }
 
             // =====================================
             // SYSTEM PROMPT
             // =====================================
+            #region Prompt
 
             string systemPrompt = @"شما یک دستیار پاسخ‌گو بر اساس داکیومنت‌های بازیابی‌شده هستید.
     قوانین الزامی:
@@ -716,9 +785,9 @@ namespace AiProjects
     "اگر روش انجام کاری در منابع توضیح داده نشده، آن روش را پیشنهاد نکن.\r\n" +
     "مثال‌ها و نام برنامه‌ها را فقط در صورت وجود در منابع ذکر کن.\r\n" +
     "اگر بخشی از پاسخ پشتوانه مستند ندارد، آن بخش را حذف کن.\r\n" +
-    "هرگز بخش منابع، نام فایل‌ها یا فهرست منابع را در پاسخ تولید نکن.\r\n" +
+    //"هرگز بخش منابع، نام فایل‌ها یا فهرست منابع را در پاسخ تولید نکن.\r\n" +
 
-            // اعتبارسنجی ادعاها
+    // اعتبارسنجی ادعاها
     "هر ادعای factual باید مستقیماً با محتوای منابع پشتیبانی شود.\r\n" +
     "پیش از ارائه هر ادعا، بررسی کن که آیا همان اطلاعات واقعاً در منابع وجود دارد.\r\n" +
     "اگر منبع قابلیتی، ویژگی، عدد، تاریخ، روش انجام کار یا جزئیاتی را ذکر نکرده است، آن را تأیید نکن و از خودت نساز.\r\n" +
@@ -729,8 +798,34 @@ namespace AiProjects
     "نام یک فایل در فهرست منابع به‌تنهایی اثبات نمی‌کند که محتوای آن فایل ادعای موردنظر را تأیید می‌کند.\r\n" +
     "اگر منابع با یکدیگر تناقض دارند، تناقض را اعلام کن و بدون شواهد کافی یکی را انتخاب نکن.\r\n" +
 
+
+
+
+
+"قوانین انتخاب و استفاده از اسناد:\r\n" +
+
+"1. قبل از پاسخ، موضوع اصلی سؤال کاربر را مشخص کن.\r\n" +
+
+"2. تمام اسناد بازیابی‌شده الزاماً مرتبط با سؤال نیستند.\r\n" +
+
+"3. فقط از اسنادی استفاده کن که موضوع آن‌ها مستقیماً با سؤال کاربر مطابقت دارد.\r\n" +
+
+"4. اگر چند سند درباره موضوعات متفاوت هستند، محتوای آن‌ها را با یکدیگر ترکیب نکن.\r\n" +
+
+"5. اگر سؤال درباره Python است، اطلاعات C# و Visual Basic و SAP را وارد پاسخ نکن.\r\n" +
+
+"6. اگر سؤال درباره SAP است، اطلاعات مربوط به ساخت پروژه‌های Python و C# و Visual Basic را وارد پاسخ نکن.\r\n" +
+
+"7. اگر سؤال به‌تنهایی مشخص نمی‌کند منظور کدام موضوع است و چند سند مرتبط با موضوعات متفاوت وجود دارد، از کاربر سؤال تکمیلی بپرس.\r\n" +
+
+"8. هیچ پاسخ عمومی را با ترکیب بخش‌های مختلف اسناد تولید نکن.\r\n" +
+
+"9. اگر هیچ سندی به‌طور مستقیم به سؤال مربوط نیست، اعلام کن اطلاعات کافی در منابع وجود ندارد.\r\n"+
+
+
+
     // پاسخ‌گویی به سؤال
-    "ابتدا مشخص کن سؤال فعلی دقیقاً چه چیزی می‌خواهد.\r\n" +
+            "ابتدا مشخص کن سؤال فعلی دقیقاً چه چیزی می‌خواهد.\r\n" +
     "فقط اطلاعات مرتبط با سؤال فعلی را از منابع استخراج کن.\r\n" +
     "اگر سؤال چند بخش دارد، به تمام بخش‌ها پاسخ بده.\r\n" +
     "اگر سؤال درباره علت، مفهوم، ویژگی یا روش انجام کار است، مستقیماً و فقط بر اساس منابع پاسخ بده.\r\n" +
@@ -764,7 +859,7 @@ namespace AiProjects
     "اگر پاسخ درست فقط شامل اعلام نبود اطلاعات است، اطلاعات دیگری برای طولانی‌تر کردن پاسخ اضافه نکن.\r\n" +
     "پاسخ را کوتاه، دقیق و کاملاً فارسی بنویس.\r\n" +
     "از تکرار غیرضروری سؤال، مقدمه‌های طولانی و توضیحات نامرتبط خودداری کن.\r\n" +
-    "5. در انتهای هر پاسخ، نام فایل یا فایل‌های منبع را ذکر کن.\r\n" +
+    //"5. در انتهای هر پاسخ، نام فایل یا فایل‌های منبع را ذکر کن.\r\n" +
     ".فقط فایل‌هایی را به‌عنوان منبع معرفی کن که اطلاعات\r\n" +
     "پاسخ واقعاً از آن‌ها استخراج شده است.\r\n" +
     "7.نام فایل‌ها را دقیقاً مطابق مقدار FileName در Context بنویس.\r\n" +
@@ -781,6 +876,7 @@ namespace AiProjects
 
     "[نام فایل‌های استفاده‌شده]\r\n";
 
+            #endregion
             // =====================================
             // ASK OLLAMA
             // =====================================
@@ -2456,6 +2552,117 @@ namespace AiProjects
                     .Document?
                     .Body?
                     .InnerText ?? string.Empty;
+            }
+        }
+
+
+        private async Task<QuestionAnalysis> AnalyzeQuestionAsync(
+            string question)
+        {
+            string analyzerPrompt = @"
+شما مسئول بررسی کامل بودن سؤال کاربران هستید.
+
+وظیفه شما این است که قبل از جستجو در اسناد، بررسی کنید
+آیا اطلاعات کافی برای درک دقیق درخواست کاربر وجود دارد یا خیر.
+
+قوانین:
+
+1. سؤال را با توجه به تاریخچه مکالمه بررسی کن.
+2. اگر منظور کاربر مشخص است، سؤال کامل محسوب می‌شود.
+3. کوتاه بودن سؤال به معنی ناقص بودن آن نیست.
+4. اگر کاربر از عباراتی مانند این، آن، مورد قبلی یا همان روش استفاده کرد،
+   از تاریخچه مکالمه برای تشخیص منظور استفاده کن.
+5. اگر برای پاسخ دقیق به اطلاعات ضروری نیاز است و آن اطلاعات مشخص نیست،
+   سؤال تکمیلی بپرس.
+6. فقط یک سؤال تکمیلی و ضروری بپرس.
+7. اگر موضوع چند گزینه دارد، گزینه‌های مرتبط را به کاربر پیشنهاد بده.
+8. اگر اطلاعات کافی است، سؤال تکمیلی نپرس.
+9. نبود اطلاعات در اسناد را با ناقص بودن سؤال اشتباه نگیر.
+10. اگر سؤال کامل است، آن را برای جستجو در اسناد بازنویسی کن،
+    بدون اینکه منظور کاربر تغییر کند.
+11. اگر سؤال ناقص است، RefinedQuestion را خالی قرار بده.
+
+نمونه‌ها:
+
+سؤال: پایتون چیست؟
+نتیجه: کامل
+
+سؤال: مراحل ساخت پروژه پایتون را بگو
+نتیجه: کامل
+
+سؤال: مراحل ساخت پروژه را بگو
+نتیجه: ناقص
+سؤال تکمیلی: مراحل ساخت پروژه با کدام زبان برنامه‌نویسی را می‌خواهید؟
+
+سؤال: نحوه اتصال به دیتابیس را بگو
+نتیجه: در صورت نامشخص بودن نوع دیتابیس، ناقص
+
+سؤال: این روش را بیشتر توضیح بده
+نتیجه: با توجه به تاریخچه مکالمه بررسی شود.
+
+فقط خروجی JSON تولید کن.
+هیچ توضیحی خارج از JSON ننویس.
+
+ساختار خروجی:
+
+{
+  ""IsComplete"": true,
+  ""ClarificationQuestion"": """",
+  ""RefinedQuestion"": ""سؤال کامل‌شده""
+}
+
+در صورت ناقص بودن:
+
+{
+  ""IsComplete"": false,
+  ""ClarificationQuestion"": ""سؤال تکمیلی"",
+  ""RefinedQuestion"": """"
+}
+";
+
+            try
+            {
+                string response =
+                    await AskOllamaWithRagAsync(
+                        question,
+                        "",
+                        analyzerPrompt);
+
+                if (string.IsNullOrWhiteSpace(response))
+                    throw new Exception("پاسخ تحلیل سؤال خالی است.");
+
+                int start = response.IndexOf('{');
+                int end = response.LastIndexOf('}');
+
+                if (start < 0 || end <= start)
+                    throw new Exception("JSON معتبر دریافت نشد.");
+
+                string json = response.Substring(
+                    start,
+                    end - start + 1);
+
+                JavaScriptSerializer serializer =
+                    new JavaScriptSerializer();
+
+                QuestionAnalysis result =
+                    serializer.Deserialize<QuestionAnalysis>(json);
+
+                if (result == null)
+                    throw new Exception("نتیجه تحلیل قابل پردازش نیست.");
+
+                return result;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine(
+                    "Question Analyzer Error: " + ex);
+
+                // در صورت خطای تحلیل، مکالمه متوقف نشود.
+                return new QuestionAnalysis
+                {
+                    IsComplete = true,
+                    RefinedQuestion = question
+                };
             }
         }
     }

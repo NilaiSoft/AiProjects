@@ -267,6 +267,7 @@
     <Compile Include="ChatbotRepository\ChatStorage.cs" />
     <Compile Include="ChatbotRepository\ConvertDataRag.cs" />
     <Compile Include="ChatbotRepository\DocumentTextReader.cs" />
+    <Compile Include="ChatbotRepository\Model\QuestionAnalysis.cs" />
     <Compile Include="ChatbotRepository\OllamaEmbedding.cs" />
     <Compile Include="ChatbotRepository\Model\KnowledgeDocument.cs" />
     <Compile Include="ChatbotRepository\Model\KnowledgeChunk.cs" />

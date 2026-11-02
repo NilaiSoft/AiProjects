@@ -10,6 +10,8 @@ namespace AiProjects
         public string content { get; set; }
 
         public DateTime date { get; set; }
+
+        public string sources { get; set; }
     }
 
 
