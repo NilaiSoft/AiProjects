@@ -28,7 +28,7 @@ namespace AiProjects
         private const string OllamaUrl = "http://127.0.0.1:11434/api/chat";
 
 
-        private const string Model = "my-rag-assistant";
+        private const string Model = "llama3.1:8b";
 
 
         // =========================================
@@ -423,7 +423,7 @@ namespace AiProjects
                 // STEP 2: CHECK QUESTION COMPLETENESS
                 // =====================================
 
-                if (!analysis.IsComplete)
+                if (analysis.IsImperfect)
                 {
                     string clarification =
                         analysis.ClarificationQuestion;
@@ -820,11 +820,11 @@ namespace AiProjects
 
 "8. هیچ پاسخ عمومی را با ترکیب بخش‌های مختلف اسناد تولید نکن.\r\n" +
 
-"9. اگر هیچ سندی به‌طور مستقیم به سؤال مربوط نیست، اعلام کن اطلاعات کافی در منابع وجود ندارد.\r\n"+
+"9. اگر هیچ سندی به‌طور مستقیم به سؤال مربوط نیست، اعلام کن اطلاعات کافی در منابع وجود ندارد.\r\n" +
 
 
 
-    // پاسخ‌گویی به سؤال
+            // پاسخ‌گویی به سؤال
             "ابتدا مشخص کن سؤال فعلی دقیقاً چه چیزی می‌خواهد.\r\n" +
     "فقط اطلاعات مرتبط با سؤال فعلی را از منابع استخراج کن.\r\n" +
     "اگر سؤال چند بخش دارد، به تمام بخش‌ها پاسخ بده.\r\n" +
@@ -2606,7 +2606,7 @@ namespace AiProjects
 ساختار خروجی:
 
 {
-  ""IsComplete"": true,
+  ""IsImperfect"": false,
   ""ClarificationQuestion"": """",
   ""RefinedQuestion"": ""سؤال کامل‌شده""
 }
@@ -2614,7 +2614,7 @@ namespace AiProjects
 در صورت ناقص بودن:
 
 {
-  ""IsComplete"": false,
+  ""IsImperfect"": true,
   ""ClarificationQuestion"": ""سؤال تکمیلی"",
   ""RefinedQuestion"": """"
 }
@@ -2660,7 +2660,7 @@ namespace AiProjects
                 // در صورت خطای تحلیل، مکالمه متوقف نشود.
                 return new QuestionAnalysis
                 {
-                    IsComplete = true,
+                    IsImperfect = true,
                     RefinedQuestion = question
                 };
             }

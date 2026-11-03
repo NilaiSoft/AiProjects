@@ -9,7 +9,7 @@ namespace AiProjects.Database.Models
 
     public class QuestionAnalysis
     {
-        public bool IsComplete { get; set; }
+        public bool IsImperfect { get; set; }
 
         public string ClarificationQuestion { get; set; }
 
