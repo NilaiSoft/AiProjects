@@ -14,6 +14,7 @@ namespace AiProjects.Database.Models
         public string ClarificationQuestion { get; set; }
 
         public string RefinedQuestion { get; set; }
+        public string ChatTitle { get; set; }
     }
 
 }

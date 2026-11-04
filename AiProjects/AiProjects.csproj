@@ -267,7 +267,6 @@
     <Compile Include="ChatbotRepository\ChatStorage.cs" />
     <Compile Include="ChatbotRepository\ConvertDataRag.cs" />
     <Compile Include="ChatbotRepository\DocumentTextReader.cs" />
-    <Compile Include="ChatbotRepository\Model\QuestionAnalysis.cs" />
     <Compile Include="ChatbotRepository\OllamaEmbedding.cs" />
     <Compile Include="ChatbotRepository\Model\KnowledgeDocument.cs" />
     <Compile Include="ChatbotRepository\Model\KnowledgeChunk.cs" />
@@ -277,6 +276,7 @@
     <Compile Include="ChatbotRepository\RagRepository\SemanticSearch.cs" />
     <Compile Include="ChatbotRepository\RagRepository\LocalVectorStore.cs" />
     <Compile Include="ChatbotRepository\RagRepository\TextChunker.cs" />
+    <Compile Include="Database\Models\QuestionAnalysis.cs" />
     <Compile Include="Database\Models\ManuModel.cs" />
     <Compile Include="Database\Models\UserMenuModel.cs" />
     <Compile Include="Database\Models\UserModel.cs" />

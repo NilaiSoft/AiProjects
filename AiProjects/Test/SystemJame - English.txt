@@ -1,0 +1,107 @@
+# Guide for Submitting Leave and Mission Requests in the Integrated System
+
+## 1. Submitting a Standard Leave Request
+
+To submit a leave request, follow these steps in order:
+
+**Step 1: Log in to the System**
+
+First, log in to the Integrated System and navigate as follows:
+
+Human Resources Systems ← Personal Portal ← Current Operations ← Leave and Mission Request ← Create
+
+**Step 2: Select the Leave Type**
+
+In the "Leave Type" section, select one of the following options:
+
+- Daily Leave
+- Hourly Leave
+- Hourly Mission
+
+**Step 3: Select the Request Type**
+
+In the "Request Type" section, select the option that corresponds to your request:
+
+- Sports Mission
+- Basij Mission
+- Educational Mission
+- Administrative Mission
+
+**Step 4: Specify Date and Time**
+
+Indicate the start and end dates for your request. If you have selected "Hourly Leave" or "Hourly Mission," also enter the start and end times.
+
+**Step 5: Add Explanations**
+
+If there is a specific reason or additional information, enter it in the "Explanations" (or "Remarks") section.
+
+**Step 6: Submit the Request**
+
+After reviewing the entered information, click "Save" to submit your request.
+
+---
+
+## 2. Submitting Hourly Leave for the Beginning of the Workday
+
+To submit an hourly leave request for the start of the workday, follow these steps:
+
+**Step 1: Log in to the System**
+
+First, log in to the Integrated System and follow this path:
+
+Human Resources Systems ← Personal Portal ← Current Operations ← Leave and Mission Request ← Create
+
+**Step 2: Select the Leave Type**
+
+In the "Leave Type" section, select the "Hourly Leave" option. **Step 3: Selecting the Request Type**
+
+In the "Request Type" section, select the option that corresponds to your specific request:
+
+- Sports-related assignment
+- Basij-related assignment
+- Training-related assignment
+- Administrative assignment
+
+**Step 4: Specifying the Date and Enabling the "Start of Shift" Option**
+
+Select the desired date. Then, check the "Start of Shift" (*Avval-e Vaght*) box.
+
+By enabling this option, the leave start time will automatically default to the official start-of-work time defined in the company's system.
+
+**Step 5: Specifying the End Time**
+
+Enter the time at which the leave should end.
+
+**Step 6: Adding Explanations**
+
+If necessary, provide the reason or any relevant details regarding your request in the "Explanations" section.
+
+**Step 7: Submitting the Request**
+
+Finally, review the entered information and click "Save" to submit your request.
+
+---
+**This applies to instances where a staff member arrives late to the company.**
+**Important Note:** When submitting an hourly leave request for the beginning of the shift, ensure you select the "Start of Shift" option so that the leave start time aligns with the official start-of-work time configured in the system.
+
+---
+
+# Accessing the Document Viewing and Control Form in the Integrated System
+
+## 1. Objective
+
+The purpose of this guide is to explain how to access documents and view information related to them within the integrated system.
+
+## 2. Procedure
+
+### 2-1. Logging into the System
+
+First, log in to the integrated system.
+
+Engineering Systems ← Document Management System ← View Menu ← View Documents
+
+Once in the "View Documents" section, search for the desired document to view its recorded information.
+
+## 3. Records
+
+Relevant records and documentation are maintained in accordance with the requirements of the document and records management system, as applicable.

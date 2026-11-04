@@ -14,7 +14,7 @@ namespace AiProjects
             "http://127.0.0.1:11434/api/generate";
 
         private const string Model =
-            "my-rag-assistant";
+            "llama3.1:8b";
 
         public OllamaChat()
         {
