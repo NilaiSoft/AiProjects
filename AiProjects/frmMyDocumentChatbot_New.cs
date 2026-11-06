@@ -793,7 +793,7 @@ namespace AiProjects
             // =====================================
             // ASK OLLAMA
             // =====================================
-            string systemPrompt = LoadSystemPrompt();
+            string systemPrompt = LoadPrompt("System");
 
             string answer =
                 await AskOllamaWithRagAsync(
@@ -2631,108 +2631,9 @@ namespace AiProjects
             }
         }
 
-        private async Task<QuestionAnalysis> AnalyzeQuestionAsync(
-            string question)
+        private async Task<QuestionAnalysis> AnalyzeQuestionAsync(string question)
         {
-
-
-            string analyzerPrompt = @"
-شما مسئول تحلیل سؤال کاربر برای جستجو در اسناد هستید.
-
-هدف اصلی:
-تشخیص منظور کاربر و آماده‌سازی سؤال برای جستجو است.
-اصل بر کامل بودن سؤال است و نباید بیش از حد به سؤال کاربر ایراد بگیری.
-
-قوانین مهم:
-
-1. همیشه اصل را بر کامل بودن سؤال قرار بده.
-
-2. اگر موضوع اصلی سؤال قابل تشخیص است، سؤال کامل است؛
-   حتی اگر جزئیات و محدودیت‌های آن مشخص نباشند.
-
-3. هرگز صرفاً برای دقیق‌تر شدن سؤال، سؤال تکمیلی نپرس.
-
-4. اگر کاربر درباره یک شخص صحبت می‌کند،
-   تمام اطلاعات موجود درباره همان شخص را مبنای جستجو قرار بده.
-
-5. درخواست‌هایی مانند:
-   «هرچی درباره احسان داری بگو»
-   «درباره احسان توضیح بده»
-   «اطلاعات احسان رو بده»
-   «بیشتر توضیح بده»
-   «ادامه بده»
-   «این موضوع چیه؟»
-   در صورت قابل تشخیص بودن موضوع از تاریخچه، کامل هستند.
-
-6. از تاریخچه مکالمه برای تشخیص منظور عبارات مبهم استفاده کن.
-
-7. نبود اطلاعات در اسناد به معنی ناقص بودن سؤال نیست.
-
-8. اگر پاسخ سؤال در اسناد وجود نداشته باشد،
-   این موضوع باید در مرحله پاسخ‌گویی مشخص شود،
-   نه در مرحله تحلیل سؤال.
-
-9. اگر سؤال کلی است ولی موضوع آن مشخص است،
-   آن را کامل در نظر بگیر.
-
-10. فقط زمانی سؤال را ناقص اعلام کن که واقعاً
-    نتوانی موضوع اصلی یا مرجع سؤال را از متن و تاریخچه تشخیص بدهی.
-
-11. اگر بین کامل و ناقص بودن سؤال شک داری،
-    حتماً سؤال را کامل در نظر بگیر.
-
-12. نام اشخاص را تغییر نده و شخص دیگری جایگزین نکن.
-
-13. اگر سؤال کامل است، آن را بدون تغییر منظور کاربر
-    برای جستجو در اسناد بازنویسی کن.
-
-14. اگر سؤال ناقص است:
-    IsImperfect را true قرار بده،
-    فقط یک سؤال ضروری بپرس
-    و RefinedQuestion را خالی قرار بده.
-
-15. در حالت کامل:
-    IsImperfect را false قرار بده،
-    ClarificationQuestion را خالی قرار بده
-    و RefinedQuestion را تکمیل کن.
-
-قوانین عنوان گفتگو:
-
-1. عنوان باید خلاصه موضوع اولین سؤال کاربر باشد.
-2. عنوان حداکثر 15 کلمه و به زبان فارسی باشد.
-3. نام اشخاص را تغییر نده.
-4. اگر عنوان قبلاً مشخص شده، همان را حفظ کن.
-5. عنوان را در ChatTitle قرار بده.
-
-قوانین بسیار مهم JSON:
-
-1. خروجی فقط و فقط یک JSON معتبر باشد.
-2. هیچ توضیحی قبل یا بعد از JSON ننویس.
-3. از Markdown و کدبلاک استفاده نکن.
-4. تمام کلیدها و مقادیر متنی باید با دابل کوتیشن استاندارد JSON باشند.
-5. در رشته‌های JSON از کاراکترهای کنترلی غیرمجاز استفاده نکن.
-6. ساختار خروجی دقیقاً مطابق نمونه‌های زیر باشد.
-7. هیچ فیلد اضافه‌ای تولید نکن.
-8. مقادیر IsImperfect حتماً boolean باشند، نه رشته متنی.
-
-ساختار خروجی در صورت کامل بودن سؤال:
-
-{
-  ""IsImperfect"": false,
-  ""ClarificationQuestion"": """",
-  ""RefinedQuestion"": ""سؤال بازنویسی‌شده برای جستجو"",
-  ""ChatTitle"": ""عنوان گفتگو""
-}
-
-ساختار خروجی در صورت ناقص بودن سؤال:
-
-{
-  ""IsImperfect"": true,
-  ""ClarificationQuestion"": ""یک سؤال تکمیلی ضروری"",
-  ""RefinedQuestion"": """",
-  ""ChatTitle"": ""عنوان گفتگو""
-}
-";
+            string analyzerPrompt = LoadPrompt("Analyzer");
 
             try
             {
@@ -2785,6 +2686,48 @@ namespace AiProjects
                     IsImperfect = false,
                     //RefinedQuestion = question
                 };
+            }
+        }
+
+        private string LoadPrompt(string promptType)
+        {
+            string databaseFile = Path.Combine(
+                Application.StartupPath,
+                "Data",
+                "knowledge.db");
+
+            if (!File.Exists(databaseFile))
+                throw new FileNotFoundException("فایل دیتابیس پیدا نشد.");
+
+            using (SQLiteConnection connection =
+                new SQLiteConnection(
+                    "Data Source=" + databaseFile + ";Version=3;"))
+            {
+                connection.Open();
+
+                string sql = @"
+            SELECT PromptText
+            FROM SystemPrompts
+            WHERE PromptType = @type
+              AND IsActive = 1
+            LIMIT 1;";
+
+                using (SQLiteCommand command =
+                    new SQLiteCommand(sql, connection))
+                {
+                    command.Parameters.AddWithValue("@type", promptType);
+
+                    object result = command.ExecuteScalar();
+
+                    if (result == null || result == DBNull.Value)
+                    {
+                        throw new Exception(
+                            "هیچ Prompt فعالی از نوع " +
+                            promptType + " در دیتابیس وجود ندارد.");
+                    }
+
+                    return Convert.ToString(result);
+                }
             }
         }
     }

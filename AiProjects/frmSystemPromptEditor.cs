@@ -1,5 +1,5 @@
-﻿using System;
-using System.Collections.Generic;
+﻿
+using System;
 using System.Data.SQLite;
 using System.Drawing;
 using System.IO;
@@ -16,12 +16,13 @@ namespace AiProjects
         {
             public int Id { get; set; }
             public string PromptKey { get; set; }
+            public string PromptType { get; set; }
             public bool IsActive { get; set; }
 
             public override string ToString()
             {
-                return PromptKey +
-                    (IsActive ? "  [فعال]" : "  [غیرفعال]");
+                return PromptKey + " [" + PromptType + "] " +
+                    (IsActive ? "فعال" : "غیرفعال");
             }
         }
 
@@ -39,7 +40,7 @@ namespace AiProjects
         }
 
         // =========================================
-        // DATABASE
+        // DATABASE CONNECTION
         // =========================================
 
         private SQLiteConnection GetConnection()
@@ -47,6 +48,10 @@ namespace AiProjects
             return new SQLiteConnection(
                 "Data Source=" + _databaseFile + ";Version=3;");
         }
+
+        // =========================================
+        // CREATE TABLE
+        // =========================================
 
         private void CreateTable()
         {
@@ -66,7 +71,8 @@ namespace AiProjects
                         PromptKey TEXT NOT NULL UNIQUE,
                         PromptText TEXT NOT NULL,
                         UpdatedAt TEXT NOT NULL,
-                        IsActive INTEGER NOT NULL DEFAULT 0
+                        IsActive INTEGER NOT NULL DEFAULT 0,
+                        PromptType TEXT NOT NULL DEFAULT 'System'
                     );";
 
                 using (SQLiteCommand command =
@@ -75,7 +81,7 @@ namespace AiProjects
                     command.ExecuteNonQuery();
                 }
 
-                // بررسی وجود ستون IsActive برای دیتابیس قدیمی
+                // بررسی وجود ستون IsActive
                 bool hasIsActive = false;
 
                 using (SQLiteCommand command = new SQLiteCommand(
@@ -103,36 +109,80 @@ namespace AiProjects
                     }
                 }
 
-                // اگر هیچ Prompt فعالی وجود ندارد، اولین رکورد فعال شود.
-                using (SQLiteCommand command = new SQLiteCommand(
-                    "SELECT COUNT(*) FROM SystemPrompts WHERE IsActive = 1;",
-                    connection))
-                {
-                    int activeCount = Convert.ToInt32(
-                        command.ExecuteScalar());
+                // بررسی وجود ستون PromptType
+                bool hasPromptType = false;
 
-                    if (activeCount == 0)
+                using (SQLiteCommand command = new SQLiteCommand(
+                    "PRAGMA table_info(SystemPrompts);", connection))
+                using (SQLiteDataReader reader = command.ExecuteReader())
+                {
+                    while (reader.Read())
                     {
-                        using (SQLiteCommand activate = new SQLiteCommand(@"
-                            UPDATE SystemPrompts
-                            SET IsActive = 1
-                            WHERE Id = (
-                                SELECT Id
-                                FROM SystemPrompts
-                                WHERE PromptKey = 'Default'
-                                LIMIT 1
-                            );", connection))
+                        if (reader["name"].ToString() == "PromptType")
                         {
-                            activate.ExecuteNonQuery();
+                            hasPromptType = true;
+                            break;
                         }
                     }
                 }
 
-                // تضمین فعال بودن حداکثر یک رکورد
+                if (!hasPromptType)
+                {
+                    using (SQLiteCommand command = new SQLiteCommand(
+                        @"ALTER TABLE SystemPrompts
+                          ADD COLUMN PromptType TEXT NOT NULL DEFAULT 'System';",
+                        connection))
+                    {
+                        command.ExecuteNonQuery();
+                    }
+                }
+
+                // حذف ایندکس قبلی که فقط یک Prompt فعال در کل جدول مجاز می‌دانست
+                using (SQLiteCommand command = new SQLiteCommand(
+                    @"DROP INDEX IF EXISTS UX_SystemPrompts_OneActive;",
+                    connection))
+                {
+                    command.ExecuteNonQuery();
+                }
+
+                // اگر از هر نوع چند رکورد فعال وجود داشته باشد،
+                // فقط آخرین رکورد فعال باقی می‌ماند.
+                using (SQLiteCommand command = new SQLiteCommand(@"
+                    UPDATE SystemPrompts
+                    SET IsActive = 0
+                    WHERE IsActive = 1
+                      AND Id NOT IN
+                      (
+                          SELECT MAX(Id)
+                          FROM SystemPrompts
+                          WHERE IsActive = 1
+                          GROUP BY PromptType
+                      );", connection))
+                {
+                    command.ExecuteNonQuery();
+                }
+
+                // اگر یک نوع هیچ Prompt فعالی نداشته باشد،
+                // آخرین رکورد آن نوع فعال می‌شود.
+                using (SQLiteCommand command = new SQLiteCommand(@"
+                    UPDATE SystemPrompts
+                    SET IsActive = 1
+                    WHERE Id IN
+                    (
+                        SELECT MAX(Id)
+                        FROM SystemPrompts
+                        GROUP BY PromptType
+                        HAVING SUM(IsActive) = 0
+                    );", connection))
+                {
+                    command.ExecuteNonQuery();
+                }
+
+                // تضمین فعال بودن حداکثر یک رکورد از هر نوع
                 using (SQLiteCommand command = new SQLiteCommand(@"
                     CREATE UNIQUE INDEX IF NOT EXISTS
-                    UX_SystemPrompts_OneActive
-                    ON SystemPrompts(IsActive)
+                    UX_SystemPrompts_OneActivePerType
+                    ON SystemPrompts(PromptType)
                     WHERE IsActive = 1;", connection))
                 {
                     command.ExecuteNonQuery();
@@ -155,9 +205,9 @@ namespace AiProjects
                     connection.Open();
 
                     string sql = @"
-                        SELECT Id, PromptKey, IsActive
+                        SELECT Id, PromptKey, PromptType, IsActive
                         FROM SystemPrompts
-                        ORDER BY Id DESC;";
+                        ORDER BY PromptType, Id DESC;";
 
                     using (SQLiteCommand command =
                         new SQLiteCommand(sql, connection))
@@ -171,6 +221,7 @@ namespace AiProjects
                             {
                                 Id = Convert.ToInt32(reader["Id"]),
                                 PromptKey = reader["PromptKey"].ToString(),
+                                PromptType = reader["PromptType"].ToString(),
                                 IsActive = Convert.ToInt32(reader["IsActive"]) == 1
                             };
 
@@ -220,7 +271,8 @@ namespace AiProjects
                     connection.Open();
 
                     string sql = @"
-                        SELECT PromptKey, PromptText, IsActive, UpdatedAt
+                        SELECT PromptKey, PromptText,
+                               PromptType, IsActive, UpdatedAt
                         FROM SystemPrompts
                         WHERE Id = @id
                         LIMIT 1;";
@@ -242,6 +294,12 @@ namespace AiProjects
                                 txtPrompt.Text =
                                     reader["PromptText"].ToString();
 
+                                cmbPromptType.SelectedItem =
+                                    reader["PromptType"].ToString();
+
+                                // نوع Prompt ذخیره‌شده قابل تغییر نیست.
+                                cmbPromptType.Enabled = false;
+
                                 bool isActive =
                                     Convert.ToInt32(reader["IsActive"]) == 1;
 
@@ -259,7 +317,9 @@ namespace AiProjects
 
                                 btnSetActive.Enabled = !isActive;
 
-                                lblStatus.Text = "Prompt انتخاب‌شده بارگذاری شد.";
+                                lblStatus.Text =
+                                    "Prompt انتخاب‌شده بارگذاری شد.";
+
                                 lblStatus.ForeColor = Color.Green;
                             }
                         }
@@ -289,13 +349,17 @@ namespace AiProjects
             txtPromptKey.Clear();
             txtPrompt.Clear();
 
+            cmbPromptType.SelectedIndex = 0;
+            cmbPromptType.Enabled = true;
+
             lblUpdatedAt.Text = "Prompt جدید";
+
             lblActive.Text = "وضعیت: هنوز ذخیره نشده";
             lblActive.ForeColor = Color.Gray;
 
             btnSetActive.Enabled = false;
 
-            lblStatus.Text = "متن و کلید Prompt جدید را وارد کنید.";
+            lblStatus.Text = "اطلاعات Prompt جدید را وارد کنید.";
             lblStatus.ForeColor = Color.Blue;
 
             txtPromptKey.Focus();
@@ -312,19 +376,29 @@ namespace AiProjects
 
             if (string.IsNullOrWhiteSpace(promptKey))
             {
-                MessageBox.Show(
-                    "لطفاً نام یا کلید Prompt را وارد کنید.");
-
+                MessageBox.Show("لطفاً کلید Prompt را وارد کنید.");
                 txtPromptKey.Focus();
                 return;
             }
 
             if (string.IsNullOrWhiteSpace(promptText))
             {
-                MessageBox.Show(
-                    "متن System Prompt نمی‌تواند خالی باشد.");
-
+                MessageBox.Show("متن Prompt نمی‌تواند خالی باشد.");
                 txtPrompt.Focus();
+                return;
+            }
+
+            if (cmbPromptType.SelectedItem == null)
+            {
+                MessageBox.Show("نوع Prompt را انتخاب کنید.");
+                return;
+            }
+
+            string promptType = cmbPromptType.SelectedItem.ToString();
+
+            if (promptType != "System" && promptType != "Analyzer")
+            {
+                MessageBox.Show("نوع Prompt معتبر نیست.");
                 return;
             }
 
@@ -344,6 +418,7 @@ namespace AiProjects
                             (
                                 PromptKey,
                                 PromptText,
+                                PromptType,
                                 IsActive,
                                 UpdatedAt
                             )
@@ -351,6 +426,7 @@ namespace AiProjects
                             (
                                 @key,
                                 @prompt,
+                                @type,
                                 0,
                                 @updatedAt
                             );";
@@ -360,13 +436,14 @@ namespace AiProjects
                         {
                             command.Parameters.AddWithValue("@key", promptKey);
                             command.Parameters.AddWithValue("@prompt", promptText);
+                            command.Parameters.AddWithValue("@type", promptType);
                             command.Parameters.AddWithValue("@updatedAt", updatedAt);
 
                             command.ExecuteNonQuery();
                         }
 
-                        _selectedPromptId = Convert.ToInt32(
-                            connection.LastInsertRowId);
+                        _selectedPromptId =
+                            Convert.ToInt32(connection.LastInsertRowId);
                     }
                     else
                     {
@@ -405,9 +482,11 @@ namespace AiProjects
             {
                 string message = ex.Message;
 
-                if (message.Contains("UNIQUE"))
+                if (message.IndexOf("UNIQUE",
+                    StringComparison.OrdinalIgnoreCase) >= 0)
                 {
-                    message = "این PromptKey قبلاً ثبت شده است. یک کلید دیگر انتخاب کنید.";
+                    message =
+                        "این PromptKey قبلاً ثبت شده است. یک کلید دیگر انتخاب کنید.";
                 }
 
                 MessageBox.Show(
@@ -435,8 +514,13 @@ namespace AiProjects
             if (_selectedPromptId <= 0)
                 return;
 
+            PromptItem item = cmbPrompts.SelectedItem as PromptItem;
+
+            if (item == null)
+                return;
+
             DialogResult result = MessageBox.Show(
-                "با فعال‌سازی این Prompt، Prompt فعال قبلی غیرفعال خواهد شد. ادامه می‌دهید؟",
+                "Prompt فعال قبلی از همین نوع غیرفعال خواهد شد. ادامه می‌دهید؟",
                 "تأیید فعال‌سازی",
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Question);
@@ -453,6 +537,7 @@ namespace AiProjects
                     using (SQLiteTransaction transaction =
                         connection.BeginTransaction())
                     {
+                        // غیرفعال کردن Prompt فعال قبلی از همین نوع
                         using (SQLiteCommand command =
                             new SQLiteCommand(connection))
                         {
@@ -460,15 +545,23 @@ namespace AiProjects
 
                             command.CommandText = @"
                                 UPDATE SystemPrompts
-                                SET IsActive = 0;";
+                                SET IsActive = 0
+                                WHERE PromptType = @type;";
+
+                            command.Parameters.AddWithValue(
+                                "@type", item.PromptType);
 
                             command.ExecuteNonQuery();
+
+                            // فعال کردن Prompt انتخاب‌شده
+                            command.Parameters.Clear();
 
                             command.CommandText = @"
                                 UPDATE SystemPrompts
                                 SET IsActive = 1,
                                     UpdatedAt = @updatedAt
-                                WHERE Id = @id;";
+                                WHERE Id = @id
+                                  AND PromptType = @type;";
 
                             command.Parameters.AddWithValue(
                                 "@updatedAt",
@@ -476,6 +569,9 @@ namespace AiProjects
 
                             command.Parameters.AddWithValue(
                                 "@id", _selectedPromptId);
+
+                            command.Parameters.AddWithValue(
+                                "@type", item.PromptType);
 
                             int affectedRows = command.ExecuteNonQuery();
 
@@ -489,7 +585,7 @@ namespace AiProjects
 
                 LoadPromptList(_selectedPromptId);
 
-                lblStatus.Text = "Prompt انتخاب‌شده فعال شد.";
+                lblStatus.Text = "Prompt با موفقیت فعال شد.";
                 lblStatus.ForeColor = Color.Green;
             }
             catch (Exception ex)
@@ -511,6 +607,11 @@ namespace AiProjects
             if (_selectedPromptId <= 0)
                 return;
 
+            PromptItem item = cmbPrompts.SelectedItem as PromptItem;
+
+            if (item == null)
+                return;
+
             DialogResult result = MessageBox.Show(
                 "آیا از حذف این Prompt اطمینان دارید؟",
                 "تأیید حذف",
@@ -529,14 +630,17 @@ namespace AiProjects
                     using (SQLiteTransaction transaction =
                         connection.BeginTransaction())
                     {
-                        bool wasActive;
+                        bool wasActive = false;
 
                         using (SQLiteCommand check = new SQLiteCommand(
-                            @"SELECT IsActive FROM SystemPrompts WHERE Id = @id;",
+                            @"SELECT IsActive
+                              FROM SystemPrompts
+                              WHERE Id = @id;",
                             connection,
                             transaction))
                         {
-                            check.Parameters.AddWithValue("@id", _selectedPromptId);
+                            check.Parameters.AddWithValue(
+                                "@id", _selectedPromptId);
 
                             object value = check.ExecuteScalar();
 
@@ -551,23 +655,31 @@ namespace AiProjects
                             connection,
                             transaction))
                         {
-                            delete.Parameters.AddWithValue("@id", _selectedPromptId);
+                            delete.Parameters.AddWithValue(
+                                "@id", _selectedPromptId);
+
                             delete.ExecuteNonQuery();
                         }
 
-                        // اگر Prompt حذف‌شده فعال بود، اولین رکورد باقی‌مانده فعال شود.
+                        // اگر Prompt فعال حذف شد،
+                        // آخرین Prompt باقی‌مانده از همان نوع فعال شود.
                         if (wasActive)
                         {
                             using (SQLiteCommand activate = new SQLiteCommand(@"
                                 UPDATE SystemPrompts
                                 SET IsActive = 1
-                                WHERE Id = (
+                                WHERE Id =
+                                (
                                     SELECT Id
                                     FROM SystemPrompts
+                                    WHERE PromptType = @type
                                     ORDER BY Id DESC
                                     LIMIT 1
                                 );", connection, transaction))
                             {
+                                activate.Parameters.AddWithValue(
+                                    "@type", item.PromptType);
+
                                 activate.ExecuteNonQuery();
                             }
                         }
@@ -601,11 +713,19 @@ namespace AiProjects
             LoadPromptList(_selectedPromptId);
         }
 
+        // =========================================
+        // COMBOBOX EVENT
+        // =========================================
+
         private void cmbPrompts_SelectedIndexChanged(
             object sender, EventArgs e)
         {
             LoadSelectedPrompt();
         }
+
+        // =========================================
+        // CLEAR EDITOR
+        // =========================================
 
         private void ClearEditor()
         {
@@ -614,8 +734,11 @@ namespace AiProjects
             txtPromptKey.Clear();
             txtPrompt.Clear();
 
+            cmbPromptType.SelectedIndex = 0;
+            cmbPromptType.Enabled = true;
+
             lblUpdatedAt.Text = "";
-            lblActive.Text = "وضعیت: Prompt انتخاب نشده";
+            lblActive.Text = "Prompt انتخاب نشده";
             lblActive.ForeColor = Color.Gray;
 
             btnSetActive.Enabled = false;
