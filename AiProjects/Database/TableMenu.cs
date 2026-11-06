@@ -260,11 +260,35 @@ namespace AiProjects.Database
             {
                 Id = 20,
                 ParentId = 1,
+                ButtonText = "Chatbot",
+                ButtonImage = Properties.Resources.add,
+                SortOrder = 1,
+                FormName = "",
+                ButtonName = "btnChatbot",
+                IsAllowed = true
+            });
+
+            lst.Add(new ManuModel()
+            {
+                Id = 21,
+                ParentId = 20,
                 ButtonText = "My Document Chatbot",
                 ButtonImage = Properties.Resources.add,
                 SortOrder = 1,
                 FormName = "frmMyDocumentChatbot_New",
                 ButtonName = "btnMyDocumentChatbot_New",
+                IsAllowed = true
+            });
+
+            lst.Add(new ManuModel()
+            {
+                Id = 21,
+                ParentId = 20,
+                ButtonText = "SystemPromptEditor",
+                ButtonImage = Properties.Resources.add,
+                SortOrder = 1,
+                FormName = "frmSystemPromptEditor",
+                ButtonName = "btnSystemPromptEditor",
                 IsAllowed = true
             });
 

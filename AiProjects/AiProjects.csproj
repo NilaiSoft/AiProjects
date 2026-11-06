@@ -355,6 +355,12 @@
     <Compile Include="frmAiChatbot.Designer.cs">
       <DependentUpon>frmAiChatbot.cs</DependentUpon>
     </Compile>
+    <Compile Include="frmSystemPromptEditor.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmSystemPromptEditor.Designer.cs">
+      <DependentUpon>frmSystemPromptEditor.cs</DependentUpon>
+    </Compile>
     <Compile Include="UserControls\ModernMenuRenderer.cs" />
     <Compile Include="Utilitys\ChatWheelMessageFilter.cs" />
     <Compile Include="Utilitys\TextNormalizer.cs" />
@@ -422,6 +428,9 @@
     <EmbeddedResource Include="frmSpeakFromText.resx">
       <DependentUpon>frmSpeakFromText.cs</DependentUpon>
     </EmbeddedResource>
+    <EmbeddedResource Include="frmSystemPromptEditor.resx">
+      <DependentUpon>frmSystemPromptEditor.cs</DependentUpon>
+    </EmbeddedResource>
     <EmbeddedResource Include="MainForm.resx">
       <DependentUpon>MainForm.cs</DependentUpon>
     </EmbeddedResource>
@@ -458,6 +467,7 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="icons8-clock-48.ico" />
+    <Content Include="ReadMe\Prompts.txt" />
     <None Include="Resources\01-scaled.jpg" />
   </ItemGroup>
   <ItemGroup />
