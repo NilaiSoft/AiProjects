@@ -96,8 +96,10 @@ namespace AiProjects
 
         private string LoadSystemPrompt()
         {
-            if (!File.Exists(databaseFile))
-                throw new FileNotFoundException("فایل دیتابیس پیدا نشد.");
+            string databaseFile = Path.Combine(
+                Application.StartupPath,
+                "Data",
+                "knowledge.db");
 
             using (SQLiteConnection connection =
                 new SQLiteConnection(
@@ -108,19 +110,19 @@ namespace AiProjects
                 string sql = @"
             SELECT PromptText
             FROM SystemPrompts
-            WHERE PromptKey = @key
+            WHERE IsActive = 1
             LIMIT 1;";
 
                 using (SQLiteCommand command =
                     new SQLiteCommand(sql, connection))
                 {
-                    command.Parameters.AddWithValue("@key", "Default");
-
                     object result = command.ExecuteScalar();
 
                     if (result == null || result == DBNull.Value)
+                    {
                         throw new Exception(
-                            "SystemPrompt در دیتابیس ثبت نشده است.");
+                            "هیچ System Prompt فعالی در دیتابیس وجود ندارد.");
+                    }
 
                     return result.ToString();
                 }
