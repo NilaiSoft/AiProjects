@@ -246,19 +246,7 @@ namespace AiProjects.Database
 
             lst.Add(new ManuModel()
             {
-                Id = 20,
-                ParentId = 1,
-                ButtonText = "My Document Chatbot",
-                ButtonImage = Properties.Resources.add,
-                SortOrder = 1,
-                FormName = "frmMyDocumentChatbot",
-                ButtonName = "btnMyDocumentChatbot",
-                IsAllowed = false
-            });
-
-            lst.Add(new ManuModel()
-            {
-                Id = 20,
+                Id = 21,
                 ParentId = 1,
                 ButtonText = "Chatbot",
                 ButtonImage = Properties.Resources.add,
@@ -270,8 +258,8 @@ namespace AiProjects.Database
 
             lst.Add(new ManuModel()
             {
-                Id = 21,
-                ParentId = 20,
+                Id = 22,
+                ParentId = 21,
                 ButtonText = "My Document Chatbot",
                 ButtonImage = Properties.Resources.add,
                 SortOrder = 1,
@@ -282,8 +270,8 @@ namespace AiProjects.Database
 
             lst.Add(new ManuModel()
             {
-                Id = 21,
-                ParentId = 20,
+                Id = 23,
+                ParentId = 21,
                 ButtonText = "SystemPromptEditor",
                 ButtonImage = Properties.Resources.add,
                 SortOrder = 1,
