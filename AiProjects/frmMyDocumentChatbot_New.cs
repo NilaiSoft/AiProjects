@@ -2347,8 +2347,12 @@ namespace AiProjects
                     })
                         .ToArray();
 
+                LocalVectorStore store = new LocalVectorStore(databaseFile);
+
                 if (files.Length == 0)
                 {
+                    store.Clear();
+
                     MessageBox.Show(
                         "هیچ فایل TXT در پوشه پیدا نشد.",
                         "RAG",
@@ -2364,9 +2368,6 @@ namespace AiProjects
 
                 OllamaEmbedding embedding =
                     new OllamaEmbedding();
-
-                LocalVectorStore store =
-                    new LocalVectorStore(databaseFile);
 
                 TextChunker chunker =
                     new TextChunker(1000, 150);
