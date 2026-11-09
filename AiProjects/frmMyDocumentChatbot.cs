@@ -1654,11 +1654,13 @@ namespace AiProjects
                     100);
 
 
+            QdrantService qdrant = new QdrantService();
+
             KnowledgeIndexer indexer =
                 new KnowledgeIndexer(
                     chunker,
                     embedding,
-                    store);
+                    qdrant);
 
 
             int count =
@@ -2148,11 +2150,13 @@ namespace AiProjects
                         1000,
                         150);
 
+                QdrantService qdrant = new QdrantService();
+
                 KnowledgeIndexer indexer =
                     new KnowledgeIndexer(
                         chunker,
                         embedding,
-                        store);
+                        qdrant);
 
                 // =========================================
                 // INDEX ALL FILES

@@ -270,6 +270,7 @@
     <Compile Include="ChatbotRepository\OllamaEmbedding.cs" />
     <Compile Include="ChatbotRepository\Model\KnowledgeDocument.cs" />
     <Compile Include="ChatbotRepository\Model\KnowledgeChunk.cs" />
+    <Compile Include="ChatbotRepository\QdrantService.cs" />
     <Compile Include="ChatbotRepository\RagRepository\RagService.cs" />
     <Compile Include="ChatbotRepository\RagRepository\OllamaChat.cs" />
     <Compile Include="ChatbotRepository\RagRepository\KnowledgeIndexer.cs" />

@@ -1,0 +1,399 @@
+﻿
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Net;
+using System.Net.Http;
+using System.Text;
+using System.Threading.Tasks;
+using System.Web.Script.Serialization;
+
+namespace AiProjects
+{
+    public class QdrantService : IDisposable
+    {
+        private readonly HttpClient _httpClient;
+        private readonly JavaScriptSerializer _serializer;
+
+        private const string CollectionName = "knowledge_base";
+        private const string BaseUrl = "http://localhost:6333";
+
+        public QdrantService()
+        {
+            _httpClient = new HttpClient
+            {
+                BaseAddress = new Uri(BaseUrl),
+                Timeout = TimeSpan.FromSeconds(60)
+            };
+
+            _serializer = new JavaScriptSerializer
+            {
+                MaxJsonLength = int.MaxValue
+            };
+        }
+
+        // =========================================
+        // 1. ENSURE COLLECTION
+        // =========================================
+
+        public async Task EnsureCollectionAsync(int vectorSize)
+        {
+            if (vectorSize <= 0)
+                throw new ArgumentException("Vector size is invalid.");
+
+            HttpResponseMessage response = await _httpClient.GetAsync(
+                "/collections/" + CollectionName);
+
+            if (response.IsSuccessStatusCode)
+            {
+                string json = await response.Content.ReadAsStringAsync();
+
+                var data = _serializer.DeserializeObject(json)
+                    as Dictionary<string, object>;
+
+                var result = GetDictionary(data, "result");
+                var config = GetDictionary(result, "config");
+                var parameters = GetDictionary(config, "params");
+                var vectors = GetDictionary(parameters, "vectors");
+
+                if (vectors == null || !vectors.ContainsKey("size"))
+                {
+                    throw new Exception(
+                        "ساختار Vector Collection قابل شناسایی نیست.");
+                }
+
+                int existingSize = Convert.ToInt32(vectors["size"]);
+
+                if (existingSize != vectorSize)
+                {
+                    throw new Exception(
+                        "Vector dimension mismatch. " +
+                        "Collection: " + existingSize +
+                        ", Embedding: " + vectorSize);
+                }
+
+                return;
+            }
+
+            if (response.StatusCode != HttpStatusCode.NotFound)
+            {
+                string error = await response.Content.ReadAsStringAsync();
+
+                throw new Exception(
+                    "خطا در بررسی Collection: " + error);
+            }
+
+            var body = new
+            {
+                vectors = new
+                {
+                    size = vectorSize,
+                    distance = "Cosine"
+                }
+            };
+
+            await SendJsonAsync(
+                HttpMethod.Put,
+                "/collections/" + CollectionName,
+                body);
+        }
+
+        // =========================================
+        // 2. UPSERT CHUNKS
+        // =========================================
+
+        public async Task UpsertChunksAsync(
+            List<KnowledgeChunk> chunks)
+        {
+            if (chunks == null || chunks.Count == 0)
+                return;
+
+            var points = new List<object>();
+
+            foreach (var chunk in chunks)
+            {
+                if (chunk == null ||
+                    string.IsNullOrWhiteSpace(chunk.Id) ||
+                    chunk.Embedding == null ||
+                    chunk.Embedding.Length == 0)
+                {
+                    throw new Exception("اطلاعات Chunk نامعتبر است.");
+                }
+
+                if (chunk.Embedding.Length != chunks[0].Embedding.Length)
+                {
+                    throw new Exception(
+                        "ابعاد Embedding در Chunkها یکسان نیست.");
+                }
+
+                points.Add(new
+                {
+                    id = chunk.Id,
+                    vector = chunk.Embedding,
+
+                    payload = new
+                    {
+                        file_name = chunk.FileName,
+                        batch_id = chunk.BatchId,
+                        chunk_index = chunk.ChunkIndex,
+                        content = chunk.Content,
+                        date = chunk.Date.ToString("o", CultureInfo.InvariantCulture)
+                    }
+                });
+            }
+
+            await SendJsonAsync(
+                HttpMethod.Put,
+                "/collections/" + CollectionName +
+                "/points?wait=true",
+                new { points = points });
+        }
+
+        // =========================================
+        // 3. SEMANTIC SEARCH
+        // =========================================
+
+        public async Task<List<KnowledgeChunk>> SearchAsync(
+            float[] vector,
+            int limit = 8)
+        {
+            if (vector == null || vector.Length == 0)
+                throw new ArgumentException("Search vector is empty.");
+
+            if (limit <= 0)
+                throw new ArgumentException("Limit must be positive.");
+
+            var body = new
+            {
+                vector = vector,
+                limit = limit,
+                with_payload = true,
+                with_vector = false
+            };
+
+            string json = await SendJsonAsync(
+                HttpMethod.Post,
+                "/collections/" + CollectionName + "/points/search",
+                body);
+
+            var root = _serializer.DeserializeObject(json)
+                as Dictionary<string, object>;
+
+            var result = GetArray(root, "result");
+
+            var chunks = new List<KnowledgeChunk>();
+
+            foreach (var item in result)
+            {
+                var point = item as Dictionary<string, object>;
+
+                if (point == null)
+                    continue;
+
+                var payload = GetDictionary(point, "payload");
+
+                if (payload == null)
+                    continue;
+
+                chunks.Add(new KnowledgeChunk
+                {
+                    Id = GetString(point, "id"),
+                    FileName = GetString(payload, "file_name"),
+                    BatchId = GetString(payload, "batch_id"),
+                    ChunkIndex = GetInt(payload, "chunk_index"),
+                    Content = GetString(payload, "content"),
+                    Date = GetDate(payload, "date")
+                });
+            }
+
+            return chunks;
+        }
+
+        // =========================================
+        // 4. DELETE BY BATCH ID
+        // =========================================
+
+        public async Task DeleteByBatchIdAsync(string batchId)
+        {
+            if (string.IsNullOrWhiteSpace(batchId))
+                throw new ArgumentException("BatchId is required.");
+
+            var body = new
+            {
+                filter = new
+                {
+                    must = new[]
+                    {
+                        new
+                        {
+                            key = "batch_id",
+                            match = new
+                            {
+                                value = batchId
+                            }
+                        }
+                    }
+                }
+            };
+
+            await SendJsonAsync(
+                HttpMethod.Post,
+                "/collections/" + CollectionName +
+                "/points/delete?wait=true",
+                body);
+        }
+
+        // =========================================
+        // 5. Update BY BATCH ID
+        // =========================================
+
+        public async Task ReplaceBatchAsync(string batchId, List<KnowledgeChunk> chunks)
+        {
+            if (string.IsNullOrWhiteSpace(batchId))
+                throw new ArgumentException("BatchId is required.");
+
+            if (chunks == null)
+                throw new ArgumentNullException(nameof(chunks));
+
+            // بررسی اطلاعات Chunkها
+            foreach (var chunk in chunks)
+            {
+                if (chunk == null)
+                    throw new Exception("Chunk is null.");
+
+                if (string.IsNullOrWhiteSpace(chunk.Id))
+                    throw new Exception("Chunk ID is invalid.");
+
+                if (chunk.Embedding == null ||
+                    chunk.Embedding.Length == 0)
+                    throw new Exception("Chunk embedding is invalid.");
+
+                if (chunk.BatchId != batchId)
+                    throw new Exception("BatchId mismatch.");
+            }
+
+            // حذف نسخه قبلی
+            await DeleteByBatchIdAsync(batchId);
+
+            // ثبت نسخه جدید
+            if (chunks.Count > 0)
+            {
+                await UpsertChunksAsync(chunks);
+            }
+        }
+
+        // =========================================
+        // 6. COMMON HTTP METHOD
+        // =========================================
+
+        private async Task<string> SendJsonAsync(
+            HttpMethod method,
+            string url,
+            object body)
+        {
+            string json = _serializer.Serialize(body);
+
+            using (var content = new StringContent(
+                json,
+                Encoding.UTF8,
+                "application/json"))
+            using (var request = new HttpRequestMessage(method, url))
+            {
+                request.Content = content;
+
+                HttpResponseMessage response =
+                    await _httpClient.SendAsync(request);
+
+                string responseText =
+                    await response.Content.ReadAsStringAsync();
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    throw new Exception(
+                        "Qdrant Error: " +
+                        response.StatusCode + " - " +
+                        responseText);
+                }
+
+                return responseText;
+            }
+        }
+
+        // =========================================
+        // 7. JSON HELPERS
+        // =========================================
+
+        private Dictionary<string, object> GetDictionary(
+            Dictionary<string, object> data,
+            string key)
+        {
+            if (data == null || !data.ContainsKey(key))
+                return null;
+
+            return data[key] as Dictionary<string, object>;
+        }
+
+        private object[] GetArray(
+            Dictionary<string, object> data,
+            string key)
+        {
+            if (data == null || !data.ContainsKey(key))
+                return new object[0];
+
+            return data[key] as object[] ?? new object[0];
+        }
+
+        private string GetString(
+            Dictionary<string, object> data,
+            string key)
+        {
+            if (data == null || !data.ContainsKey(key) ||
+                data[key] == null)
+                return string.Empty;
+
+            return Convert.ToString(
+                data[key], CultureInfo.InvariantCulture);
+        }
+
+        private int GetInt(
+            Dictionary<string, object> data,
+            string key)
+        {
+            if (data == null || !data.ContainsKey(key) ||
+                data[key] == null)
+                return 0;
+
+            return Convert.ToInt32(
+                data[key], CultureInfo.InvariantCulture);
+        }
+
+        private DateTime GetDate(
+            Dictionary<string, object> data,
+            string key)
+        {
+            DateTime date;
+
+            if (data != null &&
+                data.ContainsKey(key) &&
+                DateTime.TryParse(
+                    GetString(data, key),
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.RoundtripKind,
+                    out date))
+            {
+                return date;
+            }
+
+            return DateTime.MinValue;
+        }
+
+        // =========================================
+        // 8. DISPOSE
+        // =========================================
+
+        public void Dispose()
+        {
+            _httpClient.Dispose();
+        }
+    }
+}

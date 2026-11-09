@@ -33,14 +33,32 @@ namespace AiProjects
 
         private string databaseFile { get; set; }
 
+        private QdrantService _qdrant;
+        private OllamaEmbedding _embedding;
+        private TextChunker _chunker;
+        private KnowledgeIndexer _indexer;
+
         // =========================================
         // CONSTRUCTOR
         // =========================================
+        private void InitializeRagServices()
+        {
+            _qdrant = new QdrantService();
+
+            _embedding = new OllamaEmbedding();
+
+            _chunker = new TextChunker(1000, 150);
+
+            _indexer = new KnowledgeIndexer(
+                _chunker,
+                _embedding,
+                _qdrant);
+        }
 
         public frmMyDocumentChatbot_New()
         {
             InitializeComponent();
-
+            InitializeRagServices();
             flowLayoutPanel1.AutoScroll = true;
             _chatWheelFilter = new ChatWheelMessageFilter(flowLayoutPanel1);
             Application.AddMessageFilter(_chatWheelFilter);
@@ -687,158 +705,96 @@ namespace AiProjects
             return output.ToString();
         }
 
-        private async Task<Tuple<string, string>> AskRagWithSourceAsync(string question)
+        private async Task<Tuple<string, string>> AskRagWithSourceAsync(
+            string question)
         {
-            if (!File.Exists(databaseFile))
-            {
-                throw new FileNotFoundException(
-                    "دیتابیس دانش پیدا نشد.\r\n\r\n" +
-                    "ابتدا اسناد TXT و Word را Index کنید.",
-                    databaseFile);
-            }
-
             if (string.IsNullOrWhiteSpace(question))
             {
-                return new Tuple<string, string>("لطفاً سؤال خود را وارد کنید.", "");
+                return new Tuple<string, string>(
+                    "لطفاً سؤال خود را وارد کنید.", "");
             }
 
-            // =====================================
-            // EMBEDDING
-            // =====================================
+            // 1. Create question embedding
+            float[] queryEmbedding =
+                await _embedding.CreateEmbeddingAsync(question);
 
-            OllamaEmbedding embedding =
-                new OllamaEmbedding();
+            if (queryEmbedding == null || queryEmbedding.Length == 0)
+            {
+                throw new Exception(
+                    "ساخت Embedding برای سؤال ناموفق بود.");
+            }
 
-            // =====================================
-            // SQLITE VECTOR STORE
-            // =====================================
+            // 2. Search in Qdrant
+            List<KnowledgeChunk> results =
+                await _qdrant.SearchAsync(
+                    queryEmbedding,
+                    limit: 8);
 
-            LocalVectorStore store =
-                new LocalVectorStore(databaseFile);
-
-            // =====================================
-            // SEMANTIC SEARCH
-            // =====================================
-
-            SemanticSearch search =
-                new SemanticSearch(
-                    embedding,
-                    store);
-
-            // =====================================
-            // RETRIEVE RELEVANT CHUNKS
-            // =====================================
-
-            // =====================================
-            // RETRIEVE CANDIDATE CHUNKS
-            // =====================================
-
-            // =====================================
-            // HYBRID SEARCH
-            // =====================================
-
-            List<SearchResult> results =
-                await search.HybridSearchAsync(
-                    question,
-                    topK: 8,
-                    candidateCount: 100);
-
-            // =====================================
-            // VALIDATE RESULTS
-            // =====================================
-
-            List<SearchResult> relevantResults =
+            // 3. Validate results
+            List<KnowledgeChunk> relevantResults =
                 results
                     .Where(x =>
                         x != null &&
-                        x.Chunk != null &&
-                        !string.IsNullOrWhiteSpace(x.Chunk.Content))
+                        !string.IsNullOrWhiteSpace(x.Content))
                     .ToList();
 
             if (relevantResults.Count == 0)
             {
                 return new Tuple<string, string>(
-                    "اطلاعات مرتبطی در اسناد پیدا نشد.", "");
+                    "اطلاعات کافی برای پاسخ به این سؤال در داکیومنت موجود نیست.",
+                    "");
             }
 
-            // =====================================
-            // BUILD CONTEXT
-            // =====================================
-
+            // 4. Build context
             StringBuilder context = new StringBuilder();
 
             int index = 1;
 
-            foreach (SearchResult result in relevantResults)
+            foreach (KnowledgeChunk chunk in relevantResults)
             {
-                context.AppendLine(
-                    "===== سند " + index + " =====");
-
-                context.AppendLine(
-                    "نام فایل: " +
-                    result.Chunk.FileName);
-
-                context.AppendLine(
-                    "محتوای مرتبط:");
-
-                context.AppendLine(
-                    result.Chunk.Content);
-
-                context.AppendLine(
-                    "============================");
+                context.AppendLine("===== سند " + index + " =====");
+                context.AppendLine("نام فایل: " + chunk.FileName);
+                context.AppendLine("محتوای مرتبط:");
+                context.AppendLine(chunk.Content);
+                context.AppendLine("============================");
 
                 index++;
             }
 
-            // =====================================
-            // ASK OLLAMA
-            // =====================================
+            // 5. Load system prompt
             string systemPrompt = LoadPrompt("System");
 
-            string answer =
-                await AskOllamaWithRagAsync(
-                    question,
-                    context.ToString(),
-                    systemPrompt);
+            // 6. Ask Ollama
+            string answer = await AskOllamaWithRagAsync(
+                question,
+                context.ToString(),
+                systemPrompt);
 
             if (string.IsNullOrWhiteSpace(answer))
             {
-                answer = "پاسخی از سیستم دریافت نشد.";
+                return new Tuple<string, string>(
+                    "پاسخی از سیستم دریافت نشد.", "");
             }
 
-            // =====================================
-            // ADD SOURCE FILES
-            // =====================================
-
-            StringBuilder finalAnswer =
-                new StringBuilder();
-
+            // 7. Parse response
             var ans = ParseBotResponse(answer);
 
-            finalAnswer.AppendLine(answer.Trim());
-            finalAnswer.AppendLine();
+            // 8. Collect source files
+            List<string> sourceNames =
+                relevantResults
+                    .Where(x => !string.IsNullOrWhiteSpace(x.FileName))
+                    .Select(x => x.FileName)
+                    .Distinct()
+                    .ToList();
 
-            if (false)
-            {
-                finalAnswer.AppendLine("📚 منابع:");
-                List<string> sourceNames =
-                    results
-                        .Where(x =>
-                            x != null &&
-                            x.Chunk != null &&
-                            !string.IsNullOrWhiteSpace(
-                                x.Chunk.FileName))
-                        .Select(x => x.Chunk.FileName)
-                        .Distinct()
-                        .ToList();
+            string sources = string.Join(
+                Environment.NewLine,
+                sourceNames);
 
-                foreach (string source in sourceNames)
-                {
-                    finalAnswer.AppendLine("• " + source);
-                }
-            }
-
-            return new Tuple<string, string>(ans.answer, ans.sources);
+            // 9. Return answer and sources
+            return new Tuple<string, string>(
+                ans.answer,
+                sources);
         }
 
         private async Task<string> AskOllamaWithRagAsync(
@@ -1880,28 +1836,6 @@ namespace AiProjects
 
 
         // =========================================
-        // TEST RAG INDEX
-        // =========================================
-
-        private async Task TestRag()
-        {
-            string vectorFile = Path.Combine(Application.StartupPath, "Data", "vectors.json");
-
-            OllamaEmbedding embedding = new OllamaEmbedding();
-
-            LocalVectorStore store = new LocalVectorStore(vectorFile);
-
-            TextChunker chunker = new TextChunker(500, 100);
-
-            KnowledgeIndexer indexer = new KnowledgeIndexer(chunker, embedding, store);
-
-            int count = await indexer.IndexFileAsync(@"C:\Test\test.txt");
-
-            MessageBox.Show("تعداد Chunk های ایجاد شده: " + count);
-        }
-
-
-        // =========================================
         // TEST SEMANTIC SEARCH
         // =========================================
 
@@ -1950,18 +1884,75 @@ namespace AiProjects
 
         private async void BtnRebuildVectors_Click(object sender, EventArgs e)
         {
-            DialogResult result = MessageBox.Show("برای بازسازی اطلاعات اطمینان دارید؟", "بازسازی اطلاعات",
-                MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+            await btnIndexDocument_Click();
+            //await RebuildVectorsAsync();
+        }
 
-
-            if (
-                result !=
-                DialogResult.Yes)
+        private async Task btnIndexDocument_Click()
+        {
+            using (OpenFileDialog dialog = new OpenFileDialog())
             {
-                return;
-            }
+                dialog.Filter = "Documents|*.txt;*.docx";
+                dialog.Multiselect = true;
+                dialog.Title = "انتخاب اسناد برای ایندکس";
 
-            await RebuildVectorsAsync();
+                if (dialog.ShowDialog() != DialogResult.OK)
+                    return;
+
+                DialogResult result = MessageBox.Show("برای بازسازی اطلاعات اطمینان دارید؟", "بازسازی اطلاعات"
+                    , MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+
+                if (
+                    result !=
+                    DialogResult.Yes)
+                {
+                    return;
+                }
+
+                BtnRebuildVectors.Enabled = false;
+                int processedFiles = 0;
+                try
+                {
+                    int totalChunks = 0;
+
+                    foreach (string file in dialog.FileNames)
+                    {
+                        string fileName = Path.GetFileName(file);
+
+                        lblStatus.Text = "● در حال Index کردن: "
+                            + fileName + "\r\n"
+                            + processedFiles
+                            + " از "
+                            + dialog.FileNames.Length;
+
+                        lblStatus.Refresh();
+
+                        int count = await _indexer.IndexFileAsync(file);
+
+                        totalChunks += count;
+                    }
+
+                    MessageBox.Show(Owner == null ? this : Owner,
+                        "ایندکس با موفقیت انجام شد.\n\n" +
+                        "تعداد فایل‌ها: " + dialog.FileNames.Length + "\n" +
+                        "تعداد قطعات ذخیره‌شده: " + totalChunks,
+                        "Index Completed",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(
+                        ex.ToString(),
+                        "Index Error",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Error);
+                }
+                finally
+                {
+                    BtnRebuildVectors.Enabled = true;
+                }
+            }
         }
 
         private (string answer, string sources) ParseBotResponse(string message)
@@ -2372,11 +2363,13 @@ namespace AiProjects
                 TextChunker chunker =
                     new TextChunker(1000, 150);
 
+                QdrantService qdrant = new QdrantService();
+
                 KnowledgeIndexer indexer =
                     new KnowledgeIndexer(
                         chunker,
                         embedding,
-                        store);
+                        qdrant);
 
                 // =========================================
                 // CLEAR OLD DATA BEFORE REBUILD

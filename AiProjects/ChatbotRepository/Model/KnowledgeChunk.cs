@@ -8,6 +8,10 @@ namespace AiProjects
 
         public string FileName { get; set; }
 
+        public string DocumentId { get; set; }
+
+        public string BatchId { get; set; }
+
         public int ChunkIndex { get; set; }
 
         public string Content { get; set; }
