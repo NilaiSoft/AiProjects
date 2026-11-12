@@ -473,55 +473,19 @@ namespace AiProjects
                 // STEP 1: ANALYZE USER QUESTION
                 // =====================================
 
-                QuestionAnalysis analysis =
-                    await AnalyzeQuestionAsync(text);
 
                 // =====================================
                 // STEP 2: CHECK QUESTION COMPLETENESS
                 // =====================================
 
-                if (analysis.IsImperfect)
-                {
-                    string clarification =
-                        analysis.ClarificationQuestion;
 
-                    if (string.IsNullOrWhiteSpace(clarification))
-                    {
-                        clarification =
-                            "لطفاً سؤال خود را دقیق‌تر توضیح دهید.";
-                    }
-
-                    // نمایش سؤال تکمیلی
-                    AddBotMessage(clarification, "");
-
-                    // ذخیره در تاریخچه مکالمه
-                    _currentChat.Messages.Add(
-                        new ChatMessage
-                        {
-                            role = "assistant",
-                            content = clarification,
-                            date = DateTime.Now
-                        });
-
-                    _storage.SaveConversation(_currentChat);
-
-                    lblStatus.Text = "● منتظر پاسخ شما";
-                    lblStatus.ForeColor = Color.Gold;
-
-                    return;
-                }
 
                 // =====================================
                 // STEP 3: SEND COMPLETE QUESTION TO RAG
                 // =====================================
 
-                string finalQuestion =
-                    string.IsNullOrWhiteSpace(analysis.RefinedQuestion)
-                        ? text
-                        : analysis.RefinedQuestion;
-
                 var answer =
-                    await AskRagWithSourceAsync(finalQuestion);
+                    await AskRagWithSourceAsync(text);
 
 
                 // =================================
@@ -1929,6 +1893,15 @@ namespace AiProjects
 
                         int count = await _indexer.IndexFileAsync(file);
 
+                        processedFiles++;
+                        lblStatus.Text = "● در حال Index کردن: "
+                            + fileName + "\r\n"
+                            + processedFiles
+                            + " از "
+                            + dialog.FileNames.Length;
+
+                        lblStatus.Refresh();
+
                         totalChunks += count;
                     }
 
@@ -2448,238 +2421,6 @@ namespace AiProjects
                     .Document?
                     .Body?
                     .InnerText ?? string.Empty;
-            }
-        }
-
-
-        private async Task<string> AskOllamaForQuestionAnalysisAsync(
-            string question,
-            string systemPrompt)
-        {
-            var sw = System.Diagnostics.Stopwatch.StartNew();
-
-            try
-            {
-                var messages = new List<OllamaMessage>();
-
-                // =====================================
-                // SYSTEM PROMPT
-                // =====================================
-
-                messages.Add(new OllamaMessage
-                {
-                    role = "system",
-                    content = systemPrompt
-                });
-
-                // =====================================
-                // CHAT HISTORY
-                // =====================================
-
-                int historyCount = Math.Max(
-                    0,
-                    _currentChat.Messages.Count - 1);
-
-                int startIndex = Math.Max(
-                    0,
-                    historyCount - 10);
-
-                for (int i = startIndex; i < historyCount; i++)
-                {
-                    ChatMessage oldMessage =
-                        _currentChat.Messages[i];
-
-                    if (oldMessage == null ||
-                        string.IsNullOrWhiteSpace(oldMessage.content))
-                        continue;
-
-                    if (oldMessage.role != "user" &&
-                        oldMessage.role != "assistant")
-                        continue;
-
-                    messages.Add(new OllamaMessage
-                    {
-                        role = oldMessage.role,
-                        content = oldMessage.content
-                    });
-                }
-
-                // =====================================
-                // CURRENT USER QUESTION
-                // =====================================
-
-                messages.Add(new OllamaMessage
-                {
-                    role = "user",
-                    content = question
-                });
-
-                // =====================================
-                // CREATE REQUEST
-                // =====================================
-
-                var request = new OllamaRequest
-                {
-                    model = Model,
-                    messages = messages,
-                    stream = false
-                };
-
-                // =====================================
-                // SERIALIZE JSON
-                // =====================================
-
-                var serializer = new JavaScriptSerializer
-                {
-                    MaxJsonLength = int.MaxValue
-                };
-
-                string json = serializer.Serialize(request);
-
-                // =====================================
-                // DEBUG LOG
-                // =====================================
-
-                System.Diagnostics.Debug.WriteLine(
-                    $"Ollama Analyzer URL: {OllamaUrl}");
-
-                System.Diagnostics.Debug.WriteLine(
-                    $"Model: {Model}");
-
-                System.Diagnostics.Debug.WriteLine(
-                    $"Messages: {messages.Count}");
-
-                System.Diagnostics.Debug.WriteLine(
-                    $"Question chars: {question.Length}");
-
-                System.Diagnostics.Debug.WriteLine(
-                    $"Request JSON chars: {json.Length}");
-
-                // =====================================
-                // SEND REQUEST
-                // =====================================
-
-                using (var content = new StringContent(
-                    json,
-                    Encoding.UTF8,
-                    "application/json"))
-                using (HttpResponseMessage response =
-                    await _httpClient.PostAsync(OllamaUrl, content))
-                {
-                    string responseJson =
-                        await response.Content.ReadAsStringAsync();
-
-                    System.Diagnostics.Debug.WriteLine(
-                        $"HTTP status: {(int)response.StatusCode}");
-
-                    System.Diagnostics.Debug.WriteLine(
-                        $"Elapsed: {sw.Elapsed}");
-
-                    if (!response.IsSuccessStatusCode)
-                    {
-                        throw new Exception(
-                            "Ollama Analyzer HTTP error: " +
-                            response.StatusCode + "\r\n" +
-                            responseJson);
-                    }
-
-                    // =====================================
-                    // DESERIALIZE RESPONSE
-                    // =====================================
-
-                    OllamaResponse result =
-                        serializer.Deserialize<OllamaResponse>(
-                            responseJson);
-
-                    if (result == null ||
-                        result.message == null ||
-                        string.IsNullOrWhiteSpace(result.message.content))
-                    {
-                        throw new Exception(
-                            "Ollama Analyzer returned an empty response.");
-                    }
-
-                    return result.message.content.Trim();
-                }
-            }
-            catch (TaskCanceledException ex)
-            {
-                System.Diagnostics.Debug.WriteLine(
-                    $"Ollama Analyzer canceled after {sw.Elapsed}");
-
-                System.Diagnostics.Debug.WriteLine(
-                    $"HttpClient timeout: {_httpClient.Timeout}");
-
-                System.Diagnostics.Debug.WriteLine(ex.ToString());
-
-                throw;
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine(
-                    $"Ollama Analyzer error after {sw.Elapsed}");
-
-                System.Diagnostics.Debug.WriteLine(ex.ToString());
-
-                throw;
-            }
-        }
-
-        private async Task<QuestionAnalysis> AnalyzeQuestionAsync(string question)
-        {
-            string analyzerPrompt = LoadPrompt("Analyzer");
-
-            try
-            {
-                string response =
-                    await AskOllamaForQuestionAnalysisAsync(
-                        question,
-                        analyzerPrompt);
-
-                if (string.IsNullOrWhiteSpace(response))
-                    throw new Exception("پاسخ تحلیل سؤال خالی است.");
-
-                int start = response.IndexOf('{');
-                int end = response.LastIndexOf('}');
-
-                if (start < 0 || end <= start)
-                    throw new Exception("JSON معتبر دریافت نشد.");
-
-                string json = response.Substring(
-                    start,
-                    end - start + 1);
-
-                JavaScriptSerializer serializer =
-                    new JavaScriptSerializer();
-
-                QuestionAnalysis result =
-                    serializer.Deserialize<QuestionAnalysis>(json);
-
-                if (result == null)
-                    throw new Exception("نتیجه تحلیل قابل پردازش نیست.");
-
-                //if (!result.IsImperfect)
-                //    RenameChat(result.ChatTitle);
-
-                if (_currentChat.Messages.Count == 1)
-                    if (!string.IsNullOrWhiteSpace(result.ChatTitle))
-                    {
-                        RenameChat(result.ChatTitle);
-                    }
-
-                return result;
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine(
-                    "Question Analyzer Error: " + ex);
-
-                // در صورت خطای تحلیل، مکالمه متوقف نشود.
-                return new QuestionAnalysis
-                {
-                    IsImperfect = false,
-                    //RefinedQuestion = question
-                };
             }
         }
 
