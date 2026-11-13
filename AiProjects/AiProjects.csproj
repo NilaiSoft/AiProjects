@@ -470,6 +470,9 @@
     <Content Include="icons8-clock-48.ico" />
     <Content Include="ReadMe\AnalyzePrompt.txt" />
     <Content Include="ReadMe\Prompts.txt" />
+    <None Include="Resources\copy.jpg" />
+    <None Include="Resources\cut.jpg" />
+    <None Include="Resources\paste.jpg" />
     <None Include="Resources\01-scaled.jpg" />
   </ItemGroup>
   <ItemGroup />

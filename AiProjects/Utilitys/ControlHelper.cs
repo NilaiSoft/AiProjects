@@ -13,9 +13,9 @@ public static class ControlHelper
             //_defaultContextMenu.Renderer = new ModernMenuRenderer();
             _defaultContextMenu.Renderer = new ProfessionalLightRenderer();
             // ایجاد آیتم‌ها و تعیین نام (Name) برای دسترسی آسان‌تر در رویداد Opening
-            var copyItem = new ToolStripMenuItem("Copy") { Name = "copy" };
-            var cutItem = new ToolStripMenuItem("Cut") { Name = "cut" };
-            var pasteItem = new ToolStripMenuItem("Paste") { Name = "paste" };
+            var copyItem = new ToolStripMenuItem("Copy", AiProjects.Properties.Resources.copy) { Name = "copy" };
+            var cutItem = new ToolStripMenuItem("Cut", AiProjects.Properties.Resources.cut) { Name = "cut" };
+            var pasteItem = new ToolStripMenuItem("Paste", AiProjects.Properties.Resources.paste) { Name = "paste" };
 
             // تنظیم رویداد کلیک
             copyItem.Click += (s, e) => { if (_defaultContextMenu.SourceControl is TextBoxBase tb) tb.Copy(); };
