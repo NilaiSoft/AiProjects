@@ -59,6 +59,8 @@ namespace AiProjects
         public List<OllamaMessage> messages { get; set; }
 
         public bool stream { get; set; }
+
+        public string format { get; set; }
     }
 
 
@@ -77,5 +79,22 @@ namespace AiProjects
         public OllamaMessage message { get; set; }
 
         public bool done { get; set; }
+    }
+
+    public class BotResponse
+    {
+        public string ChatTitle { get; set; }
+        public bool is_valid { get; set; }
+        public string status { get; set; }
+        public string reason { get; set; }
+        public string answer { get; set; }
+        public string clarification_question { get; set; }
+        public MessageData message { get; set; }
+        public List<string> sources { get; set; }
+    }
+
+    public class MessageData
+    {
+        public string content { get; set; }
     }
 }

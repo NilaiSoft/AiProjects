@@ -68,8 +68,7 @@ namespace AiProjects
             // Main Form
             // =====================================================
 
-            this.Text =
-                "منوی عمودی در WinForms";
+            this.Text = "پروژه AI";
 
             this.WindowState =
                 FormWindowState.Maximized;

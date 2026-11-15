@@ -492,7 +492,7 @@ namespace AiProjects
                 // DISPLAY AI MESSAGE
                 // =================================
 
-                AddBotMessage(answer.Item1, answer.Item2);
+                AddBotMessage(answer.answer, string.Join(",", answer.sources));
 
                 // =================================
                 // SAVE AI MESSAGE
@@ -502,13 +502,18 @@ namespace AiProjects
                     new ChatMessage
                     {
                         role = "assistant",
-                        content = answer.Item1,
-                        sources = answer.Item2,
-                        date = DateTime.Now
+                        content = answer.answer,
+                        sources = string.Join(",", answer.sources),
+                        date = DateTime.Now,
                     });
 
-                _storage.SaveConversation(_currentChat);
 
+                if (_currentChat.Messages.Count == 2)
+                {
+                    _currentChat.Title = CreateTitle(answer.ChatTitle);
+                }
+
+                _storage.SaveConversation(_currentChat);
 
                 // =================================
                 // REFRESH CHAT LIST
@@ -669,13 +674,15 @@ namespace AiProjects
             return output.ToString();
         }
 
-        private async Task<Tuple<string, string>> AskRagWithSourceAsync(
+        private async Task<BotResponse> AskRagWithSourceAsync(
             string question)
         {
             if (string.IsNullOrWhiteSpace(question))
             {
-                return new Tuple<string, string>(
-                    "لطفاً سؤال خود را وارد کنید.", "");
+                return new BotResponse()
+                {
+                    answer = "لطفاً سؤال خود را وارد کنید."
+                };
             }
 
             // 1. Create question embedding
@@ -704,9 +711,10 @@ namespace AiProjects
 
             if (relevantResults.Count == 0)
             {
-                return new Tuple<string, string>(
-                    "اطلاعات کافی برای پاسخ به این سؤال در داکیومنت موجود نیست.",
-                    "");
+                return new BotResponse()
+                {
+                    answer = "اطلاعات کافی برای پاسخ به این سؤال در داکیومنت موجود نیست."
+                };
             }
 
             // 4. Build context
@@ -729,39 +737,24 @@ namespace AiProjects
             string systemPrompt = LoadPrompt("System");
 
             // 6. Ask Ollama
-            string answer = await AskOllamaWithRagAsync(
+            var answer = await AskOllamaWithRagAsync(
                 question,
                 context.ToString(),
                 systemPrompt);
 
-            if (string.IsNullOrWhiteSpace(answer))
+            if (string.IsNullOrWhiteSpace(answer.answer))
             {
-                return new Tuple<string, string>(
-                    "پاسخی از سیستم دریافت نشد.", "");
+                return new BotResponse()
+                {
+                    answer = "پاسخی از سیستم دریافت نشد."
+                };
             }
 
-            // 7. Parse response
-            var ans = ParseBotResponse(answer);
-
-            // 8. Collect source files
-            List<string> sourceNames =
-                relevantResults
-                    .Where(x => !string.IsNullOrWhiteSpace(x.FileName))
-                    .Select(x => x.FileName)
-                    .Distinct()
-                    .ToList();
-
-            string sources = string.Join(
-                Environment.NewLine,
-                sourceNames);
-
             // 9. Return answer and sources
-            return new Tuple<string, string>(
-                ans.answer,
-                sources);
+            return answer;
         }
 
-        private async Task<string> AskOllamaWithRagAsync(
+        private async Task<BotResponse> AskOllamaWithRagAsync(
             string question,
             string context,
             string systemPrompt)
@@ -818,7 +811,8 @@ namespace AiProjects
                 {
                     model = Model,
                     messages = messages,
-                    stream = false
+                    stream = false,
+                    format = "json"
                 };
 
                 var serializer = new JavaScriptSerializer
@@ -865,9 +859,13 @@ namespace AiProjects
                             responseJson);
                     }
 
-                    OllamaResponse result =
-                        serializer.Deserialize<OllamaResponse>(
-                            responseJson);
+                    OllamaResponse firstResult
+                        = serializer.Deserialize<OllamaResponse>(responseJson);
+
+                    var result = serializer.Deserialize<BotResponse>
+                        (
+                            firstResult.message.content.Replace("**OUTPUT**", "")
+                        );
 
                     if (result == null ||
                         result.message == null ||
@@ -878,7 +876,7 @@ namespace AiProjects
                             "Ollama returned an empty response.");
                     }
 
-                    return result.message.content.Trim();
+                    return result;
                 }
             }
             catch (TaskCanceledException ex)
