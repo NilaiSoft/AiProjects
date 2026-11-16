@@ -257,14 +257,15 @@ namespace AiProjects
 
                 foreach (ChatMessage message in chat.Messages)
                 {
-                    var ans = ParseBotResponse(message.content);
                     if (message.role == "user")
                     {
-                        AddUserMessage(ans.answer);
+                        AddUserMessage(message.content);
                     }
                     else if (message.role == "assistant")
                     {
-                        AddBotMessage(ans.answer, ans.sources);
+                        AddBotMessage(
+                            message.content,
+                            message.sources ?? "");
                     }
                 }
             }
