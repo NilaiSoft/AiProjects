@@ -61,6 +61,16 @@ namespace AiProjects
         public bool stream { get; set; }
 
         public string format { get; set; }
+
+        public OllamaOptions options { get; set; }
+    }
+
+    public class OllamaOptions
+    {
+        public double Temperature { get; set; } = 0.0;
+        public double TopP { get; set; } = 0.8;
+        public int TopK { get; set; } = 40;
+        public int NumPredict { get; set; } = 2048;
     }
 
 

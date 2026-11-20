@@ -813,7 +813,14 @@ namespace AiProjects
                     model = Model,
                     messages = messages,
                     stream = false,
-                    format = "json"
+                    format = "json",
+                    options = new OllamaOptions
+                    {
+                        Temperature = 0.0,
+                        TopP = 0.8,
+                        TopK = 40,
+                        NumPredict = 2048
+                    }
                 };
 
                 var serializer = new JavaScriptSerializer
