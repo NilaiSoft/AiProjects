@@ -469,6 +469,7 @@
   <ItemGroup>
     <Content Include="icons8-clock-48.ico" />
     <Content Include="ReadMe\AnalyzePrompt.txt" />
+    <Content Include="ReadMe\ClaudePrompt.txt" />
     <Content Include="ReadMe\Prompts.txt" />
     <None Include="Resources\copy.jpg" />
     <None Include="Resources\cut.jpg" />

@@ -493,7 +493,7 @@ namespace AiProjects
                 // DISPLAY AI MESSAGE
                 // =================================
 
-                AddBotMessage(answer.answer, string.Join(",", answer.sources));
+                AddBotMessage(answer.message.content, string.Join(",", answer.sources));
 
                 // =================================
                 // SAVE AI MESSAGE
@@ -503,7 +503,7 @@ namespace AiProjects
                     new ChatMessage
                     {
                         role = "assistant",
-                        content = answer.answer,
+                        content = answer.message.content,
                         sources = string.Join(",", answer.sources),
                         date = DateTime.Now,
                     });
@@ -675,15 +675,11 @@ namespace AiProjects
             return output.ToString();
         }
 
-        private async Task<BotResponse> AskRagWithSourceAsync(
-            string question)
+        private async Task<BotResponse> AskRagWithSourceAsync(string question)
         {
             if (string.IsNullOrWhiteSpace(question))
             {
-                return new BotResponse()
-                {
-                    answer = "لطفاً سؤال خود را وارد کنید."
-                };
+                return SimpleBotResponse("لطفاً سؤال خود را وارد کنید.");
             }
 
             // 1. Create question embedding
@@ -692,8 +688,7 @@ namespace AiProjects
 
             if (queryEmbedding == null || queryEmbedding.Length == 0)
             {
-                throw new Exception(
-                    "ساخت Embedding برای سؤال ناموفق بود.");
+                throw new Exception("ساخت Embedding برای سؤال ناموفق بود.");
             }
 
             // 2. Search in Qdrant
@@ -704,18 +699,16 @@ namespace AiProjects
 
             // 3. Validate results
             List<KnowledgeChunk> relevantResults =
-                results
+                results?
                     .Where(x =>
                         x != null &&
                         !string.IsNullOrWhiteSpace(x.Content))
-                    .ToList();
+                    .ToList()
+                ?? new List<KnowledgeChunk>();
 
             if (relevantResults.Count == 0)
             {
-                return new BotResponse()
-                {
-                    answer = "اطلاعات کافی برای پاسخ به این سؤال در داکیومنت موجود نیست."
-                };
+                return SimpleBotResponse("اطلاعات کافی برای پاسخ به این سؤال در داکیومنت موجود نیست.");
             }
 
             // 4. Build context
@@ -734,25 +727,90 @@ namespace AiProjects
                 index++;
             }
 
-            // 5. Load system prompt
+            string finalContext = context.ToString();
+
+            // 5. Save context for debugging
+            string debugPath = Path.Combine(
+                AppDomain.CurrentDomain.BaseDirectory,
+                "RagContextDebug.txt");
+
+            File.WriteAllText(
+                debugPath,
+                finalContext,
+                Encoding.UTF8);
+
+            // 6. Load system prompt
             string systemPrompt = LoadPrompt("System");
 
-            // 6. Ask Ollama
-            var answer = await AskOllamaWithRagAsync(
-                question,
-                context.ToString(),
-                systemPrompt);
-
-            if (string.IsNullOrWhiteSpace(answer.answer))
+            if (string.IsNullOrWhiteSpace(systemPrompt))
             {
-                return new BotResponse()
-                {
-                    answer = "پاسخی از سیستم دریافت نشد."
-                };
+                throw new Exception("System Prompt خالی است.");
             }
 
-            // 9. Return answer and sources
+            // 7. Ask Ollama
+            BotResponse answer = await AskOllamaWithRagAsync(
+                question,
+                finalContext,
+                systemPrompt);
+
+            // 8. Validate response
+            if (answer == null ||
+                answer.message == null ||
+                string.IsNullOrWhiteSpace(answer.message.content))
+            {
+                return SimpleBotResponse("پاسخی از سیستم دریافت نشد.");
+            }
+
+            // 9. Return answer
             return answer;
+        }
+
+        // پر کردن فیلدهای خالی تا بقیه‌ی کد با null کرش نکند
+        private static BotResponse NormalizeBotResponse(BotResponse r)
+        {
+            if (r == null)
+                r = new BotResponse();
+
+            if (r.sources == null)
+                r.sources = new List<string>();
+
+            string text = r.message != null ? r.message.content : null;
+
+            if (string.IsNullOrWhiteSpace(text))
+                text = r.answer;
+
+            // حالت سؤال شفاف‌سازی: متن نمایشی همان سؤال است
+            if (string.IsNullOrWhiteSpace(text) &&
+                !string.IsNullOrWhiteSpace(r.clarification_question))
+            {
+                text = r.clarification_question;
+            }
+
+            if (string.IsNullOrWhiteSpace(text))
+                throw new Exception("Ollama returned an empty response.");
+
+            r.message = new MessageData { content = text };
+
+            if (string.IsNullOrWhiteSpace(r.answer))
+                r.answer = text;
+
+            if (string.IsNullOrWhiteSpace(r.ChatTitle))
+                r.ChatTitle = "گفتگوی جدید";
+
+            return r;
+        }
+
+        private static BotResponse SimpleBotResponse(string text)
+        {
+            return new BotResponse
+            {
+                ChatTitle = "گفتگوی جدید",
+                is_valid = true,
+                status = "VALID",
+                answer = text,
+                message = new MessageData { content = text },
+                sources = new List<string>()
+            };
         }
 
         private async Task<BotResponse> AskOllamaWithRagAsync(
@@ -802,6 +860,20 @@ namespace AiProjects
                     "\r\n===== سؤال فعلی کاربر =====\r\n" +
                     question;
 
+                // برای سؤال‌های «جداگانه / با جزئیات» یادآوری آخر پیام می‌گذاریم
+                // تا مدل ۸B فقط عنوان‌ها را برنگرداند.
+                string[] detailWords =
+                    { "جداگانه", "جزئیات", "هرکدام", "هر کدام", "توضیح بده", "شرح بده" };
+
+                if (detailWords.Any(w => question.Contains(w)))
+                {
+                    userContent +=
+                        "\r\n\r\n===== یادآوری =====\r\n" +
+                        "برای هر مورد یک بند شماره‌دار بنویس: عنوان مورد و سپس توضیح کامل آن " +
+                        "با تمام جزئیاتی که در سایر بخش‌های اسناد درباره‌ی آن آمده است. " +
+                        "فقط نوشتن نام موردها پاسخ ناقص است.";
+                }
+
                 messages.Add(new OllamaMessage
                 {
                     role = "user",
@@ -816,10 +888,11 @@ namespace AiProjects
                     format = "json",
                     options = new OllamaOptions
                     {
-                        Temperature = 0.0,
-                        TopP = 0.8,
-                        TopK = 40,
-                        NumPredict = 2048
+                        temperature = 0.0,
+                        top_p = 0.8,
+                        top_k = 40,
+                        num_predict = 4096,
+                        num_ctx = 16384
                     }
                 };
 
@@ -853,6 +926,16 @@ namespace AiProjects
                     string responseJson =
                         await response.Content.ReadAsStringAsync();
 
+                    string rawResponsePath = Path.Combine(
+Application.StartupPath,
+"Data",
+"Debug_RawResponse.txt");
+
+                    File.WriteAllText(
+                        rawResponsePath,
+                        responseJson,
+                        Encoding.UTF8);
+
                     System.Diagnostics.Debug.WriteLine(
                         $"HTTP status: {(int)response.StatusCode}");
 
@@ -870,21 +953,29 @@ namespace AiProjects
                     OllamaResponse firstResult
                         = serializer.Deserialize<OllamaResponse>(responseJson);
 
-                    var result = serializer.Deserialize<BotResponse>
-                        (
-                            firstResult.message.content.Replace("**OUTPUT**", "")
-                        );
-
-                    if (result == null ||
-                        result.message == null ||
-                        string.IsNullOrWhiteSpace(
-                            result.message.content))
+                    // اگر خروجی به سقف num_predict رسیده باشد، JSON ناقص است
+                    if (firstResult.done_reason == "length")
                     {
                         throw new Exception(
-                            "Ollama returned an empty response.");
+                            "پاسخ مدل به سقف طول مجاز رسید و ناقص ماند. " +
+                            "مقدار num_predict را بیشتر کنید.");
                     }
 
-                    return result;
+                    BotResponse result;
+
+                    try
+                    {
+                        result = serializer.Deserialize<BotResponse>(
+                            firstResult.message.content.Replace("**OUTPUT**", ""));
+                    }
+                    catch (Exception)
+                    {
+                        throw new Exception(
+                            "خروجی مدل JSON معتبر نبود:\r\n" +
+                            firstResult.message.content);
+                    }
+
+                    return NormalizeBotResponse(result);
                 }
             }
             catch (TaskCanceledException ex)

@@ -67,18 +67,18 @@ namespace AiProjects
                         responseJson);
                 }
 
-                ChatResponse result =
-                    serializer.Deserialize<ChatResponse>(
+                ChatResponse2 result =
+                    serializer.Deserialize<ChatResponse2>(
                         responseJson);
 
                 if (result == null ||
-                    string.IsNullOrWhiteSpace(result.response))
+                    string.IsNullOrWhiteSpace(result.Answer))
                 {
                     throw new Exception(
                         "پاسخی از Ollama دریافت نشد.");
                 }
 
-                return result.response;
+                return result.Answer;
             }
         }
     }
@@ -97,5 +97,20 @@ namespace AiProjects
         public string response { get; set; }
 
         public bool done { get; set; }
+    }
+
+    public class ChatResponse2
+    {
+        public string ChatTitle { get; set; }
+
+        public bool IsValid { get; set; }
+
+        public string Status { get; set; }
+
+        public string Reason { get; set; }
+
+        public string ClarificationQuestion { get; set; }
+
+        public string Answer { get; set; }
     }
 }

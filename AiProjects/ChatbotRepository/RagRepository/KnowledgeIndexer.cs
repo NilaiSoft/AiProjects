@@ -1,4 +1,5 @@
-﻿using System;
+﻿
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
@@ -38,16 +39,28 @@ namespace AiProjects
             string text,
             string sourceFilePath)
         {
-            if (string.IsNullOrWhiteSpace(text))
-                return 0;
+            if (string.IsNullOrWhiteSpace(sourceFilePath))
+                throw new ArgumentException(
+                    "مسیر فایل معتبر نیست.");
+
+            string batchId = Path.GetFullPath(sourceFilePath)
+                .Trim()
+                .ToUpperInvariant();
 
             List<string> chunks = _chunker.Split(text);
 
             List<KnowledgeChunk> result =
                 new List<KnowledgeChunk>();
 
-            // شناسه یکتا برای فایل
-            string batchId = sourceFilePath;
+            // حتی اگر فایل خالی باشد، نسخه قبلی آن حذف می‌شود.
+            if (chunks.Count == 0)
+            {
+                await _qdrant.ReplaceBatchAsync(
+                    batchId,
+                    result);
+
+                return 0;
+            }
 
             for (int i = 0; i < chunks.Count; i++)
             {
@@ -66,7 +79,7 @@ namespace AiProjects
                         " ساخته نشد.");
                 }
 
-                KnowledgeChunk chunk = new KnowledgeChunk
+                result.Add(new KnowledgeChunk
                 {
                     Id = Guid.NewGuid().ToString(),
 
@@ -81,20 +94,18 @@ namespace AiProjects
                     Embedding = embedding,
 
                     Date = DateTime.Now
-                };
-
-                result.Add(chunk);
+                });
             }
 
             if (result.Count > 0)
             {
                 await _qdrant.EnsureCollectionAsync(
                     result[0].Embedding.Length);
-
-                await _qdrant.ReplaceBatchAsync(
-                    batchId,
-                    result);
             }
+
+            await _qdrant.ReplaceBatchAsync(
+                batchId,
+                result);
 
             return result.Count;
         }

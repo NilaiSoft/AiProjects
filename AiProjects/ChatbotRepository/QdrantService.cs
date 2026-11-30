@@ -202,7 +202,8 @@ namespace AiProjects
                     BatchId = GetString(payload, "batch_id"),
                     ChunkIndex = GetInt(payload, "chunk_index"),
                     Content = GetString(payload, "content"),
-                    Date = GetDate(payload, "date")
+                    Date = GetDate(payload, "date"),
+                    SimilarityScore = GetFloat(point, "score")
                 });
             }
 
@@ -255,8 +256,18 @@ namespace AiProjects
             if (chunks == null)
                 throw new ArgumentNullException(nameof(chunks));
 
-            // بررسی اطلاعات Chunkها
-            foreach (var chunk in chunks)
+            if (chunks.Count == 0)
+            {
+                await DeleteByBatchIdAsync(batchId);
+                return;
+            }
+
+            int vectorSize = chunks[0].Embedding?.Length ?? 0;
+
+            if (vectorSize == 0)
+                throw new Exception("Embedding is invalid.");
+
+            foreach (KnowledgeChunk chunk in chunks)
             {
                 if (chunk == null)
                     throw new Exception("Chunk is null.");
@@ -265,21 +276,65 @@ namespace AiProjects
                     throw new Exception("Chunk ID is invalid.");
 
                 if (chunk.Embedding == null ||
-                    chunk.Embedding.Length == 0)
-                    throw new Exception("Chunk embedding is invalid.");
+                    chunk.Embedding.Length != vectorSize)
+                {
+                    throw new Exception(
+                        "Embedding dimension mismatch.");
+                }
 
                 if (chunk.BatchId != batchId)
                     throw new Exception("BatchId mismatch.");
             }
 
-            // حذف نسخه قبلی
-            await DeleteByBatchIdAsync(batchId);
+            // ابتدا اطلاعات جدید ثبت می‌شوند.
+            // در صورت شکست، اطلاعات قبلی هنوز باقی هستند.
+            await UpsertChunksAsync(chunks);
 
-            // ثبت نسخه جدید
-            if (chunks.Count > 0)
+            // سپس Chunkهای قدیمی همان سند حذف می‌شوند.
+            await DeleteStaleBatchChunksAsync(
+                batchId,
+                chunks);
+        }
+
+        private async Task DeleteStaleBatchChunksAsync(string batchId, List<KnowledgeChunk> newChunks)
+        {
+            var ids = new List<string>();
+
+            foreach (KnowledgeChunk chunk in newChunks)
             {
-                await UpsertChunksAsync(chunks);
+                ids.Add(chunk.Id);
             }
+
+            var body = new
+            {
+                filter = new
+                {
+                    must = new[]
+                    {
+                new
+                {
+                    key = "batch_id",
+                    match = new
+                    {
+                        value = batchId
+                    }
+                }
+            },
+                    must_not = new[]
+                    {
+                new
+                {
+                    has_id = ids
+                }
+            }
+                }
+            };
+
+            await SendJsonAsync(
+                HttpMethod.Post,
+                "/collections/" + CollectionName +
+                "/points/delete?wait=true",
+                body);
         }
 
         // =========================================
@@ -385,6 +440,20 @@ namespace AiProjects
             }
 
             return DateTime.MinValue;
+        }
+
+        private float GetFloat(Dictionary<string, object> data, string key)
+        {
+            if (data == null ||
+                !data.ContainsKey(key) ||
+                data[key] == null)
+            {
+                return 0f;
+            }
+
+            return Convert.ToSingle(
+                data[key],
+                CultureInfo.InvariantCulture);
         }
 
         // =========================================

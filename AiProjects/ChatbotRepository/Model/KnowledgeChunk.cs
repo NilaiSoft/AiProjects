@@ -19,5 +19,6 @@ namespace AiProjects
         public float[] Embedding { get; set; }
 
         public DateTime Date { get; set; }
+        public float SimilarityScore { get; internal set; }
     }
 }

@@ -26,10 +26,10 @@ namespace AiProjects
         {
             var results = await HybridSearchAsync(
                 query,
-                topK: 8,
+                topK: topK,
                 candidateCount: 100);
 
-            var res= results
+            var res = results
                 .Select(x => x.Chunk)
                 .ToList();
 
@@ -399,7 +399,7 @@ namespace AiProjects
                 }
             }
 
-            var res= results
+            var res = results
                 .OrderByDescending(x => x.Score)
                 .Take(topK)
                 .ToList();

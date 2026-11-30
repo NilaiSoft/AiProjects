@@ -67,10 +67,13 @@ namespace AiProjects
 
     public class OllamaOptions
     {
-        public double Temperature { get; set; } = 0.0;
-        public double TopP { get; set; } = 0.8;
-        public int TopK { get; set; } = 40;
-        public int NumPredict { get; set; } = 2048;
+        // نام‌ها باید دقیقاً مطابق کلیدهای Ollama (snake_case و حروف کوچک) باشند،
+        // در غیر این صورت Ollama آن‌ها را نادیده می‌گیرد.
+        public double temperature { get; set; } = 0.0;
+        public double top_p { get; set; } = 0.8;
+        public int top_k { get; set; } = 40;
+        public int num_predict { get; set; } = 4096;
+        public int num_ctx { get; set; } = 16384;
     }
 
 
@@ -89,6 +92,8 @@ namespace AiProjects
         public OllamaMessage message { get; set; }
 
         public bool done { get; set; }
+
+        public string done_reason { get; set; }
     }
 
     public class BotResponse
