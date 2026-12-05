@@ -1250,6 +1250,9 @@ Application.StartupPath,
 
             btnResarch.Click += async (sender, e) =>
             {
+                if (!txtMessage.Enabled)
+                    return;
+
                 try
                 {
                     ToolTip tip = new ToolTip();
@@ -1291,6 +1294,9 @@ Application.StartupPath,
 
             btnResarch.Click += async (sender, e) =>
             {
+                if (!txtMessage.Enabled)
+                    return;
+
                 try
                 {
                     txtMessage.Text = message;
@@ -2557,6 +2563,10 @@ Application.StartupPath,
                             "هیچ Prompt فعالی از نوع " +
                             promptType + " در دیتابیس وجود ندارد.");
                     }
+
+                    var conversations = _storage.GetConversations().Select(x => x.Title);
+                    var conversationsStr = string.Join(",", conversations);
+                    result = Convert.ToString(result).Replace("{0}", conversationsStr);
 
                     return Convert.ToString(result);
                 }
