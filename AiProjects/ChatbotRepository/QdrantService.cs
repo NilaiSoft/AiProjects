@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Text;
@@ -208,6 +209,83 @@ namespace AiProjects
             }
 
             return chunks;
+        }
+
+        // =========================================
+        // 3.1 HYBRID SEARCH (Semantic + BM25 via RRF)
+        // =========================================
+
+        public async Task<List<KnowledgeChunk>> ScrollAllAsync(int pageSize = 256)
+        {
+            var all = new List<KnowledgeChunk>();
+            object offset = null;
+            while (true)
+            {
+                var body = new Dictionary<string, object>
+                {
+                    { "limit", pageSize },
+                    { "with_payload", true },
+                    { "with_vector", false }
+                };
+                if (offset != null) body["offset"] = offset;
+
+                string json = await SendJsonAsync(HttpMethod.Post,
+                    "/collections/" + CollectionName + "/points/scroll", body);
+                var root = _serializer.DeserializeObject(json) as Dictionary<string, object>;
+                var result = GetDictionary(root, "result");
+                var points = GetArray(result, "points");
+                foreach (var item in points)
+                {
+                    var point = item as Dictionary<string, object>;
+                    var payload = GetDictionary(point, "payload");
+                    if (payload == null) continue;
+                    all.Add(new KnowledgeChunk
+                    {
+                        Id = GetString(point, "id"),
+                        FileName = GetString(payload, "file_name"),
+                        BatchId = GetString(payload, "batch_id"),
+                        ChunkIndex = GetInt(payload, "chunk_index"),
+                        Content = GetString(payload, "content"),
+                        Date = GetDate(payload, "date")
+                    });
+                }
+                offset = result != null && result.ContainsKey("next_page_offset")
+                    ? result["next_page_offset"] : null;
+                if (offset == null) break;
+            }
+            return all;
+        }
+
+        public async Task<List<KnowledgeChunk>> HybridSearchAsync(
+            string query, float[] vector, int limit = 8,
+            int candidateCount = 30, float minSemanticScore = 0.55f)
+        {
+            var semantic = (await SearchAsync(vector, candidateCount))
+                .Where(c => c.SimilarityScore >= minSemanticScore).ToList();
+            var allChunks = await ScrollAllAsync();
+            var keyword = Bm25Ranker.Rank(query, allChunks, candidateCount);
+
+            const int rrfK = 60;
+            const double semanticWeight = 1.0;
+            const double keywordWeight = 0.5;
+            var scores = new Dictionary<string, double>();
+            var lookup = new Dictionary<string, KnowledgeChunk>();
+
+            for (int i = 0; i < semantic.Count; i++)
+            {
+                var c = semantic[i]; lookup[c.Id] = c;
+                double s; scores.TryGetValue(c.Id, out s);
+                scores[c.Id] = s + semanticWeight / (rrfK + i + 1);
+            }
+            for (int i = 0; i < keyword.Count; i++)
+            {
+                var c = keyword[i];
+                if (!lookup.ContainsKey(c.Id)) lookup[c.Id] = c;
+                double s; scores.TryGetValue(c.Id, out s);
+                scores[c.Id] = s + keywordWeight / (rrfK + i + 1);
+            }
+            return scores.OrderByDescending(x => x.Value).Take(limit)
+                .Select(x => lookup[x.Key]).ToList();
         }
 
         // =========================================

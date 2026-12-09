@@ -277,6 +277,7 @@
     <Compile Include="ChatbotRepository\RagRepository\SemanticSearch.cs" />
     <Compile Include="ChatbotRepository\RagRepository\LocalVectorStore.cs" />
     <Compile Include="ChatbotRepository\RagRepository\TextChunker.cs" />
+    <Compile Include="ChatbotRepository\RagRepository\Bm25Ranker.cs" />
     <Compile Include="Database\Models\QuestionAnalysis.cs" />
     <Compile Include="Database\Models\ManuModel.cs" />
     <Compile Include="Database\Models\UserMenuModel.cs" />
