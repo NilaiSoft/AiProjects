@@ -693,9 +693,7 @@ namespace AiProjects
 
             // 2. Search in Qdrant
             List<KnowledgeChunk> results =
-                await _qdrant.SearchAsync(
-                    queryEmbedding,
-                    limit: 8);
+                await _qdrant.HybridSearchAsync(question, queryEmbedding, limit: 8);
 
             // 3. Validate results
             List<KnowledgeChunk> relevantResults =

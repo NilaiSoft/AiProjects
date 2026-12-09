@@ -366,6 +366,7 @@
     </Compile>
     <Compile Include="UserControls\ModernMenuRenderer.cs" />
     <Compile Include="Utilitys\ChatWheelMessageFilter.cs" />
+    <Compile Include="Utilitys\Bm25Ranker.cs" />
     <Compile Include="Utilitys\TextNormalizer.cs" />
     <Compile Include="Utilitys\ControlHelper.cs" />
     <Compile Include="Utilitys\Utilitys.cs" />
