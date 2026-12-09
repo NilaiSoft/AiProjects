@@ -83,7 +83,8 @@ namespace AiProjects
                 results.Add(new SearchResult
                 {
                     Chunk = chunk,
-                    Score = similarity
+                    Score = similarity,
+                    SemanticScore = similarity
                 });
             }
 
@@ -201,6 +202,10 @@ namespace AiProjects
             // 4. Semantic Search
             var semanticResults = new List<(int Index, double Score)>();
 
+            // Cosine score of every valid chunk (before the candidate cut),
+            // so that keyword-only hits still carry their real similarity.
+            var semanticScoreByIndex = new Dictionary<int, double>();
+
             foreach (var item in documents)
             {
                 var embedding = item.Chunk.Embedding;
@@ -228,6 +233,7 @@ namespace AiProjects
                     continue;
 
                 semanticResults.Add((item.Index, score));
+                semanticScoreByIndex[item.Index] = score;
             }
 
             semanticResults = semanticResults
@@ -270,6 +276,10 @@ namespace AiProjects
                     currentScore + 1.0 / (rrfK + i + 1);
             }
 
+            var keywordScoreByIndex = keywordResults.ToDictionary(
+                x => x.Index,
+                x => x.Score);
+
             // 7. Final ranking
             var chunkLookup = documents.ToDictionary(
                 x => x.Index,
@@ -278,10 +288,21 @@ namespace AiProjects
             return fusedScores
                 .OrderByDescending(x => x.Value)
                 .Take(topK)
-                .Select(x => new SearchResult
+                .Select(x =>
                 {
-                    Chunk = chunkLookup[x.Key],
-                    Score = x.Value
+                    double semanticScore;
+                    double keywordScore;
+
+                    semanticScoreByIndex.TryGetValue(x.Key, out semanticScore);
+                    keywordScoreByIndex.TryGetValue(x.Key, out keywordScore);
+
+                    return new SearchResult
+                    {
+                        Chunk = chunkLookup[x.Key],
+                        Score = x.Value,
+                        SemanticScore = semanticScore,
+                        KeywordScore = keywordScore
+                    };
                 })
                 .ToList();
         }

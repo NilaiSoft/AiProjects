@@ -16,7 +16,7 @@ namespace AiProjects
         private readonly JavaScriptSerializer _serializer;
 
         private const string CollectionName = "knowledge_base";
-        private const string BaseUrl = "http://localhost:6333";
+        private static readonly string BaseUrl = RagSettings.QdrantBaseUrl;
 
         public QdrantService()
         {

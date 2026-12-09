@@ -10,11 +10,11 @@ namespace AiProjects
     {
         private readonly HttpClient _client;
 
-        private const string Url =
-            "http://127.0.0.1:11434/api/generate";
+        private static readonly string Url =
+            RagSettings.OllamaGenerateUrl;
 
-        private const string Model =
-            "llama3.1:8b";
+        private static readonly string Model =
+            RagSettings.ChatModel;
 
         public OllamaChat()
         {

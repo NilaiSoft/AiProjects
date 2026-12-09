@@ -10,14 +10,14 @@ namespace AiProjects
     {
         private readonly HttpClient _client;
 
-        private const string Url =
-              "http://127.0.0.1:11434/api/embeddings";
+        private static readonly string Url =
+              RagSettings.OllamaEmbeddingUrl;
 
         //Taghire Port Ollama => Wun + R => sysdm.cpl => Advanced => Environment Variable 
         //=> User variables for 494250 => New => Variable name = OLLAMA_HOST , Variable value = 127.0.0.1:11434
 
-        private const string Model =
-            "nomic-embed:latest";
+        private static readonly string Model =
+            RagSettings.EmbeddingModel;
 
 
         public OllamaEmbedding()

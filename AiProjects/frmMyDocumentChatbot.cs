@@ -24,12 +24,12 @@ namespace AiProjects
         private ChatConversation _currentChat;
 
 
-        private const string OllamaUrl =
-            "http://127.0.0.1:11434/api/chat";
+        private static readonly string OllamaUrl =
+            RagSettings.OllamaChatUrl;
 
 
-        private const string Model =
-            "llama3.1:8b";
+        private static readonly string Model =
+            RagSettings.ChatModel;
 
 
         // =========================================

@@ -26,10 +26,10 @@ namespace AiProjects
         private ChatConversation _currentChat;
 
 
-        private const string OllamaUrl = "http://127.0.0.1:11434/api/chat";
+        private static readonly string OllamaUrl = RagSettings.OllamaChatUrl;
 
 
-        private const string Model = "llama3.1:8b";
+        private static readonly string Model = RagSettings.ChatModel;
 
         private string databaseFile { get; set; }
 
@@ -702,7 +702,9 @@ namespace AiProjects
                 results?
                     .Where(x =>
                         x != null &&
-                        !string.IsNullOrWhiteSpace(x.Content))
+                        !string.IsNullOrWhiteSpace(x.Content) &&
+                        (RagSettings.QdrantMinScore <= 0 ||
+                         x.SimilarityScore >= RagSettings.QdrantMinScore))
                     .ToList()
                 ?? new List<KnowledgeChunk>();
 

@@ -71,10 +71,18 @@ namespace AiProjects
             // SEARCH
             // =========================================
 
+            // Hybrid = BM25 + vector (RRF). Falls back to vector-only
+            // when Rag.UseHybridSearch is false in App.config.
             List<SearchResult> results =
-                await _search.SearchWithScoreAsync(
-                    question,
-                    topK);
+                RagSettings.UseHybridSearch
+                    ? await _search.HybridSearchAsync(
+                        question,
+                        topK,
+                        RagSettings.CandidateCount)
+                    : await _search.SearchWithScoreAsync(
+                        question,
+                        topK,
+                        RagSettings.CandidateCount);
 
 
             if (
@@ -92,7 +100,18 @@ namespace AiProjects
             // SCORE FILTER
             // =========================================
 
-            const double minimumScore = 0.65;
+            // The gate uses the cosine similarity (SemanticScore), not the
+            // fused RRF Score, because RRF values are tiny and only meant
+            // for ordering. A chunk that also matched by keywords (BM25)
+            // may pass with a slightly lower similarity.
+
+            double minimumScore =
+                RagSettings.MinSemanticScore;
+
+            double minimumScoreWithKeyword =
+                Math.Min(
+                    minimumScore,
+                    RagSettings.MinSemanticScoreWithKeywordMatch);
 
 
             List<SearchResult> filteredResults =
@@ -100,7 +119,9 @@ namespace AiProjects
                     x =>
                         x != null &&
                         x.Chunk != null &&
-                        x.Score >= minimumScore);
+                        (x.SemanticScore >= minimumScore ||
+                         (x.KeywordScore > 0 &&
+                          x.SemanticScore >= minimumScoreWithKeyword)));
 
 
             if (
