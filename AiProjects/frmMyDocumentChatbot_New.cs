@@ -696,7 +696,9 @@ namespace AiProjects
                 await _qdrant.HybridSearchAsync(
                     question,
                     queryEmbedding,
-                    limit: 8);
+                    limit: 8,
+                    options: null,
+                    log: msg => System.Diagnostics.Debug.WriteLine(msg));
 
             // 3. Validate results
             List<KnowledgeChunk> relevantResults =

@@ -256,36 +256,113 @@ namespace AiProjects
             return all;
         }
 
+        /// <summary>
+        /// Hybrid retrieval that returns only chunks which are really relevant.
+        ///  - Dense: cosine must be >= MinSemanticScore AND within SemanticMargin of the best hit.
+        ///  - Keyword: BM25 with stop words, IDF-weighted coverage and a relative-score cut.
+        ///  - Fusion: weighted RRF is used only to ORDER the chunks that already passed.
+        /// An empty list means "nothing relevant in the documents".
+        /// </summary>
         public async Task<List<KnowledgeChunk>> HybridSearchAsync(
-            string query, float[] vector, int limit = 8,
-            int candidateCount = 30, float minSemanticScore = 0.55f)
+            string query,
+            float[] vector,
+            int limit = 8,
+            RetrievalOptions options = null,
+            Action<string> log = null)
         {
-            var semantic = (await SearchAsync(vector, candidateCount))
-                .Where(c => c.SimilarityScore >= minSemanticScore).ToList();
-            var allChunks = await ScrollAllAsync();
-            var keyword = Bm25Ranker.Rank(query, allChunks, candidateCount);
+            if (options == null) options = RetrievalOptions.FromConfig();
 
+            // 1) Dense candidates, then the relevance gate
+            List<KnowledgeChunk> dense = await SearchAsync(vector, options.CandidateCount);
+            List<KnowledgeChunk> semantic = SelectRelevantSemantic(dense, options, log);
+
+            // 2) Keyword candidates with their own gate
+            List<KnowledgeChunk> allChunks = await ScrollAllAsync();
+            List<KnowledgeChunk> keyword = Bm25Ranker
+                .RankDetailed(query, allChunks, options, log)
+                .Select(h => h.Chunk)
+                .ToList();
+
+            // 3) Weighted RRF (ordering only)
             const int rrfK = 60;
-            const double semanticWeight = 1.0;
-            const double keywordWeight = 0.5;
             var scores = new Dictionary<string, double>();
             var lookup = new Dictionary<string, KnowledgeChunk>();
 
             for (int i = 0; i < semantic.Count; i++)
             {
-                var c = semantic[i]; lookup[c.Id] = c;
+                KnowledgeChunk c = semantic[i];
+                lookup[c.Id] = c;
                 double s; scores.TryGetValue(c.Id, out s);
-                scores[c.Id] = s + semanticWeight / (rrfK + i + 1);
+                scores[c.Id] = s + options.SemanticWeight / (rrfK + i + 1);
             }
+
             for (int i = 0; i < keyword.Count; i++)
             {
-                var c = keyword[i];
+                KnowledgeChunk c = keyword[i];
                 if (!lookup.ContainsKey(c.Id)) lookup[c.Id] = c;
                 double s; scores.TryGetValue(c.Id, out s);
-                scores[c.Id] = s + keywordWeight / (rrfK + i + 1);
+                scores[c.Id] = s + options.KeywordWeight / (rrfK + i + 1);
             }
-            return scores.OrderByDescending(x => x.Value).Take(limit)
-                .Select(x => lookup[x.Key]).ToList();
+
+            List<KnowledgeChunk> final = scores
+                .OrderByDescending(x => x.Value)
+                .Take(limit)
+                .Select(x => lookup[x.Key])
+                .ToList();
+
+            if (log != null)
+            {
+                log("[HYBRID] final " + final.Count + " chunk(s)" +
+                    (final.Count == 0 ? " -> nothing relevant" : ""));
+            }
+
+            return final;
+        }
+
+        private static List<KnowledgeChunk> SelectRelevantSemantic(
+            List<KnowledgeChunk> dense,
+            RetrievalOptions options,
+            Action<string> log)
+        {
+            var selected = new List<KnowledgeChunk>();
+
+            if (dense == null || dense.Count == 0) return selected;
+
+            List<KnowledgeChunk> ordered = dense
+                .Where(c => c != null)
+                .OrderByDescending(c => c.SimilarityScore)
+                .ToList();
+
+            if (ordered.Count == 0) return selected;
+
+            double best = ordered[0].SimilarityScore;
+            double cut = Math.Max(options.MinSemanticScore, best - options.SemanticMargin);
+
+            if (log != null)
+            {
+                log("[DENSE] best=" + best.ToString("0.000") +
+                    " min=" + options.MinSemanticScore.ToString("0.00") +
+                    " margin=" + options.SemanticMargin.ToString("0.00") +
+                    " -> cut=" + cut.ToString("0.000"));
+            }
+
+            int shown = 0;
+
+            foreach (KnowledgeChunk c in ordered)
+            {
+                bool keep = c.SimilarityScore >= cut;
+
+                if (keep) selected.Add(c);
+
+                if (log != null && shown < 10)
+                {
+                    log("[DENSE] " + (keep ? "keep " : "drop ") + c.FileName + "#" + c.ChunkIndex +
+                        " cos=" + c.SimilarityScore.ToString("0.000"));
+                    shown++;
+                }
+            }
+
+            return selected;
         }
 
         // =========================================

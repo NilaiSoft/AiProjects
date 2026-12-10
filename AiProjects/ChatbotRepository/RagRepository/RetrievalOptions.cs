@@ -1,0 +1,109 @@
+using System;
+using System.Configuration;
+using System.Globalization;
+
+namespace AiProjects
+{
+    /// <summary>
+    /// Tunable knobs of the retrieval (search) stage.
+    /// Values come from appSettings (keys "Retrieval.*"); a missing or invalid
+    /// key falls back to the default below.
+    /// </summary>
+    public sealed class RetrievalOptions
+    {
+        /// <summary>How many candidates each ranker (dense / BM25) may contribute.</summary>
+        public int CandidateCount { get; set; }
+
+        /// <summary>
+        /// Absolute floor for the cosine similarity of a dense hit.
+        /// Below this a chunk is never "relevant", however it ranks.
+        /// </summary>
+        public double MinSemanticScore { get; set; }
+
+        /// <summary>
+        /// Relative gate: a dense hit must also be within this distance of the
+        /// best dense hit. Removes the long tail of "least bad" chunks.
+        /// </summary>
+        public double SemanticMargin { get; set; }
+
+        /// <summary>
+        /// Share of the question's informative terms (weighted by IDF) that a
+        /// chunk must contain to count as a keyword (BM25) hit.
+        /// </summary>
+        public double MinKeywordCoverage { get; set; }
+
+        /// <summary>A BM25 hit must reach this fraction of the best BM25 score.</summary>
+        public double MinKeywordRelativeScore { get; set; }
+
+        /// <summary>
+        /// A question term that appears in more than this fraction of all chunks
+        /// is ignored by BM25 (a corpus-specific stop word). Only used when the
+        /// collection has at least 4 chunks.
+        /// </summary>
+        public double MaxTermDocRatio { get; set; }
+
+        /// <summary>Weight of the dense ranker in the RRF fusion.</summary>
+        public double SemanticWeight { get; set; }
+
+        /// <summary>Weight of the BM25 ranker in the RRF fusion.</summary>
+        public double KeywordWeight { get; set; }
+
+        public RetrievalOptions()
+        {
+            CandidateCount = 30;
+            MinSemanticScore = 0.55;
+            SemanticMargin = 0.12;
+            MinKeywordCoverage = 0.5;
+            MinKeywordRelativeScore = 0.30;
+            MaxTermDocRatio = 0.5;
+            SemanticWeight = 1.0;
+            KeywordWeight = 0.5;
+        }
+
+        public static RetrievalOptions FromConfig()
+        {
+            var o = new RetrievalOptions();
+
+            o.CandidateCount = ReadInt("Retrieval.CandidateCount", o.CandidateCount, 1, 1000);
+            o.MinSemanticScore = ReadDouble("Retrieval.MinSemanticScore", o.MinSemanticScore);
+            o.SemanticMargin = ReadDouble("Retrieval.SemanticMargin", o.SemanticMargin);
+            o.MinKeywordCoverage = ReadDouble("Retrieval.MinKeywordCoverage", o.MinKeywordCoverage);
+            o.MinKeywordRelativeScore = ReadDouble("Retrieval.MinKeywordRelativeScore", o.MinKeywordRelativeScore);
+            o.MaxTermDocRatio = ReadDouble("Retrieval.MaxTermDocRatio", o.MaxTermDocRatio);
+            o.SemanticWeight = ReadDouble("Retrieval.SemanticWeight", o.SemanticWeight);
+            o.KeywordWeight = ReadDouble("Retrieval.KeywordWeight", o.KeywordWeight);
+
+            return o;
+        }
+
+        private static int ReadInt(string key, int defaultValue, int min, int max)
+        {
+            int parsed;
+
+            if (!int.TryParse(
+                    ConfigurationManager.AppSettings[key],
+                    NumberStyles.Integer,
+                    CultureInfo.InvariantCulture,
+                    out parsed))
+                return defaultValue;
+
+            return Math.Max(min, Math.Min(max, parsed));
+        }
+
+        private static double ReadDouble(string key, double defaultValue)
+        {
+            double parsed;
+
+            if (!double.TryParse(
+                    ConfigurationManager.AppSettings[key],
+                    NumberStyles.Float,
+                    CultureInfo.InvariantCulture,
+                    out parsed) ||
+                double.IsNaN(parsed) ||
+                double.IsInfinity(parsed))
+                return defaultValue;
+
+            return parsed;
+        }
+    }
+}
