@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -215,8 +216,8 @@ namespace AiProjects
 
                 if (coverage < options.MinKeywordCoverage)
                 {
-                    Log(log, "[BM25] drop " + Name(docs[i]) + ": coverage " + coverage.ToString("0.00") +
-                        " < " + options.MinKeywordCoverage.ToString("0.00") +
+                    Log(log, "[BM25] drop " + Name(docs[i]) + ": coverage " + coverage.ToString("0.00", CultureInfo.InvariantCulture) +
+                        " < " + options.MinKeywordCoverage.ToString("0.00", CultureInfo.InvariantCulture) +
                         " (matched: " + string.Join(",", matched) + ")");
                     continue;
                 }
@@ -242,8 +243,8 @@ namespace AiProjects
             {
                 if (hit.Score < best * options.MinKeywordRelativeScore)
                 {
-                    Log(log, "[BM25] drop " + Name(hit.Chunk) + ": score " + hit.Score.ToString("0.00") +
-                        " is far below best " + best.ToString("0.00"));
+                    Log(log, "[BM25] drop " + Name(hit.Chunk) + ": score " + hit.Score.ToString("0.00", CultureInfo.InvariantCulture) +
+                        " is far below best " + best.ToString("0.00", CultureInfo.InvariantCulture));
                     continue;
                 }
 
@@ -254,8 +255,8 @@ namespace AiProjects
 
             foreach (Bm25Hit hit in result)
             {
-                Log(log, "[BM25] keep " + Name(hit.Chunk) + ": score " + hit.Score.ToString("0.00") +
-                    ", coverage " + hit.Coverage.ToString("0.00") +
+                Log(log, "[BM25] keep " + Name(hit.Chunk) + ": score " + hit.Score.ToString("0.00", CultureInfo.InvariantCulture) +
+                    ", coverage " + hit.Coverage.ToString("0.00", CultureInfo.InvariantCulture) +
                     ", terms " + string.Join(",", hit.MatchedTerms));
             }
 

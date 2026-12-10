@@ -289,9 +289,15 @@ namespace AiProjects
 
             var denseById = new Dictionary<string, KnowledgeChunk>();
 
-            foreach (float[] queryVector in queryVectors)
+            for (int q = 0; q < queryVectors.Count; q++)
             {
-                List<KnowledgeChunk> hits = await SearchAsync(queryVector, options.CandidateCount);
+                List<KnowledgeChunk> hits = await SearchAsync(queryVectors[q], options.CandidateCount);
+
+                if (log != null)
+                {
+                    log("[DENSE] query #" + q + (q == 0 ? " (original)" : " (translated)") +
+                        ": " + hits.Count + " candidate(s) from Qdrant");
+                }
 
                 foreach (KnowledgeChunk hit in hits)
                 {
@@ -374,10 +380,10 @@ namespace AiProjects
 
             if (log != null)
             {
-                log("[DENSE] best=" + best.ToString("0.000") +
-                    " min=" + options.MinSemanticScore.ToString("0.00") +
-                    " margin=" + options.SemanticMargin.ToString("0.00") +
-                    " -> cut=" + cut.ToString("0.000"));
+                log("[DENSE] best=" + best.ToString("0.000", CultureInfo.InvariantCulture) +
+                    " min=" + options.MinSemanticScore.ToString("0.00", CultureInfo.InvariantCulture) +
+                    " margin=" + options.SemanticMargin.ToString("0.00", CultureInfo.InvariantCulture) +
+                    " -> cut=" + cut.ToString("0.000", CultureInfo.InvariantCulture));
             }
 
             int shown = 0;
@@ -391,7 +397,7 @@ namespace AiProjects
                 if (log != null && shown < 10)
                 {
                     log("[DENSE] " + (keep ? "keep " : "drop ") + c.FileName + "#" + c.ChunkIndex +
-                        " cos=" + c.SimilarityScore.ToString("0.000"));
+                        " cos=" + c.SimilarityScore.ToString("0.000", CultureInfo.InvariantCulture));
                     shown++;
                 }
             }

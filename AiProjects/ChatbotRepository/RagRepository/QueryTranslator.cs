@@ -56,6 +56,7 @@ namespace AiProjects
                 { "model", options.TranslationModel },
                 { "prompt", prompt },
                 { "stream", false },
+                { "keep_alive", "30m" },
                 {
                     "options",
                     new Dictionary<string, object>

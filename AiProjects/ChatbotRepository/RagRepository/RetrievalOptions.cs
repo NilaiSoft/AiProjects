@@ -74,7 +74,7 @@ namespace AiProjects
             KeywordWeight = 0.5;
             CrossLingual = true;
             TranslationModel = "llama3.1:8b";
-            TranslationTimeoutSeconds = 30;
+            TranslationTimeoutSeconds = 120;
             OllamaBaseUrl = "http://127.0.0.1:11434";
         }
 
