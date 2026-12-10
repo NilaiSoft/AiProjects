@@ -268,12 +268,46 @@ namespace AiProjects
             float[] vector,
             int limit = 8,
             RetrievalOptions options = null,
-            Action<string> log = null)
+            Action<string> log = null,
+            IList<float[]> extraVectors = null)
         {
             if (options == null) options = RetrievalOptions.FromConfig();
 
-            // 1) Dense candidates, then the relevance gate
-            List<KnowledgeChunk> dense = await SearchAsync(vector, options.CandidateCount);
+            // 1) Dense candidates from the question vector and, optionally, extra vectors
+            //    (e.g. the translated question). A chunk keeps its BEST cosine score, so a
+            //    document in the other language is judged against the matching-language query.
+            var queryVectors = new List<float[]>();
+            queryVectors.Add(vector);
+
+            if (extraVectors != null)
+            {
+                foreach (float[] extra in extraVectors)
+                {
+                    if (extra != null && extra.Length > 0) queryVectors.Add(extra);
+                }
+            }
+
+            var denseById = new Dictionary<string, KnowledgeChunk>();
+
+            foreach (float[] queryVector in queryVectors)
+            {
+                List<KnowledgeChunk> hits = await SearchAsync(queryVector, options.CandidateCount);
+
+                foreach (KnowledgeChunk hit in hits)
+                {
+                    if (hit == null) continue;
+
+                    KnowledgeChunk existing;
+
+                    if (!denseById.TryGetValue(hit.Id, out existing) ||
+                        hit.SimilarityScore > existing.SimilarityScore)
+                    {
+                        denseById[hit.Id] = hit;
+                    }
+                }
+            }
+
+            List<KnowledgeChunk> dense = denseById.Values.ToList();
             List<KnowledgeChunk> semantic = SelectRelevantSemantic(dense, options, log);
 
             // 2) Keyword candidates with their own gate

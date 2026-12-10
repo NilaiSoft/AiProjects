@@ -42,6 +42,20 @@ namespace AiProjects
         /// </summary>
         public double MaxTermDocRatio { get; set; }
 
+        /// <summary>
+        /// Also search with the question translated Persian &lt;-&gt; English, so documents in
+        /// the other language are found too (costs one short LLM call per question).
+        /// </summary>
+        public bool CrossLingual { get; set; }
+
+        /// <summary>Ollama chat model used for the translation.</summary>
+        public string TranslationModel { get; set; }
+
+        /// <summary>Seconds to wait for the translation before searching without it.</summary>
+        public int TranslationTimeoutSeconds { get; set; }
+
+        public string OllamaBaseUrl { get; set; }
+
         /// <summary>Weight of the dense ranker in the RRF fusion.</summary>
         public double SemanticWeight { get; set; }
 
@@ -58,6 +72,10 @@ namespace AiProjects
             MaxTermDocRatio = 0.5;
             SemanticWeight = 1.0;
             KeywordWeight = 0.5;
+            CrossLingual = true;
+            TranslationModel = "llama3.1:8b";
+            TranslationTimeoutSeconds = 30;
+            OllamaBaseUrl = "http://127.0.0.1:11434";
         }
 
         public static RetrievalOptions FromConfig()
@@ -72,8 +90,28 @@ namespace AiProjects
             o.MaxTermDocRatio = ReadDouble("Retrieval.MaxTermDocRatio", o.MaxTermDocRatio);
             o.SemanticWeight = ReadDouble("Retrieval.SemanticWeight", o.SemanticWeight);
             o.KeywordWeight = ReadDouble("Retrieval.KeywordWeight", o.KeywordWeight);
+            o.CrossLingual = ReadBool("Retrieval.CrossLingual", o.CrossLingual);
+            o.TranslationModel = ReadString("Retrieval.TranslationModel", o.TranslationModel);
+            o.TranslationTimeoutSeconds = ReadInt("Retrieval.TranslationTimeoutSeconds", o.TranslationTimeoutSeconds, 1, 300);
+            o.OllamaBaseUrl = ReadString("Retrieval.OllamaBaseUrl", o.OllamaBaseUrl);
 
             return o;
+        }
+
+        private static string ReadString(string key, string defaultValue)
+        {
+            string value = ConfigurationManager.AppSettings[key];
+
+            return string.IsNullOrWhiteSpace(value) ? defaultValue : value.Trim();
+        }
+
+        private static bool ReadBool(string key, bool defaultValue)
+        {
+            bool parsed;
+
+            return bool.TryParse(ConfigurationManager.AppSettings[key], out parsed)
+                ? parsed
+                : defaultValue;
         }
 
         private static int ReadInt(string key, int defaultValue, int min, int max)

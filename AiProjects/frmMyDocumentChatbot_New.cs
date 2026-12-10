@@ -691,14 +691,42 @@ namespace AiProjects
                 throw new Exception("ساخت Embedding برای سؤال ناموفق بود.");
             }
 
-            // 2. Search in Qdrant
+            // 2. Search in Qdrant. The question is also translated (Persian <-> English)
+            //    and embedded, so documents written in the other language can match too.
+            Action<string> ragLog = msg => System.Diagnostics.Debug.WriteLine(msg);
+            RetrievalOptions retrievalOptions = RetrievalOptions.FromConfig();
+            var translatedVectors = new List<float[]>();
+
+            if (retrievalOptions.CrossLingual)
+            {
+                string translatedQuestion =
+                    await QueryTranslator.TranslateAsync(question, retrievalOptions, ragLog);
+
+                if (!string.IsNullOrWhiteSpace(translatedQuestion))
+                {
+                    try
+                    {
+                        float[] translatedEmbedding =
+                            await _embedding.CreateEmbeddingAsync(translatedQuestion);
+
+                        if (translatedEmbedding != null && translatedEmbedding.Length > 0)
+                            translatedVectors.Add(translatedEmbedding);
+                    }
+                    catch (Exception ex)
+                    {
+                        ragLog("[XLING] embedding of the translation failed: " + ex.Message);
+                    }
+                }
+            }
+
             List<KnowledgeChunk> results =
                 await _qdrant.HybridSearchAsync(
                     question,
                     queryEmbedding,
                     limit: 8,
-                    options: null,
-                    log: msg => System.Diagnostics.Debug.WriteLine(msg));
+                    options: retrievalOptions,
+                    log: ragLog,
+                    extraVectors: translatedVectors);
 
             // 3. Validate results
             List<KnowledgeChunk> relevantResults =

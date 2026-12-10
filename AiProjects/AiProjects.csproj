@@ -280,6 +280,7 @@
     <Compile Include="ChatbotRepository\RagRepository\TextChunker.cs" />
     <Compile Include="ChatbotRepository\RagRepository\Bm25Ranker.cs" />
     <Compile Include="ChatbotRepository\RagRepository\RetrievalOptions.cs" />
+    <Compile Include="ChatbotRepository\RagRepository\QueryTranslator.cs" />
     <Compile Include="Database\Models\QuestionAnalysis.cs" />
     <Compile Include="Database\Models\ManuModel.cs" />
     <Compile Include="Database\Models\UserMenuModel.cs" />
