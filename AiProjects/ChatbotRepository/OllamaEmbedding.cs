@@ -16,8 +16,8 @@ namespace AiProjects
         //Taghire Port Ollama => Wun + R => sysdm.cpl => Advanced => Environment Variable 
         //=> User variables for 494250 => New => Variable name = OLLAMA_HOST , Variable value = 127.0.0.1:11434
 
-        private const string Model =
-            "nomic-embed:latest";
+        private const string Model = "bge-m3:latest";
+        //"nomic-embed:latest";
 
 
         public OllamaEmbedding()

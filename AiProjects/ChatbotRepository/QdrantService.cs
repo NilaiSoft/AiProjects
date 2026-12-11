@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Text;
@@ -208,6 +209,200 @@ namespace AiProjects
             }
 
             return chunks;
+        }
+
+        // =========================================
+        // 3.1 HYBRID SEARCH (Semantic + BM25 via RRF)
+        // =========================================
+
+        public async Task<List<KnowledgeChunk>> ScrollAllAsync(int pageSize = 256)
+        {
+            var all = new List<KnowledgeChunk>();
+            object offset = null;
+            while (true)
+            {
+                var body = new Dictionary<string, object>
+                {
+                    { "limit", pageSize },
+                    { "with_payload", true },
+                    { "with_vector", false }
+                };
+                if (offset != null) body["offset"] = offset;
+
+                string json = await SendJsonAsync(HttpMethod.Post,
+                    "/collections/" + CollectionName + "/points/scroll", body);
+                var root = _serializer.DeserializeObject(json) as Dictionary<string, object>;
+                var result = GetDictionary(root, "result");
+                var points = GetArray(result, "points");
+                foreach (var item in points)
+                {
+                    var point = item as Dictionary<string, object>;
+                    var payload = GetDictionary(point, "payload");
+                    if (payload == null) continue;
+                    all.Add(new KnowledgeChunk
+                    {
+                        Id = GetString(point, "id"),
+                        FileName = GetString(payload, "file_name"),
+                        BatchId = GetString(payload, "batch_id"),
+                        ChunkIndex = GetInt(payload, "chunk_index"),
+                        Content = GetString(payload, "content"),
+                        Date = GetDate(payload, "date")
+                    });
+                }
+                offset = result != null && result.ContainsKey("next_page_offset")
+                    ? result["next_page_offset"] : null;
+                if (offset == null) break;
+            }
+            return all;
+        }
+
+        /// <summary>
+        /// Hybrid retrieval that returns only chunks which are really relevant.
+        ///  - Dense: cosine must be >= MinSemanticScore AND within SemanticMargin of the best hit.
+        ///  - Keyword: BM25 with stop words, IDF-weighted coverage and a relative-score cut.
+        ///  - Fusion: weighted RRF is used only to ORDER the chunks that already passed.
+        /// An empty list means "nothing relevant in the documents".
+        /// </summary>
+        public async Task<List<KnowledgeChunk>> HybridSearchAsync(
+            string query,
+            float[] vector,
+            int limit = 8,
+            RetrievalOptions options = null,
+            Action<string> log = null,
+            IList<float[]> extraVectors = null)
+        {
+            if (options == null) options = RetrievalOptions.FromConfig();
+
+            // 1) Dense candidates from the question vector and, optionally, extra vectors
+            //    (e.g. the translated question). A chunk keeps its BEST cosine score, so a
+            //    document in the other language is judged against the matching-language query.
+            var queryVectors = new List<float[]>();
+            queryVectors.Add(vector);
+
+            if (extraVectors != null)
+            {
+                foreach (float[] extra in extraVectors)
+                {
+                    if (extra != null && extra.Length > 0) queryVectors.Add(extra);
+                }
+            }
+
+            var denseById = new Dictionary<string, KnowledgeChunk>();
+
+            for (int q = 0; q < queryVectors.Count; q++)
+            {
+                List<KnowledgeChunk> hits = await SearchAsync(queryVectors[q], options.CandidateCount);
+
+                if (log != null)
+                {
+                    log("[DENSE] query #" + q + (q == 0 ? " (original)" : " (translated)") +
+                        ": " + hits.Count + " candidate(s) from Qdrant");
+                }
+
+                foreach (KnowledgeChunk hit in hits)
+                {
+                    if (hit == null) continue;
+
+                    KnowledgeChunk existing;
+
+                    if (!denseById.TryGetValue(hit.Id, out existing) ||
+                        hit.SimilarityScore > existing.SimilarityScore)
+                    {
+                        denseById[hit.Id] = hit;
+                    }
+                }
+            }
+
+            List<KnowledgeChunk> dense = denseById.Values.ToList();
+            List<KnowledgeChunk> semantic = SelectRelevantSemantic(dense, options, log);
+
+            // 2) Keyword candidates with their own gate
+            List<KnowledgeChunk> allChunks = await ScrollAllAsync();
+            List<KnowledgeChunk> keyword = Bm25Ranker
+                .RankDetailed(query, allChunks, options, log)
+                .Select(h => h.Chunk)
+                .ToList();
+
+            // 3) Weighted RRF (ordering only)
+            const int rrfK = 60;
+            var scores = new Dictionary<string, double>();
+            var lookup = new Dictionary<string, KnowledgeChunk>();
+
+            for (int i = 0; i < semantic.Count; i++)
+            {
+                KnowledgeChunk c = semantic[i];
+                lookup[c.Id] = c;
+                double s; scores.TryGetValue(c.Id, out s);
+                scores[c.Id] = s + options.SemanticWeight / (rrfK + i + 1);
+            }
+
+            for (int i = 0; i < keyword.Count; i++)
+            {
+                KnowledgeChunk c = keyword[i];
+                if (!lookup.ContainsKey(c.Id)) lookup[c.Id] = c;
+                double s; scores.TryGetValue(c.Id, out s);
+                scores[c.Id] = s + options.KeywordWeight / (rrfK + i + 1);
+            }
+
+            List<KnowledgeChunk> final = scores
+                .OrderByDescending(x => x.Value)
+                .Take(limit)
+                .Select(x => lookup[x.Key])
+                .ToList();
+
+            if (log != null)
+            {
+                log("[HYBRID] final " + final.Count + " chunk(s)" +
+                    (final.Count == 0 ? " -> nothing relevant" : ""));
+            }
+
+            return final;
+        }
+
+        private static List<KnowledgeChunk> SelectRelevantSemantic(
+            List<KnowledgeChunk> dense,
+            RetrievalOptions options,
+            Action<string> log)
+        {
+            var selected = new List<KnowledgeChunk>();
+
+            if (dense == null || dense.Count == 0) return selected;
+
+            List<KnowledgeChunk> ordered = dense
+                .Where(c => c != null)
+                .OrderByDescending(c => c.SimilarityScore)
+                .ToList();
+
+            if (ordered.Count == 0) return selected;
+
+            double best = ordered[0].SimilarityScore;
+            double cut = Math.Max(options.MinSemanticScore, best - options.SemanticMargin);
+
+            if (log != null)
+            {
+                log("[DENSE] best=" + best.ToString("0.000", CultureInfo.InvariantCulture) +
+                    " min=" + options.MinSemanticScore.ToString("0.00", CultureInfo.InvariantCulture) +
+                    " margin=" + options.SemanticMargin.ToString("0.00", CultureInfo.InvariantCulture) +
+                    " -> cut=" + cut.ToString("0.000", CultureInfo.InvariantCulture));
+            }
+
+            int shown = 0;
+
+            foreach (KnowledgeChunk c in ordered)
+            {
+                bool keep = c.SimilarityScore >= cut;
+
+                if (keep) selected.Add(c);
+
+                if (log != null && shown < 10)
+                {
+                    log("[DENSE] " + (keep ? "keep " : "drop ") + c.FileName + "#" + c.ChunkIndex +
+                        " cos=" + c.SimilarityScore.ToString("0.000", CultureInfo.InvariantCulture));
+                    shown++;
+                }
+            }
+
+            return selected;
         }
 
         // =========================================
