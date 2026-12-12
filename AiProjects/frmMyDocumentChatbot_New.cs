@@ -969,11 +969,17 @@ namespace AiProjects
 
                     return ParseCloudAnswer(cloudText);
                 }
-                // اگر Ollama انتخاب شده باشد، کد قبلی بدون تغییر ادامه پیدا می‌کند.
+                // Ollama: آدرس و مدل از فرم تنظیمات خوانده می‌شود.
+                string llmError = llm.Validate();
+                if (llmError != null)
+                    throw new Exception(llmError);
+
+                string ollamaChatUrl =
+                    LlmSettings.OllamaBaseUrl(llm.OllamaUrl) + "/api/chat";
 
                 var request = new OllamaRequest
                 {
-                    model = Model,
+                    model = llm.OllamaModel,
                     messages = messages,
                     stream = false,
                     format = "json",
@@ -995,10 +1001,10 @@ namespace AiProjects
                 string json = serializer.Serialize(request);
 
                 System.Diagnostics.Debug.WriteLine(
-                    $"Ollama URL: {OllamaUrl}");
+                    $"Ollama URL: {ollamaChatUrl}");
 
                 System.Diagnostics.Debug.WriteLine(
-                    $"Model: {Model}");
+                    $"Model: {llm.OllamaModel}");
 
                 System.Diagnostics.Debug.WriteLine(
                     $"Messages: {messages.Count}");
@@ -1012,7 +1018,7 @@ namespace AiProjects
                 using (var content = new StringContent(
                     json, Encoding.UTF8, "application/json"))
                 using (HttpResponseMessage response =
-                    await _httpClient.PostAsync(OllamaUrl, content))
+                    await _httpClient.PostAsync(ollamaChatUrl, content))
                 {
                     string responseJson =
                         await response.Content.ReadAsStringAsync();
