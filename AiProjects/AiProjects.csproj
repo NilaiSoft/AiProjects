@@ -79,6 +79,7 @@
     </Reference>
     <Reference Include="System" />
     <Reference Include="System.Configuration" />
+    <Reference Include="System.Security" />
     <Reference Include="System.AppContext, Version=4.1.1.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
       <HintPath>..\packages\System.AppContext.4.3.0\lib\net463\System.AppContext.dll</HintPath>
       <Private>True</Private>
@@ -272,6 +273,8 @@
     <Compile Include="ChatbotRepository\Model\KnowledgeDocument.cs" />
     <Compile Include="ChatbotRepository\Model\KnowledgeChunk.cs" />
     <Compile Include="ChatbotRepository\QdrantService.cs" />
+    <Compile Include="ChatbotRepository\LlmSettings.cs" />
+    <Compile Include="ChatbotRepository\LlmChatClient.cs" />
     <Compile Include="ChatbotRepository\RagRepository\RagService.cs" />
     <Compile Include="ChatbotRepository\RagRepository\OllamaChat.cs" />
     <Compile Include="ChatbotRepository\RagRepository\KnowledgeIndexer.cs" />
@@ -293,6 +296,9 @@
     </Compile>
     <Compile Include="frmAboutMe.Designer.cs">
       <DependentUpon>frmAboutMe.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmLlmSettings.cs">
+      <SubType>Form</SubType>
     </Compile>
     <Compile Include="frmMyDocumentChatbot_New.cs">
       <SubType>Form</SubType>
