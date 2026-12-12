@@ -59,6 +59,7 @@ namespace AiProjects
         {
             InitializeComponent();
             InitializeRagServices();
+            AddLlmSettingsButton();
             flowLayoutPanel1.AutoScroll = true;
             _chatWheelFilter = new ChatWheelMessageFilter(flowLayoutPanel1);
             Application.AddMessageFilter(_chatWheelFilter);
@@ -844,6 +845,50 @@ namespace AiProjects
             };
         }
 
+        // دکمهٔ «تنظیم مدل» در پایین نوار کناری (بدون دست زدن به Designer)
+        private void AddLlmSettingsButton()
+        {
+            var btn = new Button
+            {
+                Text = "تنظیم مدل زبانی",
+                Dock = DockStyle.Bottom,
+                Height = 43,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.SteelBlue,
+                ForeColor = Color.White
+            };
+
+            btn.Click += (s, e) =>
+            {
+                using (var f = new frmLlmSettings())
+                    f.ShowDialog(this);
+            };
+
+            pnlSidebar.Controls.Add(btn);
+        }
+
+        // مدل‌های ابری گاهی JSON را داخل ```json ... ``` برمی‌گردانند.
+        private BotResponse ParseCloudAnswer(string text)
+        {
+            string t = (text ?? "").Replace("**OUTPUT**", "").Trim();
+
+            int a = t.IndexOf('{');
+            int b = t.LastIndexOf('}');
+
+            if (a >= 0 && b > a)
+                t = t.Substring(a, b - a + 1);
+
+            try
+            {
+                var serializer = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
+                return NormalizeBotResponse(serializer.Deserialize<BotResponse>(t));
+            }
+            catch (Exception)
+            {
+                throw new Exception("خروجی مدل JSON معتبر نبود:\r\n" + text);
+            }
+        }
+
         private async Task<BotResponse> AskOllamaWithRagAsync(
             string question,
             string context,
@@ -910,6 +955,21 @@ namespace AiProjects
                     role = "user",
                     content = userContent
                 });
+
+                // --- انتخاب مدل از فرم تنظیمات ---
+                LlmSettings llm = LlmSettings.Load();
+
+                if (llm.Provider == LlmProvider.OpenRouter)
+                {
+                    var pairs = messages
+                        .Select(m => new KeyValuePair<string, string>(m.role, m.content))
+                        .ToList();
+
+                    string cloudText = await LlmChatClient.ChatAsync(llm, pairs, 180);
+
+                    return ParseCloudAnswer(cloudText);
+                }
+                // اگر Ollama انتخاب شده باشد، کد قبلی بدون تغییر ادامه پیدا می‌کند.
 
                 var request = new OllamaRequest
                 {
