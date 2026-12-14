@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -13,8 +13,9 @@ using System.Web.Script.Serialization;
 namespace AiProjects
 {
     /// <summary>
-    /// One entry point to ask the chat model chosen in <see cref="LlmSettings"/>,
-    /// whether it is a local Ollama model or OpenRouter. Not used by the existing forms yet.
+    /// One entry point to ask any model of <see cref="LlmSettings"/>:
+    /// an OpenAI-compatible API (address ending in /chat/completions, e.g. OpenRouter)
+    /// or Ollama (any other address). The API key, when present, is sent as a Bearer token.
     /// </summary>
     public static class LlmChatClient
     {
@@ -27,34 +28,32 @@ namespace AiProjects
         /// <param name="messages">(role, content) pairs; role = system | user | assistant.</param>
         /// <returns>The text of the model's answer.</returns>
         public static async Task<string> ChatAsync(
-            LlmSettings settings,
+            LlmModelEntry model,
             IList<KeyValuePair<string, string>> messages,
             int timeoutSeconds = 120)
         {
-            if (settings == null) throw new ArgumentNullException("settings");
+            if (model == null) throw new ArgumentNullException("model");
             if (messages == null || messages.Count == 0) throw new ArgumentException("messages is empty.");
 
-            string error = settings.Validate();
+            string error = model.Validate();
 
             if (error != null) throw new InvalidOperationException(error);
 
             using (var cts = new CancellationTokenSource(TimeSpan.FromSeconds(timeoutSeconds)))
             {
-                return settings.Provider == LlmProvider.OpenRouter
-                    ? await ChatOpenRouterAsync(settings, messages, cts.Token)
-                    : await ChatOllamaAsync(settings, messages, cts.Token);
+                return await SendAsync(model, messages, cts.Token);
             }
         }
 
         /// <summary>Sends a tiny prompt to check the address, the key and the model name.</summary>
-        public static async Task<string> TestAsync(LlmSettings settings)
+        public static async Task<string> TestAsync(LlmModelEntry model)
         {
             var messages = new List<KeyValuePair<string, string>>
             {
                 new KeyValuePair<string, string>("user", "Reply with the single word: OK")
             };
 
-            string reply = await ChatAsync(settings, messages, 60);
+            string reply = await ChatAsync(model, messages, 60);
 
             return (reply ?? string.Empty).Trim();
         }
@@ -100,61 +99,31 @@ namespace AiProjects
             }
         }
 
-        private static async Task<string> ChatOllamaAsync(
-            LlmSettings settings,
+        private static async Task<string> SendAsync(
+            LlmModelEntry model,
             IList<KeyValuePair<string, string>> messages,
             CancellationToken token)
         {
+            bool openAi = model.IsOpenAiCompatible;
+
             var body = new Dictionary<string, object>
             {
-                { "model", settings.OllamaModel.Trim() },
+                { "model", model.Model.Trim() },
                 { "messages", ToMessageList(messages) },
                 { "stream", false }
             };
 
-            string url = LlmSettings.OllamaBaseUrl(settings.OllamaUrl) + "/api/chat";
+            string url = openAi
+                ? model.Url.Trim()
+                : LlmSettings.OllamaBaseUrl(model.Url) + "/api/chat";
+
+            string label = model.DisplayName;
 
             using (var request = new HttpRequestMessage(HttpMethod.Post, url))
             {
-                request.Content = new StringContent(Serialize(body), Encoding.UTF8, "application/json");
-
-                using (HttpResponseMessage response = await Client.SendAsync(request, token))
-                {
-                    string json = await response.Content.ReadAsStringAsync();
-
-                    if (!response.IsSuccessStatusCode)
-                        throw new Exception("Ollama " + (int)response.StatusCode + ": " + ExtractError(json));
-
-                    var root = new JavaScriptSerializer { MaxJsonLength = int.MaxValue }
-                        .DeserializeObject(json) as Dictionary<string, object>;
-
-                    var message = Get(root, "message") as Dictionary<string, object>;
-                    object content = Get(message, "content");
-
-                    if (content == null)
-                        throw new Exception("پاسخ Ollama متن نداشت.");
-
-                    return content.ToString();
-                }
-            }
-        }
-
-        private static async Task<string> ChatOpenRouterAsync(
-            LlmSettings settings,
-            IList<KeyValuePair<string, string>> messages,
-            CancellationToken token)
-        {
-            var body = new Dictionary<string, object>
-            {
-                { "model", settings.OpenRouterModel.Trim() },
-                { "messages", ToMessageList(messages) },
-                { "stream", false }
-            };
-
-            using (var request = new HttpRequestMessage(HttpMethod.Post, settings.OpenRouterUrl.Trim()))
-            {
-                request.Headers.Authorization =
-                    new AuthenticationHeaderValue("Bearer", settings.ApiKey.Trim());
+                if (model.HasApiKey)
+                    request.Headers.Authorization =
+                        new AuthenticationHeaderValue("Bearer", model.ApiKey.Trim());
 
                 request.Content = new StringContent(Serialize(body), Encoding.UTF8, "application/json");
 
@@ -163,22 +132,31 @@ namespace AiProjects
                     string json = await response.Content.ReadAsStringAsync();
 
                     if (!response.IsSuccessStatusCode)
-                        throw new Exception("OpenRouter " + (int)response.StatusCode + ": " + ExtractError(json));
+                        throw new Exception(label + " " + (int)response.StatusCode + ": " + ExtractError(json));
 
                     var root = new JavaScriptSerializer { MaxJsonLength = int.MaxValue }
                         .DeserializeObject(json) as Dictionary<string, object>;
 
-                    var choices = Get(root, "choices") as IList;
+                    object content;
 
-                    if (choices == null || choices.Count == 0)
-                        throw new Exception("پاسخ OpenRouter شامل choices نبود: " + Shorten(json));
+                    if (openAi)
+                    {
+                        var choices = Get(root, "choices") as IList;
 
-                    var first = choices[0] as Dictionary<string, object>;
-                    var message = Get(first, "message") as Dictionary<string, object>;
-                    object content = Get(message, "content");
+                        if (choices == null || choices.Count == 0)
+                            throw new Exception("پاسخ " + label + " شامل choices نبود: " + Shorten(json));
+
+                        var first = choices[0] as Dictionary<string, object>;
+
+                        content = Get(Get(first, "message") as Dictionary<string, object>, "content");
+                    }
+                    else
+                    {
+                        content = Get(Get(root, "message") as Dictionary<string, object>, "content");
+                    }
 
                     if (content == null)
-                        throw new Exception("پاسخ OpenRouter متن نداشت: " + Shorten(json));
+                        throw new Exception("پاسخ " + label + " متن نداشت: " + Shorten(json));
 
                     return content.ToString();
                 }

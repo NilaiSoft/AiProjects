@@ -1,95 +1,207 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
-using System.Web.Script.Serialization;
+using System.Data.SQLite;
+using System.Windows.Forms;
 
 namespace AiProjects
 {
-    public enum LlmProvider
-    {
-        /// <summary>Local (or LAN) Ollama server.</summary>
-        Ollama = 0,
-
-        /// <summary>OpenRouter (OpenAI-compatible cloud API) with a personal API key.</summary>
-        OpenRouter = 1
-    }
-
     /// <summary>
-    /// Which language model answers the RAG questions.
-    /// Stored per Windows user in %AppData%\AiProjects\llm-settings.json.
-    /// The API key is never written in plain text: it is encrypted with Windows DPAPI
-    /// (current user), so the file is useless on another account or machine.
+    /// One language model the program can talk to: a display name, an address, the model
+    /// name and an optional API key. Nothing about a specific model is hardcoded:
+    /// the user adds as many entries as needed.
+    ///  - Address ending in /chat/completions  -> OpenAI-compatible API (OpenRouter, ...).
+    ///  - Any other address                    -> Ollama (the /api/chat endpoint is added).
+    ///  - API key empty                        -> the model needs no key (e.g. local Ollama).
+    ///  - API key given                        -> it is sent as "Authorization: Bearer ...".
     /// </summary>
-    public sealed class LlmSettings
+    public sealed class LlmModelEntry
     {
-        public const string DefaultOllamaUrl = "http://127.0.0.1:11434";
-        public const string DefaultOllamaModel = "llama3.1:8b";
-        public const string DefaultOpenRouterUrl = "https://openrouter.ai/api/v1/chat/completions";
-        public const string DefaultOpenRouterModel = "openai/gpt-4o-mini";
+        public string Id { get; set; }
 
-        private static readonly byte[] Entropy =
-            Encoding.UTF8.GetBytes("AiProjects.LlmSettings.v1");
+        /// <summary>Title shown in lists. Empty means the model name is shown.</summary>
+        public string Name { get; set; }
 
-        public LlmProvider Provider { get; set; }
+        public string Url { get; set; }
 
-        public string OllamaUrl { get; set; }
+        public string Model { get; set; }
 
-        public string OllamaModel { get; set; }
-
-        public string OpenRouterUrl { get; set; }
-
-        public string OpenRouterModel { get; set; }
-
-        /// <summary>Plain-text key, kept in memory only.</summary>
+        /// <summary>Plain-text key, kept in memory only. Empty = no key needed.</summary>
         public string ApiKey { get; set; }
 
-        public LlmSettings()
+        public LlmModelEntry()
         {
-            Provider = LlmProvider.Ollama;
-            OllamaUrl = DefaultOllamaUrl;
-            OllamaModel = DefaultOllamaModel;
-            OpenRouterUrl = DefaultOpenRouterUrl;
-            OpenRouterModel = DefaultOpenRouterModel;
+            Id = Guid.NewGuid().ToString("N");
+            Name = string.Empty;
+            Url = string.Empty;
+            Model = string.Empty;
             ApiKey = string.Empty;
         }
 
-        public static string FilePath
+        public bool HasApiKey
+        {
+            get { return !string.IsNullOrWhiteSpace(ApiKey); }
+        }
+
+        public bool IsOpenAiCompatible
         {
             get
             {
-                return Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                    "AiProjects",
-                    "llm-settings.json");
+                return (Url ?? string.Empty).Trim().TrimEnd('/')
+                    .EndsWith("/chat/completions", StringComparison.OrdinalIgnoreCase);
             }
         }
 
-        /// <summary>Loads the saved settings; a missing or unreadable file gives the defaults.</summary>
+        public string DisplayName
+        {
+            get
+            {
+                if (!string.IsNullOrWhiteSpace(Name)) return Name.Trim();
+
+                return string.IsNullOrWhiteSpace(Model) ? "(بدون نام)" : Model.Trim();
+            }
+        }
+
+        public override string ToString()
+        {
+            return DisplayName;
+        }
+
+        /// <summary>Returns a (Persian) error message, or null when the entry is usable.</summary>
+        public string Validate()
+        {
+            Uri uri;
+
+            if (!Uri.TryCreate((Url ?? string.Empty).Trim(), UriKind.Absolute, out uri) ||
+                (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
+                return "آدرس معتبر نیست (باید با http:// یا https:// شروع شود).";
+
+            if (string.IsNullOrWhiteSpace(Model))
+                return "نام مدل را وارد کنید.";
+
+            // An API key must not travel over plain http (loopback excepted, e.g. a local proxy).
+            if (HasApiKey && uri.Scheme != Uri.UriSchemeHttps && !uri.IsLoopback)
+                return "وقتی کلید API دارید، آدرس باید https باشد.";
+
+            return null;
+        }
+
+        public LlmModelEntry Clone()
+        {
+            return new LlmModelEntry
+            {
+                Id = Id,
+                Name = Name,
+                Url = Url,
+                Model = Model,
+                ApiKey = ApiKey
+            };
+        }
+    }
+
+    /// <summary>
+    /// The list of models plus the one that answers questions.
+    /// Stored in the project's SQLite file (Data\knowledge.db), table LlmModelSettings.
+    /// API keys are never written in plain text: each one is encrypted with Windows DPAPI
+    /// (current user), so a copied database is useless on another account or machine.
+    /// No active model = the program keeps its old built-in behaviour.
+    /// </summary>
+    public sealed class LlmSettings
+    {
+        private static readonly byte[] Entropy =
+            Encoding.UTF8.GetBytes("AiProjects.LlmSettings.v2");
+
+        public List<LlmModelEntry> Models { get; private set; }
+
+        public string ActiveId { get; set; }
+
+        public LlmSettings()
+        {
+            Models = new List<LlmModelEntry>();
+            ActiveId = string.Empty;
+        }
+
+        /// <summary>The model chosen to answer, or null when none is chosen.</summary>
+        public LlmModelEntry GetActive()
+        {
+            if (string.IsNullOrEmpty(ActiveId)) return null;
+
+            return Models.FirstOrDefault(m => m.Id == ActiveId);
+        }
+
+        /// <summary>The project's SQLite file (the same one used by the system prompts and chunks).</summary>
+        public static string DatabaseFile
+        {
+            get
+            {
+                return Path.Combine(Application.StartupPath, "Data", "knowledge.db");
+            }
+        }
+
+        private static SQLiteConnection OpenConnection()
+        {
+            string folder = Path.GetDirectoryName(DatabaseFile);
+
+            if (!Directory.Exists(folder)) Directory.CreateDirectory(folder);
+
+            var connection = new SQLiteConnection("Data Source=" + DatabaseFile + ";Version=3;");
+
+            connection.Open();
+
+            using (var command = new SQLiteCommand(@"
+                CREATE TABLE IF NOT EXISTS LlmModelSettings
+                (
+                    Id TEXT PRIMARY KEY,
+                    Title TEXT NOT NULL DEFAULT '',
+                    ApiUrl TEXT NOT NULL,
+                    ModelName TEXT NOT NULL,
+                    ApiKeyProtected TEXT NOT NULL DEFAULT '',
+                    IsActive INTEGER NOT NULL DEFAULT 0,
+                    SortOrder INTEGER NOT NULL DEFAULT 0,
+                    UpdatedAt TEXT NOT NULL DEFAULT ''
+                );", connection))
+            {
+                command.ExecuteNonQuery();
+            }
+
+            return connection;
+        }
+
+        /// <summary>Loads the saved models; a missing table or unreadable database gives an empty list.</summary>
         public static LlmSettings Load()
         {
             var settings = new LlmSettings();
 
             try
             {
-                if (!File.Exists(FilePath)) return settings;
+                using (SQLiteConnection connection = OpenConnection())
+                using (var command = new SQLiteCommand(@"
+                    SELECT Id, Title, ApiUrl, ModelName, ApiKeyProtected, IsActive
+                    FROM LlmModelSettings
+                    ORDER BY SortOrder, rowid;", connection))
+                using (SQLiteDataReader reader = command.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        var entry = new LlmModelEntry
+                        {
+                            Id = Convert.ToString(reader["Id"]),
+                            Name = Convert.ToString(reader["Title"]),
+                            Url = Convert.ToString(reader["ApiUrl"]),
+                            Model = Convert.ToString(reader["ModelName"]),
+                            ApiKey = Unprotect(Convert.ToString(reader["ApiKeyProtected"]))
+                        };
 
-                var root = new JavaScriptSerializer().DeserializeObject(
-                    File.ReadAllText(FilePath, Encoding.UTF8)) as Dictionary<string, object>;
+                        settings.Models.Add(entry);
 
-                if (root == null) return settings;
-
-                settings.Provider =
-                    GetString(root, "provider") == LlmProvider.OpenRouter.ToString()
-                        ? LlmProvider.OpenRouter
-                        : LlmProvider.Ollama;
-
-                settings.OllamaUrl = GetString(root, "ollamaUrl", settings.OllamaUrl);
-                settings.OllamaModel = GetString(root, "ollamaModel", settings.OllamaModel);
-                settings.OpenRouterUrl = GetString(root, "openRouterUrl", settings.OpenRouterUrl);
-                settings.OpenRouterModel = GetString(root, "openRouterModel", settings.OpenRouterModel);
-                settings.ApiKey = Unprotect(GetString(root, "apiKeyProtected", string.Empty));
+                        if (Convert.ToInt32(reader["IsActive"]) == 1 &&
+                            string.IsNullOrEmpty(settings.ActiveId))
+                            settings.ActiveId = entry.Id;
+                    }
+                }
             }
             catch (Exception ex)
             {
@@ -99,68 +211,43 @@ namespace AiProjects
             return settings;
         }
 
+        /// <summary>Replaces the table content with this list (in one transaction).</summary>
         public void Save()
         {
-            string path = FilePath;
-
-            Directory.CreateDirectory(Path.GetDirectoryName(path));
-
-            var root = new Dictionary<string, object>
+            using (SQLiteConnection connection = OpenConnection())
+            using (SQLiteTransaction transaction = connection.BeginTransaction())
             {
-                { "provider", Provider.ToString() },
-                { "ollamaUrl", OllamaUrl },
-                { "ollamaModel", OllamaModel },
-                { "openRouterUrl", OpenRouterUrl },
-                { "openRouterModel", OpenRouterModel },
-                { "apiKeyProtected", Protect(ApiKey) }
-            };
+                using (var delete = new SQLiteCommand("DELETE FROM LlmModelSettings;", connection, transaction))
+                {
+                    delete.ExecuteNonQuery();
+                }
 
-            string json = new JavaScriptSerializer().Serialize(root);
+                string now = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
 
-            // Write to a temporary file first, so a crash cannot leave a half-written file.
-            string temp = path + ".tmp";
+                for (int i = 0; i < Models.Count; i++)
+                {
+                    LlmModelEntry entry = Models[i];
 
-            File.WriteAllText(temp, json, new UTF8Encoding(false));
+                    using (var insert = new SQLiteCommand(@"
+                        INSERT INTO LlmModelSettings
+                            (Id, Title, ApiUrl, ModelName, ApiKeyProtected, IsActive, SortOrder, UpdatedAt)
+                        VALUES
+                            (@id, @title, @url, @model, @key, @active, @sort, @now);", connection, transaction))
+                    {
+                        insert.Parameters.AddWithValue("@id", entry.Id);
+                        insert.Parameters.AddWithValue("@title", entry.Name ?? string.Empty);
+                        insert.Parameters.AddWithValue("@url", entry.Url ?? string.Empty);
+                        insert.Parameters.AddWithValue("@model", entry.Model ?? string.Empty);
+                        insert.Parameters.AddWithValue("@key", Protect(entry.ApiKey));
+                        insert.Parameters.AddWithValue("@active", entry.Id == ActiveId ? 1 : 0);
+                        insert.Parameters.AddWithValue("@sort", i);
+                        insert.Parameters.AddWithValue("@now", now);
+                        insert.ExecuteNonQuery();
+                    }
+                }
 
-            if (File.Exists(path)) File.Delete(path);
-
-            File.Move(temp, path);
-        }
-
-        /// <summary>Returns a (Persian) error message, or null when the settings are usable.</summary>
-        public string Validate()
-        {
-            if (Provider == LlmProvider.OpenRouter)
-            {
-                Uri uri;
-
-                if (!Uri.TryCreate((OpenRouterUrl ?? string.Empty).Trim(), UriKind.Absolute, out uri) ||
-                    (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
-                    return "آدرس OpenRouter معتبر نیست.";
-
-                // The API key must not travel over plain http (loopback excepted, e.g. a local proxy).
-                if (uri.Scheme != Uri.UriSchemeHttps && !uri.IsLoopback)
-                    return "آدرس OpenRouter باید https باشد تا کلید API امن ارسال شود.";
-
-                if (string.IsNullOrWhiteSpace(OpenRouterModel))
-                    return "نام مدل OpenRouter را وارد کنید (مثلاً openai/gpt-4o-mini).";
-
-                if (string.IsNullOrWhiteSpace(ApiKey))
-                    return "کلید API را وارد کنید.";
-
-                return null;
+                transaction.Commit();
             }
-
-            Uri ollama;
-
-            if (!Uri.TryCreate((OllamaUrl ?? string.Empty).Trim(), UriKind.Absolute, out ollama) ||
-                (ollama.Scheme != Uri.UriSchemeHttps && ollama.Scheme != Uri.UriSchemeHttp))
-                return "آدرس Ollama معتبر نیست.";
-
-            if (string.IsNullOrWhiteSpace(OllamaModel))
-                return "نام مدل Ollama را وارد کنید.";
-
-            return null;
         }
 
         /// <summary>
@@ -183,46 +270,31 @@ namespace AiProjects
             return value;
         }
 
-        private static string GetString(Dictionary<string, object> root, string key, string defaultValue = null)
-        {
-            object value;
-
-            if (!root.TryGetValue(key, out value) || value == null) return defaultValue;
-
-            string text = value.ToString();
-
-            return string.IsNullOrWhiteSpace(text) ? defaultValue : text;
-        }
-
         private static string Protect(string plain)
         {
             if (string.IsNullOrEmpty(plain)) return string.Empty;
 
-            byte[] encrypted = ProtectedData.Protect(
-                Encoding.UTF8.GetBytes(plain),
-                Entropy,
-                DataProtectionScope.CurrentUser);
+            byte[] data = ProtectedData.Protect(
+                Encoding.UTF8.GetBytes(plain), Entropy, DataProtectionScope.CurrentUser);
 
-            return Convert.ToBase64String(encrypted);
+            return Convert.ToBase64String(data);
         }
 
-        private static string Unprotect(string base64)
+        private static string Unprotect(string protectedText)
         {
-            if (string.IsNullOrEmpty(base64)) return string.Empty;
+            if (string.IsNullOrEmpty(protectedText)) return string.Empty;
 
             try
             {
-                byte[] plain = ProtectedData.Unprotect(
-                    Convert.FromBase64String(base64),
-                    Entropy,
-                    DataProtectionScope.CurrentUser);
+                byte[] data = ProtectedData.Unprotect(
+                    Convert.FromBase64String(protectedText), Entropy, DataProtectionScope.CurrentUser);
 
-                return Encoding.UTF8.GetString(plain);
+                return Encoding.UTF8.GetString(data);
             }
             catch (Exception ex)
             {
-                // Saved by another Windows user or on another machine: the key must be typed again.
-                System.Diagnostics.Debug.WriteLine("LlmSettings: API key could not be decrypted: " + ex.Message);
+                // Different Windows user or machine: the key cannot be decrypted.
+                System.Diagnostics.Debug.WriteLine("LlmSettings: key could not be decrypted: " + ex.Message);
 
                 return string.Empty;
             }

@@ -27,6 +27,20 @@ namespace AiProjects
         public async Task<string> GenerateAsync(
             string prompt)
         {
+            // مدل انتخاب‌شده در فرم «مدل‌های زبانی»؛ اگر مدلی فعال نباشد، کد قبلی اجرا می‌شود.
+            LlmModelEntry active = LlmSettings.Load().GetActive();
+
+            if (active != null)
+            {
+                return await LlmChatClient.ChatAsync(
+                    active,
+                    new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<string, string>>
+                    {
+                        new System.Collections.Generic.KeyValuePair<string, string>("user", prompt)
+                    },
+                    600);
+            }
+
             JavaScriptSerializer serializer =
                 new JavaScriptSerializer();
 

@@ -1,34 +1,37 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.Drawing;
+using System.Globalization;
+using System.Linq;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace AiProjects
 {
     /// <summary>
-    /// Settings window: which language model answers the RAG questions.
-    ///  - Ollama (local models), or
-    ///  - OpenRouter (cloud, e.g. openai/gpt-4o-mini) with a personal API key.
-    /// It only reads and writes <see cref="LlmSettings"/>; it does not change any other form.
-    ///
+    /// Manages the list of language models (address + model name + optional API key)
+    /// and chooses the one that answers. Nothing is hardcoded: add any number of models.
+    ///   - Address ending in /chat/completions = OpenAI-compatible API (OpenRouter, ...).
+    ///   - Any other address = Ollama.
+    ///   - API key empty = the model needs no key.
     /// Open it with:  using (var f = new frmLlmSettings()) { f.ShowDialog(this); }
-    /// Read the choice with:  LlmSettings settings = LlmSettings.Load();
     /// </summary>
     public class frmLlmSettings : Form
     {
-        private readonly RadioButton _rbOllama = new RadioButton();
-        private readonly RadioButton _rbOpenRouter = new RadioButton();
+        private readonly LlmSettings _settings = LlmSettings.Load();
 
-        private readonly GroupBox _gbOllama = new GroupBox();
-        private readonly TextBox _txtOllamaUrl = new TextBox();
-        private readonly ComboBox _cmbOllamaModel = new ComboBox();
+        private readonly ListBox _list = new ListBox();
+        private readonly Button _btnAdd = new Button();
+        private readonly Button _btnDelete = new Button();
+        private readonly Button _btnActivate = new Button();
+
+        private readonly TextBox _txtName = new TextBox();
+        private readonly TextBox _txtUrl = new TextBox();
+        private readonly ComboBox _cmbModel = new ComboBox();
         private readonly Button _btnLoadModels = new Button();
-
-        private readonly GroupBox _gbOpenRouter = new GroupBox();
-        private readonly TextBox _txtOpenRouterUrl = new TextBox();
-        private readonly TextBox _txtOpenRouterModel = new TextBox();
-        private readonly TextBox _txtApiKey = new TextBox();
+        private readonly TextBox _txtKey = new TextBox();
         private readonly CheckBox _chkShowKey = new CheckBox();
+        private readonly Label _lblKind = new Label();
 
         private readonly Label _lblNote = new Label();
         private readonly Label _lblStatus = new Label();
@@ -36,21 +39,31 @@ namespace AiProjects
         private readonly Button _btnSave = new Button();
         private readonly Button _btnClose = new Button();
 
+        private bool _loading;
         private bool _busy;
 
         public frmLlmSettings()
         {
             BuildUi();
-            LoadIntoForm(LlmSettings.Load());
+            RefreshList();
+
+            if (_list.Items.Count > 0)
+            {
+                int active = _settings.Models.FindIndex(m => m.Id == _settings.ActiveId);
+                _list.SelectedIndex = active >= 0 ? active : 0;
+            }
+
+            LoadSelectedIntoFields();
+            UpdateEnabledState();
         }
 
         // ------------------------------------------------------------------
-        // UI construction (no designer file: everything is created here)
+        // UI construction (no designer file)
         // ------------------------------------------------------------------
 
         private void BuildUi()
         {
-            Text = "تنظیم مدل زبانی";
+            Text = "مدل‌های زبانی";
             Font = new Font("Tahoma", 9F);
             RightToLeft = RightToLeft.Yes;
             RightToLeftLayout = true;
@@ -58,89 +71,89 @@ namespace AiProjects
             MaximizeBox = false;
             MinimizeBox = false;
             StartPosition = FormStartPosition.CenterParent;
-            ClientSize = new Size(600, 520);
+            ClientSize = new Size(760, 500);
 
-            // --- provider choice ---
-            _rbOllama.Text = "Ollama (مدل محلی)";
-            _rbOllama.SetBounds(300, 14, 284, 24);
-            _rbOllama.CheckedChanged += (s, e) => UpdateEnabledState();
+            // --- list of models (right side in RTL) ---
+            var lblList = new Label { Text = "لیست مدل‌ها (✓ = مدل فعال)", AutoSize = false };
+            lblList.SetBounds(520, 10, 230, 22);
 
-            _rbOpenRouter.Text = "OpenRouter (مدل ابری با کلید API)";
-            _rbOpenRouter.SetBounds(16, 14, 280, 24);
-            _rbOpenRouter.CheckedChanged += (s, e) => UpdateEnabledState();
-
-            // --- Ollama group ---
-            _gbOllama.Text = "Ollama";
-            _gbOllama.SetBounds(12, 48, 576, 132);
-
-            AddLabel(_gbOllama, "آدرس Ollama", 28);
-            ConfigureLtrTextBox(_txtOllamaUrl, 164, 24, 396);
-            _gbOllama.Controls.Add(_txtOllamaUrl);
-
-            AddLabel(_gbOllama, "نام مدل", 66);
-            _cmbOllamaModel.DropDownStyle = ComboBoxStyle.DropDown;
-            _cmbOllamaModel.RightToLeft = RightToLeft.No;
-            _cmbOllamaModel.SetBounds(164, 62, 290, 24);
-            _gbOllama.Controls.Add(_cmbOllamaModel);
-
-            _btnLoadModels.Text = "دریافت لیست مدل‌ها";
-            _btnLoadModels.SetBounds(462, 61, 98, 26);
-            _btnLoadModels.Click += async (s, e) => await LoadOllamaModelsAsync();
-            _gbOllama.Controls.Add(_btnLoadModels);
-
-            var ollamaHint = new Label
+            _list.FormattingEnabled = true;
+            _list.SetBounds(520, 34, 230, 300);
+            _list.Format += (s, e) =>
             {
-                Text = "اگر Ollama روی همین سیستم است، آدرس پیش‌فرض را نگه دارید.",
-                ForeColor = SystemColors.GrayText,
-                AutoSize = false
+                var entry = e.ListItem as LlmModelEntry;
+
+                if (entry != null)
+                    e.Value = (entry.Id == _settings.ActiveId ? "✓ " : "") + entry.DisplayName;
             };
-            ollamaHint.SetBounds(16, 98, 544, 22);
-            _gbOllama.Controls.Add(ollamaHint);
+            _list.SelectedIndexChanged += (s, e) => LoadSelectedIntoFields();
 
-            // --- OpenRouter group ---
-            _gbOpenRouter.Text = "OpenRouter";
-            _gbOpenRouter.SetBounds(12, 190, 576, 178);
+            _btnAdd.Text = "افزودن";
+            _btnAdd.SetBounds(660, 340, 90, 28);
+            _btnAdd.Click += (s, e) => AddEntry();
 
-            AddLabel(_gbOpenRouter, "آدرس API", 28);
-            ConfigureLtrTextBox(_txtOpenRouterUrl, 164, 24, 396);
-            _gbOpenRouter.Controls.Add(_txtOpenRouterUrl);
+            _btnDelete.Text = "حذف";
+            _btnDelete.SetBounds(564, 340, 90, 28);
+            _btnDelete.Click += (s, e) => DeleteEntry();
 
-            AddLabel(_gbOpenRouter, "نام مدل", 66);
-            ConfigureLtrTextBox(_txtOpenRouterModel, 164, 62, 396);
-            _gbOpenRouter.Controls.Add(_txtOpenRouterModel);
+            _btnActivate.Text = "فعال‌سازی";
+            _btnActivate.SetBounds(520, 374, 230, 28);
+            _btnActivate.Click += (s, e) => ToggleActive();
 
-            AddLabel(_gbOpenRouter, "کلید API", 104);
-            ConfigureLtrTextBox(_txtApiKey, 164, 100, 396);
-            _txtApiKey.UseSystemPasswordChar = true;
-            _gbOpenRouter.Controls.Add(_txtApiKey);
+            // --- editor (left side) ---
+            AddLabel("عنوان (اختیاری)", 34);
+            _txtName.SetBounds(20, 54, 480, 24);
+            _txtName.TextChanged += (s, e) => ApplyFields();
+
+            AddLabel("آدرس (URL)", 88);
+            ConfigureLtr(_txtUrl, 20, 108, 480);
+            _txtUrl.TextChanged += (s, e) => { ApplyFields(); UpdateKind(); };
+
+            AddLabel("نام مدل", 142);
+            _cmbModel.DropDownStyle = ComboBoxStyle.DropDown;
+            _cmbModel.RightToLeft = RightToLeft.No;
+            _cmbModel.SetBounds(150, 162, 350, 24);
+            _cmbModel.TextChanged += (s, e) => ApplyFields();
+
+            _btnLoadModels.Text = "لیست Ollama";
+            _btnLoadModels.SetBounds(20, 161, 124, 26);
+            _btnLoadModels.Click += async (s, e) => await LoadOllamaModelsAsync();
+
+            AddLabel("کلید API (خالی = مدل کلید نمی‌خواهد)", 196);
+            ConfigureLtr(_txtKey, 20, 216, 480);
+            _txtKey.UseSystemPasswordChar = true;
+            _txtKey.TextChanged += (s, e) => ApplyFields();
 
             _chkShowKey.Text = "نمایش کلید";
-            _chkShowKey.SetBounds(164, 134, 200, 24);
+            _chkShowKey.SetBounds(300, 246, 200, 24);
             _chkShowKey.CheckedChanged += (s, e) =>
-                _txtApiKey.UseSystemPasswordChar = !_chkShowKey.Checked;
-            _gbOpenRouter.Controls.Add(_chkShowKey);
+                _txtKey.UseSystemPasswordChar = !_chkShowKey.Checked;
 
-            // --- notes and status ---
+            _lblKind.ForeColor = SystemColors.GrayText;
+            _lblKind.AutoSize = false;
+            _lblKind.SetBounds(20, 278, 480, 40);
+
             _lblNote.Text =
-                "توجه: با OpenRouter، متن سؤال و بخش‌های بازیابی‌شدهٔ اسناد به سرور خارجی ارسال می‌شود. " +
-                "کلید API رمزنگاری‌شده (Windows DPAPI، مخصوص همین کاربر ویندوز) در پوشهٔ AppData ذخیره می‌شود، نه در پروژه.";
+                "توجه: اگر مدل روی سرور خارجی (مثل OpenRouter) باشد، متن سؤال و بخش‌های بازیابی‌شدهٔ اسناد به آن سرور ارسال می‌شود. " +
+                "کلیدها با Windows DPAPI (مخصوص همین کاربر ویندوز) رمزنگاری و در دیتابیس SQLite برنامه (جدول LlmModelSettings) ذخیره می‌شوند. " +
+                "اگر مدل فعالی نباشد، برنامه مثل قبل کار می‌کند.";
             _lblNote.ForeColor = Color.Firebrick;
-            _lblNote.SetBounds(16, 376, 568, 48);
+            _lblNote.SetBounds(20, 412, 730, 36);
 
             _lblStatus.AutoSize = false;
-            _lblStatus.SetBounds(16, 432, 568, 36);
+            _lblStatus.SetBounds(20, 322, 480, 80);
 
             // --- buttons ---
             _btnSave.Text = "ذخیره";
-            _btnSave.SetBounds(16, 478, 110, 30);
+            _btnSave.SetBounds(640, 458, 110, 30);
             _btnSave.Click += (s, e) => SaveAndClose();
 
             _btnTest.Text = "تست اتصال";
-            _btnTest.SetBounds(134, 478, 130, 30);
+            _btnTest.SetBounds(500, 458, 130, 30);
             _btnTest.Click += async (s, e) => await TestConnectionAsync();
 
             _btnClose.Text = "بستن";
-            _btnClose.SetBounds(272, 478, 90, 30);
+            _btnClose.SetBounds(400, 458, 90, 30);
             _btnClose.DialogResult = DialogResult.Cancel;
 
             AcceptButton = _btnSave;
@@ -148,20 +161,21 @@ namespace AiProjects
 
             Controls.AddRange(new Control[]
             {
-                _rbOllama, _rbOpenRouter, _gbOllama, _gbOpenRouter,
-                _lblNote, _lblStatus, _btnSave, _btnTest, _btnClose
+                lblList, _list, _btnAdd, _btnDelete, _btnActivate,
+                _txtName, _txtUrl, _cmbModel, _btnLoadModels, _txtKey, _chkShowKey,
+                _lblKind, _lblStatus, _lblNote, _btnSave, _btnTest, _btnClose
             });
         }
 
-        private static void AddLabel(GroupBox parent, string text, int top)
+        private void AddLabel(string text, int top)
         {
             var label = new Label { Text = text, AutoSize = false };
-            label.SetBounds(16, top, 140, 22);
-            parent.Controls.Add(label);
+            label.SetBounds(20, top, 480, 20);
+            Controls.Add(label);
         }
 
         // URLs, model names and keys are Latin text: keep them left-to-right.
-        private static void ConfigureLtrTextBox(TextBox box, int left, int top, int width)
+        private static void ConfigureLtr(TextBox box, int left, int top, int width)
         {
             box.RightToLeft = RightToLeft.No;
             box.TextAlign = HorizontalAlignment.Left;
@@ -169,47 +183,117 @@ namespace AiProjects
         }
 
         // ------------------------------------------------------------------
-        // Form <-> settings
+        // List <-> fields
         // ------------------------------------------------------------------
 
-        private void LoadIntoForm(LlmSettings settings)
+        private LlmModelEntry Selected
         {
-            _rbOllama.Checked = settings.Provider == LlmProvider.Ollama;
-            _rbOpenRouter.Checked = settings.Provider == LlmProvider.OpenRouter;
+            get { return _list.SelectedItem as LlmModelEntry; }
+        }
 
-            _txtOllamaUrl.Text = settings.OllamaUrl;
-            _cmbOllamaModel.Text = settings.OllamaModel;
+        private void RefreshList()
+        {
+            int selected = _list.SelectedIndex;
 
-            _txtOpenRouterUrl.Text = settings.OpenRouterUrl;
-            _txtOpenRouterModel.Text = settings.OpenRouterModel;
-            _txtApiKey.Text = settings.ApiKey;
+            _list.BeginUpdate();
+            _list.Items.Clear();
 
+            foreach (LlmModelEntry entry in _settings.Models)
+                _list.Items.Add(entry);
+
+            if (selected >= 0 && selected < _list.Items.Count)
+                _list.SelectedIndex = selected;
+
+            _list.EndUpdate();
+        }
+
+        private void RefreshListItem()
+        {
+            int index = _list.SelectedIndex;
+
+            if (index < 0) return;
+
+            _loading = true;
+            _list.Items[index] = _list.Items[index]; // forces the text to be redrawn
+            _list.SelectedIndex = index;
+            _loading = false;
+        }
+
+        private void LoadSelectedIntoFields()
+        {
+            if (_loading) return;
+
+            _loading = true;
+
+            LlmModelEntry entry = Selected;
+
+            _txtName.Text = entry == null ? string.Empty : entry.Name;
+            _txtUrl.Text = entry == null ? string.Empty : entry.Url;
+            _cmbModel.Text = entry == null ? string.Empty : entry.Model;
+            _txtKey.Text = entry == null ? string.Empty : entry.ApiKey;
+
+            _loading = false;
+
+            UpdateKind();
             UpdateEnabledState();
         }
 
-        private LlmSettings ReadFromForm()
+        private void ApplyFields()
         {
-            return new LlmSettings
+            if (_loading) return;
+
+            LlmModelEntry entry = Selected;
+
+            if (entry == null) return;
+
+            entry.Name = _txtName.Text.Trim();
+            entry.Url = _txtUrl.Text.Trim();
+            entry.Model = _cmbModel.Text.Trim();
+            entry.ApiKey = _txtKey.Text.Trim();
+
+            RefreshListItem();
+        }
+
+        private void UpdateKind()
+        {
+            LlmModelEntry entry = Selected;
+
+            if (entry == null)
             {
-                Provider = _rbOpenRouter.Checked ? LlmProvider.OpenRouter : LlmProvider.Ollama,
-                OllamaUrl = _txtOllamaUrl.Text.Trim(),
-                OllamaModel = _cmbOllamaModel.Text.Trim(),
-                OpenRouterUrl = _txtOpenRouterUrl.Text.Trim(),
-                OpenRouterModel = _txtOpenRouterModel.Text.Trim(),
-                ApiKey = _txtApiKey.Text.Trim()
-            };
+                _lblKind.Text = string.Empty;
+                return;
+            }
+
+            _lblKind.Text =
+                (entry.IsOpenAiCompatible
+                    ? "نوع: API سازگار با OpenAI (آدرس به /chat/completions ختم می‌شود)"
+                    : "نوع: Ollama (مسیر /api/chat خودکار اضافه می‌شود)") +
+                (entry.HasApiKey ? " — با کلید API" : " — بدون کلید");
         }
 
         private void UpdateEnabledState()
         {
             bool free = !_busy;
+            bool has = Selected != null;
 
-            _gbOllama.Enabled = free && _rbOllama.Checked;
-            _gbOpenRouter.Enabled = free && _rbOpenRouter.Checked;
-            _rbOllama.Enabled = free;
-            _rbOpenRouter.Enabled = free;
+            _list.Enabled = free;
+            _btnAdd.Enabled = free;
+            _btnDelete.Enabled = free && has;
+            _btnActivate.Enabled = free && has;
+
+            _txtName.Enabled = free && has;
+            _txtUrl.Enabled = free && has;
+            _cmbModel.Enabled = free && has;
+            _btnLoadModels.Enabled = free && has;
+            _txtKey.Enabled = free && has;
+            _chkShowKey.Enabled = free && has;
+
+            _btnTest.Enabled = free && has;
             _btnSave.Enabled = free;
-            _btnTest.Enabled = free;
+
+            _btnActivate.Text = has && Selected.Id == _settings.ActiveId
+                ? "غیرفعال کردن (بازگشت به حالت قبلی برنامه)"
+                : "فعال‌سازی این مدل";
         }
 
         private void SetBusy(bool busy)
@@ -229,20 +313,95 @@ namespace AiProjects
         // Actions
         // ------------------------------------------------------------------
 
+        private void AddEntry()
+        {
+            var entry = new LlmModelEntry();
+
+            _settings.Models.Add(entry);
+            RefreshList();
+            _list.SelectedIndex = _list.Items.Count - 1;
+            _txtUrl.Focus();
+            ShowStatus("مدل جدید اضافه شد؛ آدرس و نام مدل را وارد کنید.", false);
+        }
+
+        private void DeleteEntry()
+        {
+            LlmModelEntry entry = Selected;
+
+            if (entry == null) return;
+
+            if (MessageBox.Show(
+                    "«" + entry.DisplayName + "» حذف شود؟",
+                    Text,
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Question,
+                    MessageBoxDefaultButton.Button2,
+                    MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign) != DialogResult.Yes)
+                return;
+
+            int index = _list.SelectedIndex;
+
+            if (entry.Id == _settings.ActiveId) _settings.ActiveId = string.Empty;
+
+            _settings.Models.Remove(entry);
+
+            _loading = true;
+            RefreshList();
+            _loading = false;
+
+            if (_list.Items.Count > 0)
+                _list.SelectedIndex = Math.Min(index, _list.Items.Count - 1);
+
+            LoadSelectedIntoFields();
+        }
+
+        private void ToggleActive()
+        {
+            LlmModelEntry entry = Selected;
+
+            if (entry == null) return;
+
+            if (entry.Id == _settings.ActiveId)
+            {
+                _settings.ActiveId = string.Empty;
+                ShowStatus("هیچ مدلی فعال نیست؛ برنامه مثل قبل کار می‌کند.", false);
+            }
+            else
+            {
+                string error = entry.Validate();
+
+                if (error != null)
+                {
+                    ShowStatus(error, true);
+                    return;
+                }
+
+                _settings.ActiveId = entry.Id;
+                ShowStatus("«" + entry.DisplayName + "» فعال شد. برای اعمال، «ذخیره» را بزنید.", false);
+            }
+
+            RefreshListItem();
+            UpdateEnabledState();
+        }
+
         private void SaveAndClose()
         {
-            LlmSettings settings = ReadFromForm();
-            string error = settings.Validate();
-
-            if (error != null)
+            // Every entry must be usable, otherwise a half-filled line would break the questions.
+            foreach (LlmModelEntry entry in _settings.Models)
             {
-                ShowStatus(error, true);
-                return;
+                string error = entry.Validate();
+
+                if (error != null)
+                {
+                    _list.SelectedItem = entry;
+                    ShowStatus("«" + entry.DisplayName + "»: " + error, true);
+                    return;
+                }
             }
 
             try
             {
-                settings.Save();
+                _settings.Save();
             }
             catch (Exception ex)
             {
@@ -254,10 +413,13 @@ namespace AiProjects
             Close();
         }
 
-        private async System.Threading.Tasks.Task TestConnectionAsync()
+        private async Task TestConnectionAsync()
         {
-            LlmSettings settings = ReadFromForm();
-            string error = settings.Validate();
+            LlmModelEntry entry = Selected;
+
+            if (entry == null) return;
+
+            string error = entry.Validate();
 
             if (error != null)
             {
@@ -272,13 +434,14 @@ namespace AiProjects
 
             try
             {
-                string reply = await LlmChatClient.TestAsync(settings);
+                string reply = await LlmChatClient.TestAsync(entry);
 
                 watch.Stop();
 
                 ShowStatus(
-                    "اتصال برقرار است (" + (watch.ElapsedMilliseconds / 1000.0).ToString("0.0",
-                        System.Globalization.CultureInfo.InvariantCulture) + " ثانیه). پاسخ مدل: " +
+                    "اتصال برقرار است (" +
+                    (watch.ElapsedMilliseconds / 1000.0).ToString("0.0", CultureInfo.InvariantCulture) +
+                    " ثانیه). پاسخ مدل: " +
                     (reply.Length > 80 ? reply.Substring(0, 80) + "…" : reply),
                     false);
             }
@@ -296,25 +459,26 @@ namespace AiProjects
             }
         }
 
-        private async System.Threading.Tasks.Task LoadOllamaModelsAsync()
+        private async Task LoadOllamaModelsAsync()
         {
             SetBusy(true);
             ShowStatus("در حال دریافت لیست مدل‌ها از Ollama…", false);
 
             try
             {
-                var models = await LlmChatClient.ListOllamaModelsAsync(_txtOllamaUrl.Text);
-                string current = _cmbOllamaModel.Text;
+                var models = await LlmChatClient.ListOllamaModelsAsync(_txtUrl.Text);
+                string current = _cmbModel.Text;
 
-                _cmbOllamaModel.Items.Clear();
+                _cmbModel.Items.Clear();
 
                 foreach (string name in models)
-                    _cmbOllamaModel.Items.Add(name);
+                    _cmbModel.Items.Add(name);
 
-                _cmbOllamaModel.Text = current;
+                _cmbModel.Text = current;
+                _cmbModel.DroppedDown = models.Count > 0;
 
                 ShowStatus(
-                    models.Count + " مدل پیدا شد. مدل‌های embedding (مثل bge-m3) هم در این لیست هستند؛ یک مدل چت انتخاب کنید.",
+                    models.Count + " مدل پیدا شد. مدل‌های embedding (مثل bge-m3) هم در لیست هستند؛ یک مدل چت انتخاب کنید.",
                     false);
             }
             catch (OperationCanceledException)

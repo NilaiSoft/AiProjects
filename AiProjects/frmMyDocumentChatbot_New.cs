@@ -956,30 +956,40 @@ namespace AiProjects
                     content = userContent
                 });
 
-                // --- انتخاب مدل از فرم تنظیمات ---
-                LlmSettings llm = LlmSettings.Load();
+                // --- انتخاب مدل از فرم تنظیمات (لیست مدل‌ها) ---
+                // مدل فعال نباشد: همان آدرس و مدل قبلیِ همین فایل استفاده می‌شود.
+                LlmModelEntry active = LlmSettings.Load().GetActive();
 
-                if (llm.Provider == LlmProvider.OpenRouter)
+                if (active != null)
                 {
-                    var pairs = messages
-                        .Select(m => new KeyValuePair<string, string>(m.role, m.content))
-                        .ToList();
+                    string llmError = active.Validate();
 
-                    string cloudText = await LlmChatClient.ChatAsync(llm, pairs, 180);
+                    if (llmError != null)
+                        throw new Exception(llmError);
 
-                    return ParseCloudAnswer(cloudText);
+                    // API سازگار با OpenAI (مثل OpenRouter)
+                    if (active.IsOpenAiCompatible)
+                    {
+                        var pairs = messages
+                            .Select(m => new KeyValuePair<string, string>(m.role, m.content))
+                            .ToList();
+
+                        string cloudText = await LlmChatClient.ChatAsync(active, pairs, 180);
+
+                        return ParseCloudAnswer(cloudText);
+                    }
                 }
-                // Ollama: آدرس و مدل از فرم تنظیمات خوانده می‌شود.
-                string llmError = llm.Validate();
-                if (llmError != null)
-                    throw new Exception(llmError);
 
-                string ollamaChatUrl =
-                    LlmSettings.OllamaBaseUrl(llm.OllamaUrl) + "/api/chat";
+                // Ollama: تنظیمات num_ctx و format=json حفظ می‌شود.
+                string ollamaChatUrl = active != null
+                    ? LlmSettings.OllamaBaseUrl(active.Url) + "/api/chat"
+                    : OllamaUrl;
+
+                string ollamaModel = active != null ? active.Model.Trim() : Model;
 
                 var request = new OllamaRequest
                 {
-                    model = llm.OllamaModel,
+                    model = ollamaModel,
                     messages = messages,
                     stream = false,
                     format = "json",
@@ -1004,7 +1014,7 @@ namespace AiProjects
                     $"Ollama URL: {ollamaChatUrl}");
 
                 System.Diagnostics.Debug.WriteLine(
-                    $"Model: {llm.OllamaModel}");
+                    $"Model: {ollamaModel}");
 
                 System.Diagnostics.Debug.WriteLine(
                     $"Messages: {messages.Count}");
@@ -1015,10 +1025,20 @@ namespace AiProjects
                 System.Diagnostics.Debug.WriteLine(
                     $"Request JSON chars: {json.Length}");
 
-                using (var content = new StringContent(
-                    json, Encoding.UTF8, "application/json"))
+                using (var httpRequest = new HttpRequestMessage(
+                    HttpMethod.Post, ollamaChatUrl))
+                {
+                    // اگر برای این مدل کلید API ثبت شده باشد (مثلاً Ollama پشت پروکسی)
+                    if (active != null && active.HasApiKey)
+                        httpRequest.Headers.Authorization =
+                            new System.Net.Http.Headers.AuthenticationHeaderValue(
+                                "Bearer", active.ApiKey.Trim());
+
+                    httpRequest.Content = new StringContent(
+                        json, Encoding.UTF8, "application/json");
+
                 using (HttpResponseMessage response =
-                    await _httpClient.PostAsync(ollamaChatUrl, content))
+                    await _httpClient.SendAsync(httpRequest))
                 {
                     string responseJson =
                         await response.Content.ReadAsStringAsync();
@@ -1074,6 +1094,7 @@ Application.StartupPath,
 
                     return NormalizeBotResponse(result);
                 }
+                }
             }
             catch (TaskCanceledException ex)
             {
@@ -1109,6 +1130,19 @@ Application.StartupPath,
         private async Task<string>
             AskOllamaAsync()
         {
+            // مدل انتخاب‌شده در فرم «مدل‌های زبانی»؛ اگر مدلی فعال نباشد، کد قبلی اجرا می‌شود.
+            LlmModelEntry activeModel = LlmSettings.Load().GetActive();
+
+            if (activeModel != null)
+            {
+                var pairs = _currentChat.Messages
+                    .Where(m => m != null && !string.IsNullOrWhiteSpace(m.content))
+                    .Select(m => new KeyValuePair<string, string>(m.role, m.content))
+                    .ToList();
+
+                return await LlmChatClient.ChatAsync(activeModel, pairs, 300);
+            }
+
             List<OllamaMessage> messages = new List<OllamaMessage>();
 
 
