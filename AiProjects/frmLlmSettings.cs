@@ -11,8 +11,8 @@ namespace AiProjects
     /// <summary>
     /// Manages the list of language models (address + model name + optional API key)
     /// and chooses the one that answers. Nothing is hardcoded: add any number of models.
-    ///   - Address ending in /chat/completions = OpenAI-compatible API (OpenRouter, ...).
-    ///   - Any other address = Ollama.
+    ///   - API type OpenAI-compatible = the address is used exactly as typed (any path).
+    ///   - API type Ollama = "/api/chat" is added to the address.
     ///   - API key empty = the model needs no key.
     /// Open it with:  using (var f = new frmLlmSettings()) { f.ShowDialog(this); }
     /// </summary>
@@ -27,6 +27,7 @@ namespace AiProjects
 
         private readonly TextBox _txtName = new TextBox();
         private readonly TextBox _txtUrl = new TextBox();
+        private readonly ComboBox _cmbType = new ComboBox();
         private readonly ComboBox _cmbModel = new ComboBox();
         private readonly Button _btnLoadModels = new Button();
         private readonly TextBox _txtKey = new TextBox();
@@ -109,29 +110,38 @@ namespace AiProjects
             ConfigureLtr(_txtUrl, 20, 108, 480);
             _txtUrl.TextChanged += (s, e) => { ApplyFields(); UpdateKind(); };
 
-            AddLabel("نام مدل", 142);
+            AddLabel("نوع API", 142);
+            _cmbType.DropDownStyle = ComboBoxStyle.DropDownList;
+            _cmbType.RightToLeft = RightToLeft.No;
+            _cmbType.Items.Add("Ollama (آدرس + /api/chat)");
+            _cmbType.Items.Add("سازگار با OpenAI (آدرس دقیقاً همان‌طور که وارد شد)");
+            _cmbType.SelectedIndex = 0;
+            _cmbType.SetBounds(20, 162, 480, 24);
+            _cmbType.SelectedIndexChanged += (s, e) => { ApplyFields(); UpdateKind(); };
+
+            AddLabel("نام مدل", 196);
             _cmbModel.DropDownStyle = ComboBoxStyle.DropDown;
             _cmbModel.RightToLeft = RightToLeft.No;
-            _cmbModel.SetBounds(150, 162, 350, 24);
+            _cmbModel.SetBounds(150, 216, 350, 24);
             _cmbModel.TextChanged += (s, e) => ApplyFields();
 
             _btnLoadModels.Text = "لیست Ollama";
-            _btnLoadModels.SetBounds(20, 161, 124, 26);
+            _btnLoadModels.SetBounds(20, 215, 124, 26);
             _btnLoadModels.Click += async (s, e) => await LoadOllamaModelsAsync();
 
-            AddLabel("کلید API (خالی = مدل کلید نمی‌خواهد)", 196);
-            ConfigureLtr(_txtKey, 20, 216, 480);
+            AddLabel("کلید API (خالی = مدل کلید نمی‌خواهد)", 250);
+            ConfigureLtr(_txtKey, 20, 270, 480);
             _txtKey.UseSystemPasswordChar = true;
             _txtKey.TextChanged += (s, e) => ApplyFields();
 
             _chkShowKey.Text = "نمایش کلید";
-            _chkShowKey.SetBounds(300, 246, 200, 24);
+            _chkShowKey.SetBounds(300, 298, 200, 24);
             _chkShowKey.CheckedChanged += (s, e) =>
                 _txtKey.UseSystemPasswordChar = !_chkShowKey.Checked;
 
             _lblKind.ForeColor = SystemColors.GrayText;
             _lblKind.AutoSize = false;
-            _lblKind.SetBounds(20, 278, 480, 40);
+            _lblKind.SetBounds(20, 326, 480, 22);
 
             _lblNote.Text =
                 "توجه: اگر مدل روی سرور خارجی (مثل OpenRouter) باشد، متن سؤال و بخش‌های بازیابی‌شدهٔ اسناد به آن سرور ارسال می‌شود. " +
@@ -141,7 +151,7 @@ namespace AiProjects
             _lblNote.SetBounds(20, 412, 730, 36);
 
             _lblStatus.AutoSize = false;
-            _lblStatus.SetBounds(20, 322, 480, 80);
+            _lblStatus.SetBounds(20, 352, 480, 54);
 
             // --- buttons ---
             _btnSave.Text = "ذخیره";
@@ -162,7 +172,7 @@ namespace AiProjects
             Controls.AddRange(new Control[]
             {
                 lblList, _list, _btnAdd, _btnDelete, _btnActivate,
-                _txtName, _txtUrl, _cmbModel, _btnLoadModels, _txtKey, _chkShowKey,
+                _txtName, _txtUrl, _cmbType, _cmbModel, _btnLoadModels, _txtKey, _chkShowKey,
                 _lblKind, _lblStatus, _lblNote, _btnSave, _btnTest, _btnClose
             });
         }
@@ -229,6 +239,7 @@ namespace AiProjects
 
             _txtName.Text = entry == null ? string.Empty : entry.Name;
             _txtUrl.Text = entry == null ? string.Empty : entry.Url;
+            _cmbType.SelectedIndex = entry != null && entry.IsOpenAiCompatible ? 1 : 0;
             _cmbModel.Text = entry == null ? string.Empty : entry.Model;
             _txtKey.Text = entry == null ? string.Empty : entry.ApiKey;
 
@@ -248,6 +259,7 @@ namespace AiProjects
 
             entry.Name = _txtName.Text.Trim();
             entry.Url = _txtUrl.Text.Trim();
+            entry.ApiType = _cmbType.SelectedIndex == 1 ? LlmApiType.OpenAiCompatible : LlmApiType.Ollama;
             entry.Model = _cmbModel.Text.Trim();
             entry.ApiKey = _txtKey.Text.Trim();
 
@@ -265,10 +277,11 @@ namespace AiProjects
             }
 
             _lblKind.Text =
+                (entry.HasApiKey ? "با کلید API" : "بدون کلید") +
+                " — آدرس نهایی: " +
                 (entry.IsOpenAiCompatible
-                    ? "نوع: API سازگار با OpenAI (آدرس به /chat/completions ختم می‌شود)"
-                    : "نوع: Ollama (مسیر /api/chat خودکار اضافه می‌شود)") +
-                (entry.HasApiKey ? " — با کلید API" : " — بدون کلید");
+                    ? (entry.Url ?? string.Empty)
+                    : LlmSettings.OllamaBaseUrl(entry.Url) + "/api/chat");
         }
 
         private void UpdateEnabledState()
@@ -283,6 +296,7 @@ namespace AiProjects
 
             _txtName.Enabled = free && has;
             _txtUrl.Enabled = free && has;
+            _cmbType.Enabled = free && has;
             _cmbModel.Enabled = free && has;
             _btnLoadModels.Enabled = free && has;
             _txtKey.Enabled = free && has;

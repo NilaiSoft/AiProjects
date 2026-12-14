@@ -14,8 +14,8 @@ namespace AiProjects
 {
     /// <summary>
     /// One entry point to ask any model of <see cref="LlmSettings"/>:
-    /// an OpenAI-compatible API (address ending in /chat/completions, e.g. OpenRouter)
-    /// or Ollama (any other address). The API key, when present, is sent as a Bearer token.
+    /// an OpenAI-compatible API (any address, e.g. OpenRouter)
+    /// or Ollama (selected by the API type). The API key, when present, is sent as a Bearer token.
     /// </summary>
     public static class LlmChatClient
     {
