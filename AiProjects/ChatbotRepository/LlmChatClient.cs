@@ -13,9 +13,9 @@ using System.Web.Script.Serialization;
 namespace AiProjects
 {
     /// <summary>
-    /// One entry point to ask any model of <see cref="LlmSettings"/>:
-    /// an OpenAI-compatible API (any address, e.g. OpenRouter)
-    /// or Ollama (selected by the API type). The API key, when present, is sent as a Bearer token.
+    /// One entry point to ask any model of <see cref="LlmSettings"/>. The address is the
+    /// complete endpoint typed by the user (OpenRouter, OpenAI, Ollama, ...); the reply is
+    /// understood whatever its shape. The API key, when present, is sent as a Bearer token.
     /// </summary>
     public static class LlmChatClient
     {
@@ -104,8 +104,6 @@ namespace AiProjects
             IList<KeyValuePair<string, string>> messages,
             CancellationToken token)
         {
-            bool openAi = model.IsOpenAiCompatible;
-
             var body = new Dictionary<string, object>
             {
                 { "model", model.Model.Trim() },
@@ -113,9 +111,8 @@ namespace AiProjects
                 { "stream", false }
             };
 
-            string url = openAi
-                ? model.Url.Trim()
-                : LlmSettings.OllamaBaseUrl(model.Url) + "/api/chat";
+            // The address is the complete endpoint, used exactly as the user typed it.
+            string url = model.Url.Trim();
 
             string label = model.DisplayName;
 
@@ -137,23 +134,7 @@ namespace AiProjects
                     var root = new JavaScriptSerializer { MaxJsonLength = int.MaxValue }
                         .DeserializeObject(json) as Dictionary<string, object>;
 
-                    object content;
-
-                    if (openAi)
-                    {
-                        var choices = Get(root, "choices") as IList;
-
-                        if (choices == null || choices.Count == 0)
-                            throw new Exception("پاسخ " + label + " شامل choices نبود: " + Shorten(json));
-
-                        var first = choices[0] as Dictionary<string, object>;
-
-                        content = Get(Get(first, "message") as Dictionary<string, object>, "content");
-                    }
-                    else
-                    {
-                        content = Get(Get(root, "message") as Dictionary<string, object>, "content");
-                    }
+                    object content = ExtractContent(root);
 
                     if (content == null)
                         throw new Exception("پاسخ " + label + " متن نداشت: " + Shorten(json));
@@ -161,6 +142,29 @@ namespace AiProjects
                     return content.ToString();
                 }
             }
+        }
+
+        /// <summary>
+        /// The answer text, whichever provider replied:
+        ///   OpenAI-style: choices[0].message.content
+        ///   Ollama chat : message.content
+        ///   Ollama generate: response
+        /// </summary>
+        private static object ExtractContent(Dictionary<string, object> root)
+        {
+            var choices = Get(root, "choices") as IList;
+
+            if (choices != null && choices.Count > 0)
+            {
+                var first = choices[0] as Dictionary<string, object>;
+                object text = Get(Get(first, "message") as Dictionary<string, object>, "content");
+
+                if (text != null) return text;
+            }
+
+            object content = Get(Get(root, "message") as Dictionary<string, object>, "content");
+
+            return content ?? Get(root, "response");
         }
 
         private static List<Dictionary<string, object>> ToMessageList(

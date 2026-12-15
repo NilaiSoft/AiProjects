@@ -9,21 +9,12 @@ using System.Windows.Forms;
 
 namespace AiProjects
 {
-    public enum LlmApiType
-    {
-        /// <summary>Ollama: "/api/chat" is appended to the address.</summary>
-        Ollama = 0,
-
-        /// <summary>OpenAI-compatible chat API (OpenRouter, ...): the address is used exactly as typed.</summary>
-        OpenAiCompatible = 1
-    }
-
     /// <summary>
     /// One language model the program can talk to: a display name, an address, the model
     /// name and an optional API key. Nothing about a specific model is hardcoded:
     /// the user adds as many entries as needed.
-    ///  - ApiType OpenAiCompatible -> the full address is used as typed (any path).
-    ///  - ApiType Ollama           -> the /api/chat endpoint is added to the address.
+    ///  - The address is the COMPLETE endpoint and is used exactly as typed, for any
+    ///    provider (OpenRouter, OpenAI, a local Ollama, ...). Nothing is appended or split.
     ///  - API key empty                        -> the model needs no key (e.g. local Ollama).
     ///  - API key given                        -> it is sent as "Authorization: Bearer ...".
     /// </summary>
@@ -36,8 +27,6 @@ namespace AiProjects
 
         public string Url { get; set; }
 
-        public LlmApiType ApiType { get; set; }
-
         public string Model { get; set; }
 
         /// <summary>Plain-text key, kept in memory only. Empty = no key needed.</summary>
@@ -48,7 +37,6 @@ namespace AiProjects
             Id = Guid.NewGuid().ToString("N");
             Name = string.Empty;
             Url = string.Empty;
-            ApiType = LlmApiType.Ollama;
             Model = string.Empty;
             ApiKey = string.Empty;
         }
@@ -58,9 +46,17 @@ namespace AiProjects
             get { return !string.IsNullOrWhiteSpace(ApiKey); }
         }
 
-        public bool IsOpenAiCompatible
+        /// <summary>
+        /// True when the address is Ollama's own chat endpoint (".../api/chat"). Only used to
+        /// decide whether Ollama-specific options (context size, JSON mode) may be sent.
+        /// </summary>
+        public bool IsOllamaChatEndpoint
         {
-            get { return ApiType == LlmApiType.OpenAiCompatible; }
+            get
+            {
+                return (Url ?? string.Empty).Trim().TrimEnd('/')
+                    .EndsWith("/api/chat", StringComparison.OrdinalIgnoreCase);
+            }
         }
 
         public string DisplayName
@@ -104,7 +100,6 @@ namespace AiProjects
                 Id = Id,
                 Name = Name,
                 Url = Url,
-                ApiType = ApiType,
                 Model = Model,
                 ApiKey = ApiKey
             };
@@ -166,7 +161,6 @@ namespace AiProjects
                     Id TEXT PRIMARY KEY,
                     Title TEXT NOT NULL DEFAULT '',
                     ApiUrl TEXT NOT NULL,
-                    ApiType TEXT NOT NULL DEFAULT 'Ollama',
                     ModelName TEXT NOT NULL,
                     ApiKeyProtected TEXT NOT NULL DEFAULT '',
                     IsActive INTEGER NOT NULL DEFAULT 0,
@@ -175,32 +169,6 @@ namespace AiProjects
                 );", connection))
             {
                 command.ExecuteNonQuery();
-            }
-
-            // Older tables (without ApiType) get the new column.
-            bool hasApiType = false;
-
-            using (var command = new SQLiteCommand("PRAGMA table_info(LlmModelSettings);", connection))
-            using (SQLiteDataReader reader = command.ExecuteReader())
-            {
-                while (reader.Read())
-                {
-                    if (Convert.ToString(reader["name"]) == "ApiType")
-                    {
-                        hasApiType = true;
-                        break;
-                    }
-                }
-            }
-
-            if (!hasApiType)
-            {
-                using (var command = new SQLiteCommand(
-                    "ALTER TABLE LlmModelSettings ADD COLUMN ApiType TEXT NOT NULL DEFAULT 'Ollama';",
-                    connection))
-                {
-                    command.ExecuteNonQuery();
-                }
             }
 
             return connection;
@@ -215,7 +183,7 @@ namespace AiProjects
             {
                 using (SQLiteConnection connection = OpenConnection())
                 using (var command = new SQLiteCommand(@"
-                    SELECT Id, Title, ApiUrl, ApiType, ModelName, ApiKeyProtected, IsActive
+                    SELECT Id, Title, ApiUrl, ModelName, ApiKeyProtected, IsActive
                     FROM LlmModelSettings
                     ORDER BY SortOrder, rowid;", connection))
                 using (SQLiteDataReader reader = command.ExecuteReader())
@@ -227,9 +195,6 @@ namespace AiProjects
                             Id = Convert.ToString(reader["Id"]),
                             Name = Convert.ToString(reader["Title"]),
                             Url = Convert.ToString(reader["ApiUrl"]),
-                            ApiType = Convert.ToString(reader["ApiType"]) == LlmApiType.OpenAiCompatible.ToString()
-                                ? LlmApiType.OpenAiCompatible
-                                : LlmApiType.Ollama,
                             Model = Convert.ToString(reader["ModelName"]),
                             ApiKey = Unprotect(Convert.ToString(reader["ApiKeyProtected"]))
                         };
@@ -269,14 +234,13 @@ namespace AiProjects
 
                     using (var insert = new SQLiteCommand(@"
                         INSERT INTO LlmModelSettings
-                            (Id, Title, ApiUrl, ApiType, ModelName, ApiKeyProtected, IsActive, SortOrder, UpdatedAt)
+                            (Id, Title, ApiUrl, ModelName, ApiKeyProtected, IsActive, SortOrder, UpdatedAt)
                         VALUES
-                            (@id, @title, @url, @type, @model, @key, @active, @sort, @now);", connection, transaction))
+                            (@id, @title, @url, @model, @key, @active, @sort, @now);", connection, transaction))
                     {
                         insert.Parameters.AddWithValue("@id", entry.Id);
                         insert.Parameters.AddWithValue("@title", entry.Name ?? string.Empty);
                         insert.Parameters.AddWithValue("@url", entry.Url ?? string.Empty);
-                        insert.Parameters.AddWithValue("@type", entry.ApiType.ToString());
                         insert.Parameters.AddWithValue("@model", entry.Model ?? string.Empty);
                         insert.Parameters.AddWithValue("@key", Protect(entry.ApiKey));
                         insert.Parameters.AddWithValue("@active", entry.Id == ActiveId ? 1 : 0);

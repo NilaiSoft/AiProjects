@@ -967,8 +967,8 @@ namespace AiProjects
                     if (llmError != null)
                         throw new Exception(llmError);
 
-                    // API سازگار با OpenAI (مثل OpenRouter)
-                    if (active.IsOpenAiCompatible)
+                    // هر آدرسی غیر از «/api/chat» اولاما: درخواست عمومی (مثل OpenRouter و OpenAI)
+                    if (!active.IsOllamaChatEndpoint)
                     {
                         var pairs = messages
                             .Select(m => new KeyValuePair<string, string>(m.role, m.content))
@@ -982,7 +982,7 @@ namespace AiProjects
 
                 // Ollama: تنظیمات num_ctx و format=json حفظ می‌شود.
                 string ollamaChatUrl = active != null
-                    ? LlmSettings.OllamaBaseUrl(active.Url) + "/api/chat"
+                    ? active.Url.Trim()
                     : OllamaUrl;
 
                 string ollamaModel = active != null ? active.Model.Trim() : Model;
