@@ -875,8 +875,13 @@ namespace AiProjects
             int a = t.IndexOf('{');
             int b = t.LastIndexOf('}');
 
-            if (a >= 0 && b > a)
-                t = t.Substring(a, b - a + 1);
+            // اگر مدل با وجود JSON mode متن ساده برگرداند، همان متن نمایش داده می‌شود.
+            if (a < 0 || b <= a)
+                return string.IsNullOrWhiteSpace(t)
+                    ? NormalizeBotResponse(null)
+                    : SimpleBotResponse(t);
+
+            t = t.Substring(a, b - a + 1);
 
             try
             {
@@ -974,7 +979,7 @@ namespace AiProjects
                             .Select(m => new KeyValuePair<string, string>(m.role, m.content))
                             .ToList();
 
-                        string cloudText = await LlmChatClient.ChatAsync(active, pairs, 180);
+                        string cloudText = await LlmChatClient.ChatAsync(active, pairs, 180, true);
 
                         return ParseCloudAnswer(cloudText);
                     }

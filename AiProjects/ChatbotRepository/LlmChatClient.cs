@@ -30,7 +30,8 @@ namespace AiProjects
         public static async Task<string> ChatAsync(
             LlmModelEntry model,
             IList<KeyValuePair<string, string>> messages,
-            int timeoutSeconds = 120)
+            int timeoutSeconds = 120,
+            bool jsonOutput = false)
         {
             if (model == null) throw new ArgumentNullException("model");
             if (messages == null || messages.Count == 0) throw new ArgumentException("messages is empty.");
@@ -41,7 +42,7 @@ namespace AiProjects
 
             using (var cts = new CancellationTokenSource(TimeSpan.FromSeconds(timeoutSeconds)))
             {
-                return await SendAsync(model, messages, cts.Token);
+                return await SendAsync(model, messages, cts.Token, jsonOutput);
             }
         }
 
@@ -102,7 +103,8 @@ namespace AiProjects
         private static async Task<string> SendAsync(
             LlmModelEntry model,
             IList<KeyValuePair<string, string>> messages,
-            CancellationToken token)
+            CancellationToken token,
+            bool jsonOutput)
         {
             var body = new Dictionary<string, object>
             {
@@ -110,6 +112,17 @@ namespace AiProjects
                 { "messages", ToMessageList(messages) },
                 { "stream", false }
             };
+
+            // JSON mode: the prompt itself defines the JSON shape; this only makes the server
+            // guarantee valid JSON (Ollama: format=json, OpenAI-style APIs: response_format).
+            // Nothing is added to the prompt text.
+            if (jsonOutput)
+            {
+                if (model.IsOllamaChatEndpoint)
+                    body["format"] = "json";
+                else
+                    body["response_format"] = new Dictionary<string, object> { { "type", "json_object" } };
+            }
 
             // The address is the complete endpoint, used exactly as the user typed it.
             string url = model.Url.Trim();
