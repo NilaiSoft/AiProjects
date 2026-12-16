@@ -59,6 +59,7 @@ namespace AiProjects
         {
             InitializeComponent();
             InitializeRagServices();
+            AddLlmSettingsButton();
             flowLayoutPanel1.AutoScroll = true;
             _chatWheelFilter = new ChatWheelMessageFilter(flowLayoutPanel1);
             Application.AddMessageFilter(_chatWheelFilter);
@@ -844,6 +845,55 @@ namespace AiProjects
             };
         }
 
+        // دکمهٔ «تنظیم مدل» در پایین نوار کناری (بدون دست زدن به Designer)
+        private void AddLlmSettingsButton()
+        {
+            var btn = new Button
+            {
+                Text = "تنظیم مدل زبانی",
+                Dock = DockStyle.Bottom,
+                Height = 43,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.SteelBlue,
+                ForeColor = Color.White
+            };
+
+            btn.Click += (s, e) =>
+            {
+                using (var f = new frmLlmSettings())
+                    f.ShowDialog(this);
+            };
+
+            pnlSidebar.Controls.Add(btn);
+        }
+
+        // مدل‌های ابری گاهی JSON را داخل ```json ... ``` برمی‌گردانند.
+        private BotResponse ParseCloudAnswer(string text)
+        {
+            string t = (text ?? "").Replace("**OUTPUT**", "").Trim();
+
+            int a = t.IndexOf('{');
+            int b = t.LastIndexOf('}');
+
+            // اگر مدل با وجود JSON mode متن ساده برگرداند، همان متن نمایش داده می‌شود.
+            if (a < 0 || b <= a)
+                return string.IsNullOrWhiteSpace(t)
+                    ? NormalizeBotResponse(null)
+                    : SimpleBotResponse(t);
+
+            t = t.Substring(a, b - a + 1);
+
+            try
+            {
+                var serializer = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
+                return NormalizeBotResponse(serializer.Deserialize<BotResponse>(t));
+            }
+            catch (Exception)
+            {
+                throw new Exception("خروجی مدل JSON معتبر نبود:\r\n" + text);
+            }
+        }
+
         private async Task<BotResponse> AskOllamaWithRagAsync(
             string question,
             string context,
@@ -911,9 +961,40 @@ namespace AiProjects
                     content = userContent
                 });
 
+                // --- انتخاب مدل از فرم تنظیمات (لیست مدل‌ها) ---
+                // مدل فعال نباشد: همان آدرس و مدل قبلیِ همین فایل استفاده می‌شود.
+                LlmModelEntry active = LlmSettings.Load().GetActive();
+
+                if (active != null)
+                {
+                    string llmError = active.Validate();
+
+                    if (llmError != null)
+                        throw new Exception(llmError);
+
+                    // هر آدرسی غیر از «/api/chat» اولاما: درخواست عمومی (مثل OpenRouter و OpenAI)
+                    if (!active.IsOllamaChatEndpoint)
+                    {
+                        var pairs = messages
+                            .Select(m => new KeyValuePair<string, string>(m.role, m.content))
+                            .ToList();
+
+                        string cloudText = await LlmChatClient.ChatAsync(active, pairs, 180, true);
+
+                        return ParseCloudAnswer(cloudText);
+                    }
+                }
+
+                // Ollama: تنظیمات num_ctx و format=json حفظ می‌شود.
+                string ollamaChatUrl = active != null
+                    ? active.Url.Trim()
+                    : OllamaUrl;
+
+                string ollamaModel = active != null ? active.Model.Trim() : Model;
+
                 var request = new OllamaRequest
                 {
-                    model = Model,
+                    model = ollamaModel,
                     messages = messages,
                     stream = false,
                     format = "json",
@@ -935,10 +1016,10 @@ namespace AiProjects
                 string json = serializer.Serialize(request);
 
                 System.Diagnostics.Debug.WriteLine(
-                    $"Ollama URL: {OllamaUrl}");
+                    $"Ollama URL: {ollamaChatUrl}");
 
                 System.Diagnostics.Debug.WriteLine(
-                    $"Model: {Model}");
+                    $"Model: {ollamaModel}");
 
                 System.Diagnostics.Debug.WriteLine(
                     $"Messages: {messages.Count}");
@@ -949,10 +1030,20 @@ namespace AiProjects
                 System.Diagnostics.Debug.WriteLine(
                     $"Request JSON chars: {json.Length}");
 
-                using (var content = new StringContent(
-                    json, Encoding.UTF8, "application/json"))
+                using (var httpRequest = new HttpRequestMessage(
+                    HttpMethod.Post, ollamaChatUrl))
+                {
+                    // اگر برای این مدل کلید API ثبت شده باشد (مثلاً Ollama پشت پروکسی)
+                    if (active != null && active.HasApiKey)
+                        httpRequest.Headers.Authorization =
+                            new System.Net.Http.Headers.AuthenticationHeaderValue(
+                                "Bearer", active.ApiKey.Trim());
+
+                    httpRequest.Content = new StringContent(
+                        json, Encoding.UTF8, "application/json");
+
                 using (HttpResponseMessage response =
-                    await _httpClient.PostAsync(OllamaUrl, content))
+                    await _httpClient.SendAsync(httpRequest))
                 {
                     string responseJson =
                         await response.Content.ReadAsStringAsync();
@@ -1008,6 +1099,7 @@ Application.StartupPath,
 
                     return NormalizeBotResponse(result);
                 }
+                }
             }
             catch (TaskCanceledException ex)
             {
@@ -1043,6 +1135,19 @@ Application.StartupPath,
         private async Task<string>
             AskOllamaAsync()
         {
+            // مدل انتخاب‌شده در فرم «مدل‌های زبانی»؛ اگر مدلی فعال نباشد، کد قبلی اجرا می‌شود.
+            LlmModelEntry activeModel = LlmSettings.Load().GetActive();
+
+            if (activeModel != null)
+            {
+                var pairs = _currentChat.Messages
+                    .Where(m => m != null && !string.IsNullOrWhiteSpace(m.content))
+                    .Select(m => new KeyValuePair<string, string>(m.role, m.content))
+                    .ToList();
+
+                return await LlmChatClient.ChatAsync(activeModel, pairs, 300);
+            }
+
             List<OllamaMessage> messages = new List<OllamaMessage>();
 
 

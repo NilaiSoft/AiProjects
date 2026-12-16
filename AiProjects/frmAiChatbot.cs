@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Drawing;
 using System.Net.Http;
 using System.Text;
@@ -465,6 +466,19 @@ namespace AiProjects
         private async Task<string>
             AskOllamaAsync()
         {
+            // مدل انتخاب‌شده در فرم «مدل‌های زبانی»؛ اگر مدلی فعال نباشد، کد قبلی اجرا می‌شود.
+            LlmModelEntry activeModel = LlmSettings.Load().GetActive();
+
+            if (activeModel != null)
+            {
+                var pairs = _currentChat.Messages
+                    .Where(m => m != null && !string.IsNullOrWhiteSpace(m.content))
+                    .Select(m => new KeyValuePair<string, string>(m.role, m.content))
+                    .ToList();
+
+                return await LlmChatClient.ChatAsync(activeModel, pairs, 300);
+            }
+
             List<OllamaMessage>
                 messages =
                 new List<OllamaMessage>();
