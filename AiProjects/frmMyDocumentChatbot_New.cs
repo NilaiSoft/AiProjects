@@ -676,6 +676,87 @@ namespace AiProjects
             return output.ToString();
         }
 
+        // =========================================
+        // FOLLOW-UP QUESTION -> STANDALONE SEARCH QUERY
+        // =========================================
+        // The retrieval only sees the text it is given. "گزینه 2 رو توضیح بده" has no
+        // topic words, so the right chunks are not found. When the chat has history, one
+        // short model call resolves such references (like ChatGPT does). Any failure
+        // returns the original question, so nothing can break.
+        private async Task<string> BuildStandaloneQuestionAsync(string question)
+        {
+            try
+            {
+                // The current question is already the last message of the chat.
+                int historyCount = Math.Max(0, _currentChat.Messages.Count - 1);
+
+                var history = new List<ChatMessage>();
+
+                for (int i = historyCount - 1; i >= 0 && history.Count < 4; i--)
+                {
+                    ChatMessage m = _currentChat.Messages[i];
+
+                    if (m == null || string.IsNullOrWhiteSpace(m.content)) continue;
+                    if (m.role != "user" && m.role != "assistant") continue;
+
+                    history.Insert(0, m);
+                }
+
+                if (history.Count == 0)
+                    return question;
+
+                var transcript = new StringBuilder();
+
+                foreach (ChatMessage m in history)
+                {
+                    string text = m.content.Trim();
+
+                    if (text.Length > 1200)
+                        text = text.Substring(0, 1200) + "…";
+
+                    transcript.AppendLine(m.role + ": " + text);
+                }
+
+                var messages = new List<KeyValuePair<string, string>>
+                {
+                    new KeyValuePair<string, string>("system",
+                        "Rewrite the user's LAST message as one standalone search query. " +
+                        "Use the conversation only to resolve references such as \"option 2\", " +
+                        "\"that one\", \"him\", \"more details\": put the names and key terms they refer to into the query. " +
+                        "Keep the same language as the last message. Do not answer the question. " +
+                        "If the last message is already standalone, output it unchanged. " +
+                        "Output only the query, on one line, with no quotes or explanation."),
+                    new KeyValuePair<string, string>("user",
+                        "Conversation:\n" + transcript +
+                        "\nLast message: " + question)
+                };
+
+                // Same model as the answers; no active model = the built-in Ollama model.
+                LlmModelEntry model = LlmSettings.Load().GetActive() ??
+                    new LlmModelEntry { Url = OllamaUrl, Model = Model };
+
+                string rewritten = await LlmChatClient.ChatAsync(model, messages, 60);
+
+                rewritten = (rewritten ?? "")
+                    .Replace("\r", " ").Replace("\n", " ")
+                    .Trim().Trim('"', '\'', '«', '»').Trim();
+
+                if (rewritten.Length == 0 || rewritten.Length > 400)
+                    return question;
+
+                System.Diagnostics.Debug.WriteLine(
+                    "[REWRITE] \"" + question + "\" -> \"" + rewritten + "\"");
+
+                return rewritten;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("[REWRITE] skipped: " + ex.Message);
+
+                return question;
+            }
+        }
+
         private async Task<BotResponse> AskRagWithSourceAsync(string question)
         {
             if (string.IsNullOrWhiteSpace(question))
@@ -683,9 +764,13 @@ namespace AiProjects
                 return SimpleBotResponse("لطفاً سؤال خود را وارد کنید.");
             }
 
+            // 0. Follow-up questions ("explain option 2") are rewritten into a standalone
+            //    question for the SEARCH only; the model still gets the original question + history.
+            string searchQuestion = await BuildStandaloneQuestionAsync(question);
+
             // 1. Create question embedding
             float[] queryEmbedding =
-                await _embedding.CreateEmbeddingAsync(question);
+                await _embedding.CreateEmbeddingAsync(searchQuestion);
 
             if (queryEmbedding == null || queryEmbedding.Length == 0)
             {
@@ -701,7 +786,7 @@ namespace AiProjects
             if (retrievalOptions.CrossLingual)
             {
                 string translatedQuestion =
-                    await QueryTranslator.TranslateAsync(question, retrievalOptions, ragLog);
+                    await QueryTranslator.TranslateAsync(searchQuestion, retrievalOptions, ragLog);
 
                 if (!string.IsNullOrWhiteSpace(translatedQuestion))
                 {
@@ -722,7 +807,7 @@ namespace AiProjects
 
             List<KnowledgeChunk> results =
                 await _qdrant.HybridSearchAsync(
-                    question,
+                    searchQuestion,
                     queryEmbedding,
                     limit: 8,
                     options: retrievalOptions,
