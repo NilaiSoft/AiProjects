@@ -10,6 +10,7 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
+using System.Text.RegularExpressions;
 
 namespace AiProjects
 {
@@ -676,6 +677,97 @@ namespace AiProjects
             return output.ToString();
         }
 
+        // =========================================
+        // FOLLOW-UP QUESTION -> STANDALONE SEARCH QUERY
+        // =========================================
+        // The retrieval only sees the text it is given. "گزینه 2 رو توضیح بده" has no
+        // topic words, so the right chunks are not found. When the chat has history, one
+        // short model call resolves such references (like ChatGPT does). Any failure
+        // returns the original question, so nothing can break.
+        private async Task<string> BuildStandaloneQuestionAsync(string question)
+        {
+            try
+            {
+                // ابتدا ارجاعات عددی را بدون نیاز به LLM حل کن
+                string resolvedQuestion;
+
+                if (TryResolveNumberedReference(
+                    question,
+                    out resolvedQuestion))
+                {
+                    return resolvedQuestion;
+                }
+
+                // The current question is already the last message of the chat.
+                int historyCount = Math.Max(0, _currentChat.Messages.Count - 1);
+
+                var history = new List<ChatMessage>();
+
+                for (int i = historyCount - 1; i >= 0 && history.Count < 4; i--)
+                {
+                    ChatMessage m = _currentChat.Messages[i];
+
+                    if (m == null || string.IsNullOrWhiteSpace(m.content)) continue;
+                    if (m.role != "user" && m.role != "assistant") continue;
+
+                    history.Insert(0, m);
+                }
+
+                if (history.Count == 0)
+                    return question;
+
+                var transcript = new StringBuilder();
+
+                foreach (ChatMessage m in history)
+                {
+                    string text = m.content.Trim();
+
+                    if (text.Length > 1200)
+                        text = text.Substring(0, 1200) + "…";
+
+                    transcript.AppendLine(m.role + ": " + text);
+                }
+
+                var messages = new List<KeyValuePair<string, string>>
+                {
+                    new KeyValuePair<string, string>("system",
+                        "Rewrite the user's LAST message as one standalone search query. " +
+                        "Use the conversation only to resolve references such as \"option 2\", " +
+                        "\"that one\", \"him\", \"more details\": put the names and key terms they refer to into the query. " +
+                        "Keep the same language as the last message. Do not answer the question. " +
+                        "If the last message is already standalone, output it unchanged. " +
+                        "Output only the query, on one line, with no quotes or explanation."),
+                    new KeyValuePair<string, string>("user",
+                        "Conversation:\n" + transcript +
+                        "\nLast message: " + question)
+                };
+
+                // Same model as the answers; no active model = the built-in Ollama model.
+                LlmModelEntry model = LlmSettings.Load().GetActive() ??
+                    new LlmModelEntry { Url = OllamaUrl, Model = Model };
+
+                string rewritten = await LlmChatClient.ChatAsync(model, messages, 60);
+
+                rewritten = (rewritten ?? "")
+                    .Replace("\r", " ").Replace("\n", " ")
+                    .Trim().Trim('"', '\'', '«', '»').Trim();
+
+                if (rewritten.Length == 0 || rewritten.Length > 400)
+                    return question;
+
+                System.Diagnostics.Debug.WriteLine(
+                    "[REWRITE] \"" + question + "\" -> \"" + rewritten + "\"");
+
+                return rewritten;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("[REWRITE] skipped: " + ex.Message);
+
+                return question;
+            }
+        }
+
         private async Task<BotResponse> AskRagWithSourceAsync(string question)
         {
             if (string.IsNullOrWhiteSpace(question))
@@ -683,9 +775,13 @@ namespace AiProjects
                 return SimpleBotResponse("لطفاً سؤال خود را وارد کنید.");
             }
 
+            // 0. Follow-up questions ("explain option 2") are rewritten into a standalone
+            //    question for the SEARCH only; the model still gets the original question + history.
+            string searchQuestion = await BuildStandaloneQuestionAsync(question);
+
             // 1. Create question embedding
             float[] queryEmbedding =
-                await _embedding.CreateEmbeddingAsync(question);
+                await _embedding.CreateEmbeddingAsync(searchQuestion);
 
             if (queryEmbedding == null || queryEmbedding.Length == 0)
             {
@@ -701,7 +797,7 @@ namespace AiProjects
             if (retrievalOptions.CrossLingual)
             {
                 string translatedQuestion =
-                    await QueryTranslator.TranslateAsync(question, retrievalOptions, ragLog);
+                    await QueryTranslator.TranslateAsync(searchQuestion, retrievalOptions, ragLog);
 
                 if (!string.IsNullOrWhiteSpace(translatedQuestion))
                 {
@@ -722,7 +818,7 @@ namespace AiProjects
 
             List<KnowledgeChunk> results =
                 await _qdrant.HybridSearchAsync(
-                    question,
+                    searchQuestion,
                     queryEmbedding,
                     limit: 8,
                     options: retrievalOptions,
@@ -780,8 +876,14 @@ namespace AiProjects
             }
 
             // 7. Ask Ollama
+            //BotResponse answer = await AskOllamaWithRagAsync(
+            //    question,
+            //    finalContext,
+            //    systemPrompt);
+
             BotResponse answer = await AskOllamaWithRagAsync(
                 question,
+                searchQuestion,
                 finalContext,
                 systemPrompt);
 
@@ -896,6 +998,7 @@ namespace AiProjects
 
         private async Task<BotResponse> AskOllamaWithRagAsync(
             string question,
+            string searchQuestion,
             string context,
             string systemPrompt)
         {
@@ -935,10 +1038,20 @@ namespace AiProjects
                     });
                 }
 
+                //string userContent =
+                //    "منابع مستند بازیابی‌شده:\r\n" +
+                //    (context ?? "") +
+                //    "\r\n===== سؤال فعلی کاربر =====\r\n" +
+                //    question;
+
                 string userContent =
                     "منابع مستند بازیابی‌شده:\r\n" +
                     (context ?? "") +
-                    "\r\n===== سؤال فعلی کاربر =====\r\n" +
+
+                    "\r\n===== سؤال مستقل برای درک موضوع =====\r\n" +
+                    searchQuestion +
+
+                    "\r\n===== سؤال اصلی کاربر =====\r\n" +
                     question;
 
                 // برای سؤال‌های «جداگانه / با جزئیات» یادآوری آخر پیام می‌گذاریم
@@ -1042,63 +1155,63 @@ namespace AiProjects
                     httpRequest.Content = new StringContent(
                         json, Encoding.UTF8, "application/json");
 
-                using (HttpResponseMessage response =
-                    await _httpClient.SendAsync(httpRequest))
-                {
-                    string responseJson =
-                        await response.Content.ReadAsStringAsync();
-
-                    string rawResponsePath = Path.Combine(
-Application.StartupPath,
-"Data",
-"Debug_RawResponse.txt");
-
-                    File.WriteAllText(
-                        rawResponsePath,
-                        responseJson,
-                        Encoding.UTF8);
-
-                    System.Diagnostics.Debug.WriteLine(
-                        $"HTTP status: {(int)response.StatusCode}");
-
-                    System.Diagnostics.Debug.WriteLine(
-                        $"Elapsed: {sw.Elapsed}");
-
-                    if (!response.IsSuccessStatusCode)
+                    using (HttpResponseMessage response =
+                        await _httpClient.SendAsync(httpRequest))
                     {
-                        throw new Exception(
-                            "Ollama HTTP error: " +
-                            response.StatusCode + "\r\n" +
-                            responseJson);
+                        string responseJson =
+                            await response.Content.ReadAsStringAsync();
+
+                        string rawResponsePath = Path.Combine(
+    Application.StartupPath,
+    "Data",
+    "Debug_RawResponse.txt");
+
+                        File.WriteAllText(
+                            rawResponsePath,
+                            responseJson,
+                            Encoding.UTF8);
+
+                        System.Diagnostics.Debug.WriteLine(
+                            $"HTTP status: {(int)response.StatusCode}");
+
+                        System.Diagnostics.Debug.WriteLine(
+                            $"Elapsed: {sw.Elapsed}");
+
+                        if (!response.IsSuccessStatusCode)
+                        {
+                            throw new Exception(
+                                "Ollama HTTP error: " +
+                                response.StatusCode + "\r\n" +
+                                responseJson);
+                        }
+
+                        OllamaResponse firstResult
+                            = serializer.Deserialize<OllamaResponse>(responseJson);
+
+                        // اگر خروجی به سقف num_predict رسیده باشد، JSON ناقص است
+                        if (firstResult.done_reason == "length")
+                        {
+                            throw new Exception(
+                                "پاسخ مدل به سقف طول مجاز رسید و ناقص ماند. " +
+                                "مقدار num_predict را بیشتر کنید.");
+                        }
+
+                        BotResponse result;
+
+                        try
+                        {
+                            result = serializer.Deserialize<BotResponse>(
+                                firstResult.message.content.Replace("**OUTPUT**", ""));
+                        }
+                        catch (Exception)
+                        {
+                            throw new Exception(
+                                "خروجی مدل JSON معتبر نبود:\r\n" +
+                                firstResult.message.content);
+                        }
+
+                        return NormalizeBotResponse(result);
                     }
-
-                    OllamaResponse firstResult
-                        = serializer.Deserialize<OllamaResponse>(responseJson);
-
-                    // اگر خروجی به سقف num_predict رسیده باشد، JSON ناقص است
-                    if (firstResult.done_reason == "length")
-                    {
-                        throw new Exception(
-                            "پاسخ مدل به سقف طول مجاز رسید و ناقص ماند. " +
-                            "مقدار num_predict را بیشتر کنید.");
-                    }
-
-                    BotResponse result;
-
-                    try
-                    {
-                        result = serializer.Deserialize<BotResponse>(
-                            firstResult.message.content.Replace("**OUTPUT**", ""));
-                    }
-                    catch (Exception)
-                    {
-                        throw new Exception(
-                            "خروجی مدل JSON معتبر نبود:\r\n" +
-                            firstResult.message.content);
-                    }
-
-                    return NormalizeBotResponse(result);
-                }
                 }
             }
             catch (TaskCanceledException ex)
@@ -2707,6 +2820,108 @@ Application.StartupPath,
                     return Convert.ToString(result);
                 }
             }
+        }
+
+
+        private bool TryResolveNumberedReference(
+            string question,
+            out string resolvedQuestion)
+        {
+            resolvedQuestion = null;
+
+            if (_currentChat == null ||
+                _currentChat.Messages == null)
+                return false;
+
+            // تشخیص سؤال‌هایی مثل:
+            // 2 رو توضیح بده
+            // مورد 2 را شرح بده
+            // گزینه ۲ رو بیشتر توضیح بده
+
+            Match questionMatch = Regex.Match(
+                question ?? "",
+                @"^\s*(?:(?:مورد|گزینه)\s*)?([0-9۰-۹]+)\s*(?:(?:رو|را)\s*)?(?:توضیح|شرح|بیشتر|کامل)",
+                RegexOptions.IgnoreCase);
+
+            if (!questionMatch.Success)
+                return false;
+
+            int requestedNumber;
+
+            if (!int.TryParse(
+                NormalizeDigits(questionMatch.Groups[1].Value),
+                out requestedNumber))
+                return false;
+
+            // پیدا کردن آخرین پاسخ دستیار که لیست شماره‌دار دارد
+            for (int i = _currentChat.Messages.Count - 2;
+                 i >= 0;
+                 i--)
+            {
+                ChatMessage message = _currentChat.Messages[i];
+
+                if (message == null ||
+                    message.role != "assistant" ||
+                    string.IsNullOrWhiteSpace(message.content))
+                    continue;
+
+                string[] lines = message.content.Split(
+                    new[] { "\r\n", "\n" },
+                    StringSplitOptions.None);
+
+                foreach (string line in lines)
+                {
+                    Match itemMatch = Regex.Match(
+                        line,
+                        @"^\s*([0-9۰-۹]+)\s*[-.)ـ:]\s*(.+?)\s*$");
+
+                    if (!itemMatch.Success)
+                        continue;
+
+                    int itemNumber;
+
+                    if (!int.TryParse(
+                        NormalizeDigits(itemMatch.Groups[1].Value),
+                        out itemNumber))
+                        continue;
+
+                    if (itemNumber == requestedNumber)
+                    {
+                        string itemTitle = itemMatch.Groups[2].Value.Trim();
+
+                        resolvedQuestion =
+                            "توضیح کامل درباره «" +
+                            itemTitle +
+                            "» در ارتباط با موضوع قبلی گفتگو.";
+
+                        System.Diagnostics.Debug.WriteLine(
+                            "[MEMORY REFERENCE] " +
+                            question + " => " + resolvedQuestion);
+
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        private string NormalizeDigits(string value)
+        {
+            if (string.IsNullOrEmpty(value))
+                return value;
+
+            return value
+                .Replace('۰', '0')
+                .Replace('۱', '1')
+                .Replace('۲', '2')
+                .Replace('۳', '3')
+                .Replace('۴', '4')
+                .Replace('۵', '5')
+                .Replace('۶', '6')
+                .Replace('۷', '7')
+                .Replace('۸', '8')
+                .Replace('۹', '9');
         }
     }
 }
