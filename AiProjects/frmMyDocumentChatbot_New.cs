@@ -870,6 +870,11 @@ namespace AiProjects
             // 6. Load system prompt
             string systemPrompt = LoadPrompt("System");
 
+            var conversations = _storage.GetConversations();
+            var chatTitles = conversations.Select(x => x.Title);
+            var existTitles = string.Join(",", chatTitles);
+            systemPrompt = systemPrompt.Replace("ExistsChatTitles", existTitles);
+
             if (string.IsNullOrWhiteSpace(systemPrompt))
             {
                 throw new Exception("System Prompt خالی است.");
