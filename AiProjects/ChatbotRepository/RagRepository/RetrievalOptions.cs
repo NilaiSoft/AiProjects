@@ -27,6 +27,15 @@ namespace AiProjects
         public double SemanticMargin { get; set; }
 
         /// <summary>
+        /// One topic can be written in several files. The relative gate above is meant for
+        /// chunks of the same document, so it would drop the second file whenever its wording
+        /// scores a bit lower. With this value above 0, the best chunk of EVERY file is also
+        /// kept when it passes MinSemanticScore and is within this distance of the best hit.
+        /// 0 = off (old behaviour).
+        /// </summary>
+        public double PerFileMargin { get; set; }
+
+        /// <summary>
         /// Share of the question's informative terms (weighted by IDF) that a
         /// chunk must contain to count as a keyword (BM25) hit.
         /// </summary>
@@ -67,6 +76,7 @@ namespace AiProjects
             CandidateCount = 30;
             MinSemanticScore = 0.55;
             SemanticMargin = 0.12;
+            PerFileMargin = 0.30;
             MinKeywordCoverage = 0.5;
             MinKeywordRelativeScore = 0.30;
             MaxTermDocRatio = 0.5;
@@ -85,6 +95,7 @@ namespace AiProjects
             o.CandidateCount = ReadInt("Retrieval.CandidateCount", o.CandidateCount, 1, 1000);
             o.MinSemanticScore = ReadDouble("Retrieval.MinSemanticScore", o.MinSemanticScore);
             o.SemanticMargin = ReadDouble("Retrieval.SemanticMargin", o.SemanticMargin);
+            o.PerFileMargin = ReadDouble("Retrieval.PerFileMargin", o.PerFileMargin);
             o.MinKeywordCoverage = ReadDouble("Retrieval.MinKeywordCoverage", o.MinKeywordCoverage);
             o.MinKeywordRelativeScore = ReadDouble("Retrieval.MinKeywordRelativeScore", o.MinKeywordRelativeScore);
             o.MaxTermDocRatio = ReadDouble("Retrieval.MaxTermDocRatio", o.MaxTermDocRatio);
