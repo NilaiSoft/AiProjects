@@ -10,6 +10,7 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
+using System.Text.RegularExpressions;
 
 namespace AiProjects
 {
@@ -687,6 +688,16 @@ namespace AiProjects
         {
             try
             {
+                // ابتدا ارجاعات عددی را بدون نیاز به LLM حل کن
+                string resolvedQuestion;
+
+                if (TryResolveNumberedReference(
+                    question,
+                    out resolvedQuestion))
+                {
+                    return resolvedQuestion;
+                }
+
                 // The current question is already the last message of the chat.
                 int historyCount = Math.Max(0, _currentChat.Messages.Count - 1);
 
@@ -865,8 +876,14 @@ namespace AiProjects
             }
 
             // 7. Ask Ollama
+            //BotResponse answer = await AskOllamaWithRagAsync(
+            //    question,
+            //    finalContext,
+            //    systemPrompt);
+
             BotResponse answer = await AskOllamaWithRagAsync(
                 question,
+                searchQuestion,
                 finalContext,
                 systemPrompt);
 
@@ -981,6 +998,7 @@ namespace AiProjects
 
         private async Task<BotResponse> AskOllamaWithRagAsync(
             string question,
+            string searchQuestion,
             string context,
             string systemPrompt)
         {
@@ -1020,10 +1038,20 @@ namespace AiProjects
                     });
                 }
 
+                //string userContent =
+                //    "منابع مستند بازیابی‌شده:\r\n" +
+                //    (context ?? "") +
+                //    "\r\n===== سؤال فعلی کاربر =====\r\n" +
+                //    question;
+
                 string userContent =
                     "منابع مستند بازیابی‌شده:\r\n" +
                     (context ?? "") +
-                    "\r\n===== سؤال فعلی کاربر =====\r\n" +
+
+                    "\r\n===== سؤال مستقل برای درک موضوع =====\r\n" +
+                    searchQuestion +
+
+                    "\r\n===== سؤال اصلی کاربر =====\r\n" +
                     question;
 
                 // برای سؤال‌های «جداگانه / با جزئیات» یادآوری آخر پیام می‌گذاریم
@@ -1127,63 +1155,63 @@ namespace AiProjects
                     httpRequest.Content = new StringContent(
                         json, Encoding.UTF8, "application/json");
 
-                using (HttpResponseMessage response =
-                    await _httpClient.SendAsync(httpRequest))
-                {
-                    string responseJson =
-                        await response.Content.ReadAsStringAsync();
-
-                    string rawResponsePath = Path.Combine(
-Application.StartupPath,
-"Data",
-"Debug_RawResponse.txt");
-
-                    File.WriteAllText(
-                        rawResponsePath,
-                        responseJson,
-                        Encoding.UTF8);
-
-                    System.Diagnostics.Debug.WriteLine(
-                        $"HTTP status: {(int)response.StatusCode}");
-
-                    System.Diagnostics.Debug.WriteLine(
-                        $"Elapsed: {sw.Elapsed}");
-
-                    if (!response.IsSuccessStatusCode)
+                    using (HttpResponseMessage response =
+                        await _httpClient.SendAsync(httpRequest))
                     {
-                        throw new Exception(
-                            "Ollama HTTP error: " +
-                            response.StatusCode + "\r\n" +
-                            responseJson);
+                        string responseJson =
+                            await response.Content.ReadAsStringAsync();
+
+                        string rawResponsePath = Path.Combine(
+    Application.StartupPath,
+    "Data",
+    "Debug_RawResponse.txt");
+
+                        File.WriteAllText(
+                            rawResponsePath,
+                            responseJson,
+                            Encoding.UTF8);
+
+                        System.Diagnostics.Debug.WriteLine(
+                            $"HTTP status: {(int)response.StatusCode}");
+
+                        System.Diagnostics.Debug.WriteLine(
+                            $"Elapsed: {sw.Elapsed}");
+
+                        if (!response.IsSuccessStatusCode)
+                        {
+                            throw new Exception(
+                                "Ollama HTTP error: " +
+                                response.StatusCode + "\r\n" +
+                                responseJson);
+                        }
+
+                        OllamaResponse firstResult
+                            = serializer.Deserialize<OllamaResponse>(responseJson);
+
+                        // اگر خروجی به سقف num_predict رسیده باشد، JSON ناقص است
+                        if (firstResult.done_reason == "length")
+                        {
+                            throw new Exception(
+                                "پاسخ مدل به سقف طول مجاز رسید و ناقص ماند. " +
+                                "مقدار num_predict را بیشتر کنید.");
+                        }
+
+                        BotResponse result;
+
+                        try
+                        {
+                            result = serializer.Deserialize<BotResponse>(
+                                firstResult.message.content.Replace("**OUTPUT**", ""));
+                        }
+                        catch (Exception)
+                        {
+                            throw new Exception(
+                                "خروجی مدل JSON معتبر نبود:\r\n" +
+                                firstResult.message.content);
+                        }
+
+                        return NormalizeBotResponse(result);
                     }
-
-                    OllamaResponse firstResult
-                        = serializer.Deserialize<OllamaResponse>(responseJson);
-
-                    // اگر خروجی به سقف num_predict رسیده باشد، JSON ناقص است
-                    if (firstResult.done_reason == "length")
-                    {
-                        throw new Exception(
-                            "پاسخ مدل به سقف طول مجاز رسید و ناقص ماند. " +
-                            "مقدار num_predict را بیشتر کنید.");
-                    }
-
-                    BotResponse result;
-
-                    try
-                    {
-                        result = serializer.Deserialize<BotResponse>(
-                            firstResult.message.content.Replace("**OUTPUT**", ""));
-                    }
-                    catch (Exception)
-                    {
-                        throw new Exception(
-                            "خروجی مدل JSON معتبر نبود:\r\n" +
-                            firstResult.message.content);
-                    }
-
-                    return NormalizeBotResponse(result);
-                }
                 }
             }
             catch (TaskCanceledException ex)
@@ -2792,6 +2820,108 @@ Application.StartupPath,
                     return Convert.ToString(result);
                 }
             }
+        }
+
+
+        private bool TryResolveNumberedReference(
+            string question,
+            out string resolvedQuestion)
+        {
+            resolvedQuestion = null;
+
+            if (_currentChat == null ||
+                _currentChat.Messages == null)
+                return false;
+
+            // تشخیص سؤال‌هایی مثل:
+            // 2 رو توضیح بده
+            // مورد 2 را شرح بده
+            // گزینه ۲ رو بیشتر توضیح بده
+
+            Match questionMatch = Regex.Match(
+                question ?? "",
+                @"^\s*(?:(?:مورد|گزینه)\s*)?([0-9۰-۹]+)\s*(?:(?:رو|را)\s*)?(?:توضیح|شرح|بیشتر|کامل)",
+                RegexOptions.IgnoreCase);
+
+            if (!questionMatch.Success)
+                return false;
+
+            int requestedNumber;
+
+            if (!int.TryParse(
+                NormalizeDigits(questionMatch.Groups[1].Value),
+                out requestedNumber))
+                return false;
+
+            // پیدا کردن آخرین پاسخ دستیار که لیست شماره‌دار دارد
+            for (int i = _currentChat.Messages.Count - 2;
+                 i >= 0;
+                 i--)
+            {
+                ChatMessage message = _currentChat.Messages[i];
+
+                if (message == null ||
+                    message.role != "assistant" ||
+                    string.IsNullOrWhiteSpace(message.content))
+                    continue;
+
+                string[] lines = message.content.Split(
+                    new[] { "\r\n", "\n" },
+                    StringSplitOptions.None);
+
+                foreach (string line in lines)
+                {
+                    Match itemMatch = Regex.Match(
+                        line,
+                        @"^\s*([0-9۰-۹]+)\s*[-.)ـ:]\s*(.+?)\s*$");
+
+                    if (!itemMatch.Success)
+                        continue;
+
+                    int itemNumber;
+
+                    if (!int.TryParse(
+                        NormalizeDigits(itemMatch.Groups[1].Value),
+                        out itemNumber))
+                        continue;
+
+                    if (itemNumber == requestedNumber)
+                    {
+                        string itemTitle = itemMatch.Groups[2].Value.Trim();
+
+                        resolvedQuestion =
+                            "توضیح کامل درباره «" +
+                            itemTitle +
+                            "» در ارتباط با موضوع قبلی گفتگو.";
+
+                        System.Diagnostics.Debug.WriteLine(
+                            "[MEMORY REFERENCE] " +
+                            question + " => " + resolvedQuestion);
+
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        private string NormalizeDigits(string value)
+        {
+            if (string.IsNullOrEmpty(value))
+                return value;
+
+            return value
+                .Replace('۰', '0')
+                .Replace('۱', '1')
+                .Replace('۲', '2')
+                .Replace('۳', '3')
+                .Replace('۴', '4')
+                .Replace('۵', '5')
+                .Replace('۶', '6')
+                .Replace('۷', '7')
+                .Replace('۸', '8')
+                .Replace('۹', '9');
         }
     }
 }
