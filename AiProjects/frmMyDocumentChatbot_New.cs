@@ -1073,6 +1073,29 @@ namespace AiProjects
                         "فقط نوشتن نام موردها پاسخ ناقص است.";
                 }
 
+                // اگر منابع بازیابی‌شده از چند فایل است، مدل باید اطلاعات همهٔ فایل‌ها را بیاورد
+                // (در غیر این صورت معمولاً فقط یکی از فایل‌ها را جواب می‌دهد).
+                List<string> contextFiles = System.Text.RegularExpressions.Regex
+                    .Matches(context ?? "", @"نام فایل:\s*(.+)")
+                    .Cast<System.Text.RegularExpressions.Match>()
+                    .Select(m => m.Groups[1].Value.Trim())
+                    .Where(n => n.Length > 0)
+                    .Distinct()
+                    .ToList();
+
+                if (contextFiles.Count > 1)
+                {
+                    userContent +=
+                        "\r\n\r\n===== یادآوری: چند فایل =====\r\n" +
+                        "منابع بالا از " + contextFiles.Count + " فایل است: " +
+                        string.Join("، ", contextFiles) + ".\r\n" +
+                        "اطلاعات مرتبط با سؤال را از هر فایل جداگانه و کامل بیاور " +
+                        "(برای هر فایل یک بخش، با ذکر نام آن فایل) و هیچ فایلی را حذف یا خلاصه نکن؛ " +
+                        "حتی اگر یک فایل طولانی‌تر یا شبیه‌تر به سؤال باشد. " +
+                        "اگر فایل‌ها توضیحات متفاوتی دارند، هر دو را بیان کن. " +
+                        "نام فایل‌هایی که در پاسخ استفاده کردی را در sources بنویس.";
+                }
+
                 messages.Add(new OllamaMessage
                 {
                     role = "user",
