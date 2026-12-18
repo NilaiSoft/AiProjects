@@ -44,7 +44,9 @@ namespace AiProjects
             "کن","کنید","بکن","بکنید","میکند","میکنه","کنی",
             "میدونی","میدانی","دانی","دونی","میدونید","میدانید","میتونی","میتوانی","توانی","تونی","میشه",
             // کلمات پرکننده
-            "توضیح","درباره","مورد","هرچی","هرچه","اطلاعات","بیشتر","لطفا","لطفاً","جزئیات","کامل","کلی","وجود"
+            "توضیح","درباره","مورد","هرچی","هرچه","اطلاعات","بیشتر","لطفا","لطفاً","جزئیات","کامل","کلی","وجود",
+            // «رو» محاوره‌ای برای «را» (مثلاً «توانایی‌هاش رو بگو»)
+            "رو"
         };
 
         private static string NormalizeDigits(string s)
@@ -69,9 +71,22 @@ namespace AiProjects
 
             return Regex.Matches(text, @"[\p{L}\p{N}]+")
                 .Cast<Match>()
-                .Select(m => m.Value)
+                .Select(m => StripPluralSuffix(m.Value))
                 .Where(t => (t.Length > 1 || char.IsDigit(t[0])) && !StopWords.Contains(t))
                 .ToList();
+        }
+
+        // «کتابها» و «کتاب‌ها» باید با «کتاب» یکی حساب شوند. فقط پسوند چسبیدهٔ «ها/های»
+        // و فقط برای کلمه‌های بلند حذف می‌شود تا کلمه‌هایی مثل «نهایی» دست نخورند.
+        private static string StripPluralSuffix(string token)
+        {
+            if (token.Length >= 6 && token.EndsWith("های", StringComparison.Ordinal))
+                return token.Substring(0, token.Length - 3);
+
+            if (token.Length >= 5 && token.EndsWith("ها", StringComparison.Ordinal))
+                return token.Substring(0, token.Length - 2);
+
+            return token;
         }
 
         /// <summary>Compatibility wrapper: keyword ranking with settings from App.config.</summary>

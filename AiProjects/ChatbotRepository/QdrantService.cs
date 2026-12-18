@@ -344,11 +344,79 @@ namespace AiProjects
                 scores[c.Id] = s + options.KeywordWeight / (rrfK + i + 1);
             }
 
-            List<KnowledgeChunk> final = scores
+            List<KnowledgeChunk> rankedChunks = scores
                 .OrderByDescending(x => x.Value)
-                .Take(limit)
                 .Select(x => lookup[x.Key])
                 .ToList();
+
+            // The best chunk of every file comes first, so one long file cannot crowd the
+            // others out of the limit; the rest of the places go by rank.
+            var picked = new List<KnowledgeChunk>();
+
+            foreach (KnowledgeChunk c in rankedChunks)
+            {
+                if (picked.Count >= limit) break;
+
+                if (!picked.Any(p => (p.FileName ?? string.Empty) == (c.FileName ?? string.Empty)))
+                    picked.Add(c);
+            }
+
+            foreach (KnowledgeChunk c in rankedChunks)
+            {
+                if (picked.Count >= limit) break;
+
+                if (!picked.Contains(c)) picked.Add(c);
+            }
+
+            List<KnowledgeChunk> final = rankedChunks.Where(c => picked.Contains(c)).ToList();
+
+            // 4) Neighbour chunks (same file, index +-N): an explanation is often cut between
+            //    two chunks. allChunks is already loaded for BM25, so this costs no extra call.
+            if (options.NeighborChunks > 0 && final.Count > 0)
+            {
+                const int hardCap = 12;
+
+                var withNeighbors = new List<KnowledgeChunk>();
+                var seen = new HashSet<string>();
+
+                foreach (KnowledgeChunk c in final)
+                {
+                    if (seen.Add(c.Id)) withNeighbors.Add(c);
+                }
+
+                int added = 0;
+
+                foreach (KnowledgeChunk c in final)
+                {
+                    for (int delta = -options.NeighborChunks; delta <= options.NeighborChunks; delta++)
+                    {
+                        if (delta == 0 || withNeighbors.Count >= hardCap) continue;
+
+                        KnowledgeChunk neighbor = allChunks.FirstOrDefault(x =>
+                            x != null &&
+                            x.FileName == c.FileName &&
+                            x.BatchId == c.BatchId &&
+                            x.ChunkIndex == c.ChunkIndex + delta &&
+                            !string.IsNullOrWhiteSpace(x.Content));
+
+                        if (neighbor != null && seen.Add(neighbor.Id))
+                        {
+                            withNeighbors.Add(neighbor);
+                            added++;
+                        }
+                    }
+                }
+
+                if (log != null && added > 0)
+                    log("[HYBRID] +" + added + " neighbour chunk(s)");
+
+                // Chunks of one file stay together and in reading order.
+                final = withNeighbors
+                    .GroupBy(x => x.FileName ?? string.Empty)
+                    .OrderBy(g => withNeighbors.IndexOf(g.First()))
+                    .SelectMany(g => g.OrderBy(x => x.ChunkIndex))
+                    .ToList();
+            }
 
             if (log != null)
             {
@@ -388,9 +456,25 @@ namespace AiProjects
 
             int shown = 0;
 
+            // Best chunk of each file, used by the per-file rule below.
+            var bestOfFile = new HashSet<string>();
+            double fileCut = Math.Max(options.MinSemanticScore, best - options.PerFileMargin);
+
             foreach (KnowledgeChunk c in ordered)
             {
                 bool keep = c.SimilarityScore >= cut;
+                string fileKey = c.FileName ?? string.Empty;
+
+                // The first chunk seen for a file is its best one (list is sorted).
+                bool isFileBest = bestOfFile.Add(fileKey);
+
+                if (!keep && isFileBest && options.PerFileMargin > 0 && c.SimilarityScore >= fileCut)
+                {
+                    keep = true;
+
+                    if (log != null)
+                        log("[DENSE] per-file rule keeps " + c.FileName + "#" + c.ChunkIndex);
+                }
 
                 if (keep) selected.Add(c);
 
