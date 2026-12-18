@@ -677,6 +677,35 @@ namespace AiProjects
             return output.ToString();
         }
 
+        private string _lastContextChatId;
+        private List<KnowledgeChunk> _lastContextChunks = new List<KnowledgeChunk>();
+
+        private static string NormalizeForCompare(string text)
+        {
+            return string.Join(" ", Bm25Ranker.Tokenize(text ?? string.Empty));
+        }
+
+        // Words that show a message depends on the earlier conversation.
+        private static readonly string[] FollowUpStarts =
+        {
+            "غیر", "بجز", "جز", "و", "همچنین", "بیشتر", "ادامه", "پس", "یعنی", "اون", "آن", "این",
+            "همون", "همین", "بعدی", "قبلی", "گزینه", "مورد", "او", "وی"
+        };
+
+        private static bool IsFollowUpLike(string question)
+        {
+            if (string.IsNullOrWhiteSpace(question)) return false;
+
+            string[] words = question.Replace('\u200C', ' ').Replace('?', ' ').Replace('؟', ' ')
+                .Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+
+            if (words.Length == 0 || words.Length > 8) return false;
+
+            // "غیر از برنامه نویسی", "و بقیه؟", "گزینه 2 رو توضیح بده", ...
+            return FollowUpStarts.Contains(words[0]) ||
+                   words.Any(w => w == "گزینه" || w == "بعدی" || w == "قبلی" || w == "همون" || w == "اون");
+        }
+
         // =========================================
         // FOLLOW-UP QUESTION -> STANDALONE SEARCH QUERY
         // =========================================
@@ -732,10 +761,14 @@ namespace AiProjects
                 {
                     new KeyValuePair<string, string>("system",
                         "Rewrite the user's LAST message as one standalone search query. " +
-                        "Use the conversation only to resolve references such as \"option 2\", " +
-                        "\"that one\", \"him\", \"more details\": put the names and key terms they refer to into the query. " +
+                        "A message that is short, has no subject, or starts with a connective or an exclusion " +
+                        "(for example \"other than X\", \"and Y?\", \"more\", \"option 2\", \"that one\", \"him\") " +
+                        "is NOT standalone: you MUST add the person, topic and key terms from the previous user " +
+                        "question and answer. " +
+                        "Example: previous question \"list Ali's skills\", last message \"other than programming\" " +
+                        "=> \"Ali's skills other than programming\". " +
                         "Keep the same language as the last message. Do not answer the question. " +
-                        "If the last message is already standalone, output it unchanged. " +
+                        "Only if the last message already names its own subject, output it unchanged. " +
                         "Output only the query, on one line, with no quotes or explanation."),
                     new KeyValuePair<string, string>("user",
                         "Conversation:\n" + transcript +
@@ -753,7 +786,25 @@ namespace AiProjects
                     .Trim().Trim('"', '\'', '«', '»').Trim();
 
                 if (rewritten.Length == 0 || rewritten.Length > 400)
-                    return question;
+                    rewritten = question;
+
+                // A small model sometimes returns the message unchanged. For a message that
+                // clearly depends on the conversation, prefix the previous user question so the
+                // topic is never lost.
+                if (IsFollowUpLike(question) &&
+                    NormalizeForCompare(rewritten) == NormalizeForCompare(question))
+                {
+                    ChatMessage lastUser = history.LastOrDefault(m => m.role == "user");
+
+                    if (lastUser != null)
+                    {
+                        string previous = lastUser.content.Trim();
+
+                        if (previous.Length > 300) previous = previous.Substring(0, 300);
+
+                        rewritten = previous + " " + question;
+                    }
+                }
 
                 System.Diagnostics.Debug.WriteLine(
                     "[REWRITE] \"" + question + "\" -> \"" + rewritten + "\"");
@@ -834,9 +885,29 @@ namespace AiProjects
                     .ToList()
                 ?? new List<KnowledgeChunk>();
 
+            // A follow-up like "other than programming" may find nothing on its own: reuse the
+            // chunks of the previous answer in the same chat so the model can still answer.
+            if (relevantResults.Count == 0 &&
+                IsFollowUpLike(question) &&
+                _currentChat != null &&
+                _lastContextChatId == _currentChat.Id &&
+                _lastContextChunks.Count > 0)
+            {
+                ragLog("[FOLLOWUP] nothing new found: reusing " + _lastContextChunks.Count +
+                       " chunk(s) of the previous answer");
+
+                relevantResults = _lastContextChunks.ToList();
+            }
+
             if (relevantResults.Count == 0)
             {
                 return SimpleBotResponse("اطلاعات کافی برای پاسخ به این سؤال در داکیومنت موجود نیست.");
+            }
+
+            if (_currentChat != null)
+            {
+                _lastContextChatId = _currentChat.Id;
+                _lastContextChunks = relevantResults.ToList();
             }
 
             // 4. Build context
