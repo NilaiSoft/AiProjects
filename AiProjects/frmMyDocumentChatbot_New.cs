@@ -487,8 +487,18 @@ namespace AiProjects
                 // STEP 3: SEND COMPLETE QUESTION TO RAG
                 // =====================================
 
-                var answer =
-                    await AskRagWithSourceAsync(text);
+                // The answer is shown piece by piece while the model writes it; the live bubble
+                // is replaced by the normal message (with sources and copy button) at the end.
+                BotResponse answer;
+
+                try
+                {
+                    answer = await AskRagWithSourceAsync(text, UpdateLiveAnswer);
+                }
+                finally
+                {
+                    RemoveLiveAnswer();
+                }
 
 
                 // =================================
@@ -819,7 +829,7 @@ namespace AiProjects
             }
         }
 
-        private async Task<BotResponse> AskRagWithSourceAsync(string question)
+        private async Task<BotResponse> AskRagWithSourceAsync(string question, Action<string> onAnswerText = null)
         {
             if (string.IsNullOrWhiteSpace(question))
             {
@@ -961,7 +971,8 @@ namespace AiProjects
                 question,
                 searchQuestion,
                 finalContext,
-                systemPrompt);
+                systemPrompt,
+                onAnswerText);
 
             // 8. Validate response
             if (answer == null ||
@@ -1076,7 +1087,8 @@ namespace AiProjects
             string question,
             string searchQuestion,
             string context,
-            string systemPrompt)
+            string systemPrompt,
+            Action<string> onAnswerText = null)
         {
             var sw = System.Diagnostics.Stopwatch.StartNew();
 
@@ -1191,9 +1203,18 @@ namespace AiProjects
                             .Select(m => new KeyValuePair<string, string>(m.role, m.content))
                             .ToList();
 
-                        string cloudText = await LlmChatClient.ChatAsync(active, pairs, 180, true);
+                        var cloudExtractor = new StreamingAnswerExtractor();
 
-                        return ParseCloudAnswer(cloudText);
+                        LlmStreamResult cloudResult = await LlmChatClient.ChatStreamAsync(
+                            active, pairs, 180, true,
+                            delta =>
+                            {
+                                string shown = cloudExtractor.Append(delta);
+
+                                if (onAnswerText != null) onAnswerText(shown);
+                            });
+
+                        return ParseCloudAnswer(cloudResult.Text);
                     }
                 }
 
@@ -1208,7 +1229,7 @@ namespace AiProjects
                 {
                     model = ollamaModel,
                     messages = messages,
-                    stream = false,
+                    stream = true,
                     format = "json",
                     options = new OllamaOptions
                     {
@@ -1255,40 +1276,56 @@ namespace AiProjects
                         json, Encoding.UTF8, "application/json");
 
                     using (HttpResponseMessage response =
-                        await _httpClient.SendAsync(httpRequest))
+                        await _httpClient.SendAsync(
+                            httpRequest, HttpCompletionOption.ResponseHeadersRead))
                     {
-                        string responseJson =
-                            await response.Content.ReadAsStringAsync();
+                        System.Diagnostics.Debug.WriteLine(
+                            $"HTTP status: {(int)response.StatusCode}");
+
+                        if (!response.IsSuccessStatusCode)
+                        {
+                            string errorBody =
+                                await response.Content.ReadAsStringAsync();
+
+                            throw new Exception(
+                                "Ollama HTTP error: " +
+                                response.StatusCode + "\r\n" +
+                                errorBody);
+                        }
+
+                        // The answer arrives piece by piece (one JSON object per line).
+                        var extractor = new StreamingAnswerExtractor();
+                        LlmStreamResult streamed;
+
+                        using (var streamTimeout = new System.Threading.CancellationTokenSource(
+                            TimeSpan.FromSeconds(600)))
+                        {
+                            streamed = await LlmChatClient.ReadStreamAsync(
+                                response,
+                                delta =>
+                                {
+                                    string shown = extractor.Append(delta);
+
+                                    if (onAnswerText != null) onAnswerText(shown);
+                                },
+                                streamTimeout.Token);
+                        }
 
                         string rawResponsePath = Path.Combine(
-    Application.StartupPath,
-    "Data",
-    "Debug_RawResponse.txt");
+                            Application.StartupPath,
+                            "Data",
+                            "Debug_RawResponse.txt");
 
                         File.WriteAllText(
                             rawResponsePath,
-                            responseJson,
+                            streamed.Text,
                             Encoding.UTF8);
-
-                        System.Diagnostics.Debug.WriteLine(
-                            $"HTTP status: {(int)response.StatusCode}");
 
                         System.Diagnostics.Debug.WriteLine(
                             $"Elapsed: {sw.Elapsed}");
 
-                        if (!response.IsSuccessStatusCode)
-                        {
-                            throw new Exception(
-                                "Ollama HTTP error: " +
-                                response.StatusCode + "\r\n" +
-                                responseJson);
-                        }
-
-                        OllamaResponse firstResult
-                            = serializer.Deserialize<OllamaResponse>(responseJson);
-
                         // اگر خروجی به سقف num_predict رسیده باشد، JSON ناقص است
-                        if (firstResult.done_reason == "length")
+                        if (streamed.DoneReason == "length")
                         {
                             throw new Exception(
                                 "پاسخ مدل به سقف طول مجاز رسید و ناقص ماند. " +
@@ -1300,13 +1337,13 @@ namespace AiProjects
                         try
                         {
                             result = serializer.Deserialize<BotResponse>(
-                                firstResult.message.content.Replace("**OUTPUT**", ""));
+                                streamed.Text.Replace("**OUTPUT**", ""));
                         }
                         catch (Exception)
                         {
                             throw new Exception(
                                 "خروجی مدل JSON معتبر نبود:\r\n" +
-                                firstResult.message.content);
+                                streamed.Text);
                         }
 
                         return NormalizeBotResponse(result);
@@ -1665,6 +1702,118 @@ namespace AiProjects
         // AI MESSAGE
         // =========================================
 
+
+        // =========================================
+        // LIVE (STREAMING) ANSWER BUBBLE
+        // =========================================
+        // A light bubble that grows while the model writes. It is removed when the answer is
+        // complete and the normal message (sources, copy button) is added.
+        private Panel _liveAnswerPanel;
+        private RichTextBox _liveAnswerBox;
+        private string _liveShown = string.Empty;
+        private DateTime _liveLastUpdate = DateTime.MinValue;
+
+        private void UpdateLiveAnswer(string fullText)
+        {
+            if (this.InvokeRequired)
+            {
+                this.BeginInvoke(new Action(() => UpdateLiveAnswer(fullText)));
+                return;
+            }
+
+            if (string.IsNullOrEmpty(fullText) || fullText == _liveShown) return;
+
+            // About 15 screen updates per second are enough and keep the form smooth.
+            if (_liveAnswerPanel != null &&
+                (DateTime.UtcNow - _liveLastUpdate).TotalMilliseconds < 70)
+                return;
+
+            _liveLastUpdate = DateTime.UtcNow;
+
+            if (_liveAnswerPanel == null)
+                CreateLiveAnswerBubble();
+
+            if (fullText.StartsWith(_liveShown, StringComparison.Ordinal))
+            {
+                _liveAnswerBox.AppendText(fullText.Substring(_liveShown.Length));
+            }
+            else
+            {
+                // The text changed earlier than what is shown (rare): redraw it.
+                _liveAnswerBox.Clear();
+                _liveAnswerBox.SelectionColor = Color.ForestGreen;
+                _liveAnswerBox.SelectionFont = new Font("Tahoma", 10, FontStyle.Bold);
+                _liveAnswerBox.AppendText("🤖 AI:\r\n");
+                _liveAnswerBox.SelectionColor = Color.Black;
+                _liveAnswerBox.SelectionFont = new Font("Tahoma", 10);
+                _liveAnswerBox.AppendText(fullText);
+            }
+
+            _liveShown = fullText;
+
+            int textHeight = TextRenderer.MeasureText(
+                _liveAnswerBox.Text + " ",
+                _liveAnswerBox.Font,
+                new Size(_liveAnswerBox.Width, 100000),
+                TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl).Height;
+
+            _liveAnswerBox.Height = Math.Max(40, textHeight + 15);
+            _liveAnswerPanel.Height = _liveAnswerBox.Height + 20;
+
+            ScrollChatToBottom();
+        }
+
+        private void CreateLiveAnswerBubble()
+        {
+            int panelWidth = Math.Max(200, flowLayoutPanel1.ClientSize.Width - 30);
+
+            _liveAnswerPanel = new Panel
+            {
+                Width = panelWidth,
+                Height = 60,
+                AutoSize = false,
+                BackColor = Color.Honeydew,
+                Margin = new Padding(5, 5, 5, 10),
+                Padding = new Padding(10)
+            };
+
+            _liveAnswerBox = new RichTextBox
+            {
+                BorderStyle = BorderStyle.None,
+                ReadOnly = true,
+                WordWrap = true,
+                ScrollBars = RichTextBoxScrollBars.None,
+                BackColor = _liveAnswerPanel.BackColor,
+                RightToLeft = RightToLeft.Yes,
+                Font = new Font("Tahoma", 10),
+                Location = new Point(10, 10),
+                Width = panelWidth - 20,
+                Height = 40
+            };
+
+            _liveAnswerBox.SelectionColor = Color.ForestGreen;
+            _liveAnswerBox.SelectionFont = new Font("Tahoma", 10, FontStyle.Bold);
+            _liveAnswerBox.AppendText("🤖 AI:\r\n");
+            _liveAnswerBox.SelectionColor = Color.Black;
+            _liveAnswerBox.SelectionFont = new Font("Tahoma", 10);
+
+            _liveAnswerPanel.Controls.Add(_liveAnswerBox);
+            flowLayoutPanel1.Controls.Add(_liveAnswerPanel);
+        }
+
+        private void RemoveLiveAnswer()
+        {
+            if (_liveAnswerPanel != null)
+            {
+                flowLayoutPanel1.Controls.Remove(_liveAnswerPanel);
+                _liveAnswerPanel.Dispose();
+            }
+
+            _liveAnswerPanel = null;
+            _liveAnswerBox = null;
+            _liveShown = string.Empty;
+            _liveLastUpdate = DateTime.MinValue;
+        }
 
         private void AddBotMessage(string message, string source)
         {

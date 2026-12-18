@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -100,17 +101,154 @@ namespace AiProjects
             }
         }
 
-        private static async Task<string> SendAsync(
+        /// <summary>
+        /// Like <see cref="ChatAsync"/> but the answer is read as a stream: onDelta receives each
+        /// new piece of text as it arrives (OpenAI-style "data:" lines or Ollama JSON lines).
+        /// timeoutSeconds is the limit for the WHOLE answer.
+        /// </summary>
+        public static async Task<LlmStreamResult> ChatStreamAsync(
             LlmModelEntry model,
             IList<KeyValuePair<string, string>> messages,
-            CancellationToken token,
-            bool jsonOutput)
+            int timeoutSeconds,
+            bool jsonOutput,
+            Action<string> onDelta)
+        {
+            if (model == null) throw new ArgumentNullException("model");
+            if (messages == null || messages.Count == 0) throw new ArgumentException("messages is empty.");
+
+            string error = model.Validate();
+
+            if (error != null) throw new InvalidOperationException(error);
+
+            using (var cts = new CancellationTokenSource(TimeSpan.FromSeconds(timeoutSeconds)))
+            using (HttpRequestMessage request = BuildRequest(model, messages, jsonOutput, true))
+            using (HttpResponseMessage response = await Client.SendAsync(
+                request, HttpCompletionOption.ResponseHeadersRead, cts.Token))
+            {
+                if (!response.IsSuccessStatusCode)
+                {
+                    string errorBody = await response.Content.ReadAsStringAsync();
+
+                    throw new Exception(model.DisplayName + " " + (int)response.StatusCode + ": " + ExtractError(errorBody));
+                }
+
+                return await ReadStreamAsync(response, onDelta, cts.Token);
+            }
+        }
+
+        /// <summary>
+        /// Reads a streaming chat response line by line. Understands OpenAI-style server-sent
+        /// events ("data: {...}", "data: [DONE]") and Ollama's one-JSON-object-per-line format.
+        /// </summary>
+        public static async Task<LlmStreamResult> ReadStreamAsync(
+            HttpResponseMessage response,
+            Action<string> onDelta,
+            CancellationToken token)
+        {
+            var text = new StringBuilder();
+            string reason = null;
+            var serializer = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
+
+            // The body read has no cancellation token in .NET 4.6: closing the response aborts it.
+            using (token.Register(() =>
+            {
+                try { response.Dispose(); }
+                catch (Exception ex) { Debug.WriteLine("LlmChatClient: dispose on cancel: " + ex.Message); }
+            }))
+            using (Stream stream = await response.Content.ReadAsStreamAsync())
+            using (var reader = new StreamReader(stream, Encoding.UTF8))
+            {
+                while (true)
+                {
+                    string line;
+
+                    try
+                    {
+                        line = await reader.ReadLineAsync();
+                    }
+                    catch (Exception) when (token.IsCancellationRequested)
+                    {
+                        throw new OperationCanceledException(token);
+                    }
+
+                    if (line == null) break;
+
+                    line = line.Trim();
+
+                    if (line.Length == 0 || line[0] == ':') continue; // blank / SSE comment
+
+                    if (line.StartsWith("data:", StringComparison.Ordinal))
+                    {
+                        line = line.Substring(5).Trim();
+
+                        if (line == "[DONE]") break;
+                        if (line.Length == 0) continue;
+                    }
+
+                    Dictionary<string, object> root;
+
+                    try
+                    {
+                        root = serializer.DeserializeObject(line) as Dictionary<string, object>;
+                    }
+                    catch (Exception ex)
+                    {
+                        Debug.WriteLine("LlmChatClient: skipped a non-JSON stream line: " + ex.Message);
+                        continue;
+                    }
+
+                    if (root == null) continue;
+
+                    object error = Get(root, "error");
+
+                    if (error != null)
+                        throw new Exception(ExtractError(line));
+
+                    string delta = null;
+                    var choices = Get(root, "choices") as IList;
+
+                    if (choices != null && choices.Count > 0)
+                    {
+                        var first = choices[0] as Dictionary<string, object>;
+                        object content = Get(Get(first, "delta") as Dictionary<string, object>, "content");
+                        object finish = Get(first, "finish_reason");
+
+                        if (content != null) delta = content.ToString();
+                        if (finish != null) reason = finish.ToString();
+                    }
+                    else
+                    {
+                        object content = Get(Get(root, "message") as Dictionary<string, object>, "content")
+                                         ?? Get(root, "response");
+                        object done = Get(root, "done_reason");
+
+                        if (content != null) delta = content.ToString();
+                        if (done != null) reason = done.ToString();
+                    }
+
+                    if (!string.IsNullOrEmpty(delta))
+                    {
+                        text.Append(delta);
+
+                        if (onDelta != null) onDelta(delta);
+                    }
+                }
+            }
+
+            return new LlmStreamResult { Text = text.ToString(), DoneReason = reason };
+        }
+
+        private static HttpRequestMessage BuildRequest(
+            LlmModelEntry model,
+            IList<KeyValuePair<string, string>> messages,
+            bool jsonOutput,
+            bool stream)
         {
             var body = new Dictionary<string, object>
             {
                 { "model", model.Model.Trim() },
                 { "messages", ToMessageList(messages) },
-                { "stream", false }
+                { "stream", stream }
             };
 
             // JSON mode: the prompt itself defines the JSON shape; this only makes the server
@@ -125,35 +263,42 @@ namespace AiProjects
             }
 
             // The address is the complete endpoint, used exactly as the user typed it.
-            string url = model.Url.Trim();
+            var request = new HttpRequestMessage(HttpMethod.Post, model.Url.Trim());
 
+            if (model.HasApiKey)
+                request.Headers.Authorization =
+                    new AuthenticationHeaderValue("Bearer", model.ApiKey.Trim());
+
+            request.Content = new StringContent(Serialize(body), Encoding.UTF8, "application/json");
+
+            return request;
+        }
+
+        private static async Task<string> SendAsync(
+            LlmModelEntry model,
+            IList<KeyValuePair<string, string>> messages,
+            CancellationToken token,
+            bool jsonOutput)
+        {
             string label = model.DisplayName;
 
-            using (var request = new HttpRequestMessage(HttpMethod.Post, url))
+            using (HttpRequestMessage request = BuildRequest(model, messages, jsonOutput, false))
+            using (HttpResponseMessage response = await Client.SendAsync(request, token))
             {
-                if (model.HasApiKey)
-                    request.Headers.Authorization =
-                        new AuthenticationHeaderValue("Bearer", model.ApiKey.Trim());
+                string json = await response.Content.ReadAsStringAsync();
 
-                request.Content = new StringContent(Serialize(body), Encoding.UTF8, "application/json");
+                if (!response.IsSuccessStatusCode)
+                    throw new Exception(label + " " + (int)response.StatusCode + ": " + ExtractError(json));
 
-                using (HttpResponseMessage response = await Client.SendAsync(request, token))
-                {
-                    string json = await response.Content.ReadAsStringAsync();
+                var root = new JavaScriptSerializer { MaxJsonLength = int.MaxValue }
+                    .DeserializeObject(json) as Dictionary<string, object>;
 
-                    if (!response.IsSuccessStatusCode)
-                        throw new Exception(label + " " + (int)response.StatusCode + ": " + ExtractError(json));
+                object content = ExtractContent(root);
 
-                    var root = new JavaScriptSerializer { MaxJsonLength = int.MaxValue }
-                        .DeserializeObject(json) as Dictionary<string, object>;
+                if (content == null)
+                    throw new Exception("پاسخ " + label + " متن نداشت: " + Shorten(json));
 
-                    object content = ExtractContent(root);
-
-                    if (content == null)
-                        throw new Exception("پاسخ " + label + " متن نداشت: " + Shorten(json));
-
-                    return content.ToString();
-                }
+                return content.ToString();
             }
         }
 
@@ -238,6 +383,117 @@ namespace AiProjects
             text = text.Trim();
 
             return text.Length > 300 ? text.Substring(0, 300) + "…" : text;
+        }
+    }
+    public sealed class LlmStreamResult
+    {
+        public string Text { get; set; }
+
+        /// <summary>"stop", "length", ... or null when the server did not say.</summary>
+        public string DoneReason { get; set; }
+    }
+
+    /// <summary>
+    /// The model answers with ONE JSON object ({"answer": "...", "message": {...}, ...}).
+    /// This reads that JSON while it is still arriving and returns the text of the "answer"
+    /// field decoded so far, so the screen can show it piece by piece. If the model does not
+    /// answer with JSON, the raw text is returned instead. Half-received escapes are held back.
+    /// </summary>
+    public sealed class StreamingAnswerExtractor
+    {
+        private static readonly System.Text.RegularExpressions.Regex AnswerKey =
+            new System.Text.RegularExpressions.Regex("\"answer\"\\s*:\\s*\"");
+
+        private static readonly System.Text.RegularExpressions.Regex ContentKey =
+            new System.Text.RegularExpressions.Regex("\"content\"\\s*:\\s*\"");
+
+        private readonly StringBuilder _raw = new StringBuilder();
+
+        public string Current { get; private set; }
+
+        public StreamingAnswerExtractor()
+        {
+            Current = string.Empty;
+        }
+
+        public string Append(string delta)
+        {
+            if (!string.IsNullOrEmpty(delta)) _raw.Append(delta);
+
+            Current = Extract(_raw.ToString());
+
+            return Current;
+        }
+
+        private static string Extract(string raw)
+        {
+            string trimmed = raw.TrimStart();
+
+            if (trimmed.Length == 0) return string.Empty;
+
+            // Not JSON: show the text as it is.
+            if (trimmed[0] != '{')
+                return trimmed.Replace("**OUTPUT**", string.Empty);
+
+            string answer = DecodeValueAfter(AnswerKey, raw);
+
+            // A clarification question has an empty "answer"; its text is in message.content.
+            if (string.IsNullOrEmpty(answer))
+                answer = DecodeValueAfter(ContentKey, raw);
+
+            return answer ?? string.Empty;
+        }
+
+        private static string DecodeValueAfter(System.Text.RegularExpressions.Regex key, string raw)
+        {
+            System.Text.RegularExpressions.Match match = key.Match(raw);
+
+            if (!match.Success) return string.Empty;
+
+            var sb = new StringBuilder();
+            int i = match.Index + match.Length;
+
+            while (i < raw.Length)
+            {
+                char c = raw[i];
+
+                if (c == '"') break; // the value is complete
+
+                if (c != '\\')
+                {
+                    sb.Append(c);
+                    i++;
+                    continue;
+                }
+
+                if (i + 1 >= raw.Length) break; // escape not complete yet
+
+                char e = raw[i + 1];
+
+                switch (e)
+                {
+                    case 'n': sb.Append('\n'); i += 2; break;
+                    case 'r': sb.Append('\r'); i += 2; break;
+                    case 't': sb.Append('\t'); i += 2; break;
+                    case 'b': sb.Append('\b'); i += 2; break;
+                    case 'f': sb.Append('\f'); i += 2; break;
+                    case 'u':
+                        if (i + 6 > raw.Length) return sb.ToString(); // \uXXXX not complete yet
+
+                        int code;
+
+                        if (int.TryParse(raw.Substring(i + 2, 4),
+                                System.Globalization.NumberStyles.HexNumber,
+                                System.Globalization.CultureInfo.InvariantCulture, out code))
+                            sb.Append((char)code);
+
+                        i += 6;
+                        break;
+                    default: sb.Append(e); i += 2; break; // \" \\ \/
+                }
+            }
+
+            return sb.ToString();
         }
     }
 }
