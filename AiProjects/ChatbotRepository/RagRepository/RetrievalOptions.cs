@@ -36,6 +36,13 @@ namespace AiProjects
         public double PerFileMargin { get; set; }
 
         /// <summary>
+        /// Text is cut into chunks, so an explanation is often split between two chunks.
+        /// For every chunk that is returned, this many chunks before and after it (same file)
+        /// are added too. 0 = off. The total number of chunks stays under a hard cap.
+        /// </summary>
+        public int NeighborChunks { get; set; }
+
+        /// <summary>
         /// Share of the question's informative terms (weighted by IDF) that a
         /// chunk must contain to count as a keyword (BM25) hit.
         /// </summary>
@@ -77,6 +84,7 @@ namespace AiProjects
             MinSemanticScore = 0.55;
             SemanticMargin = 0.12;
             PerFileMargin = 0.30;
+            NeighborChunks = 1;
             MinKeywordCoverage = 0.5;
             MinKeywordRelativeScore = 0.30;
             MaxTermDocRatio = 0.5;
@@ -96,6 +104,7 @@ namespace AiProjects
             o.MinSemanticScore = ReadDouble("Retrieval.MinSemanticScore", o.MinSemanticScore);
             o.SemanticMargin = ReadDouble("Retrieval.SemanticMargin", o.SemanticMargin);
             o.PerFileMargin = ReadDouble("Retrieval.PerFileMargin", o.PerFileMargin);
+            o.NeighborChunks = ReadInt("Retrieval.NeighborChunks", o.NeighborChunks, 0, 3);
             o.MinKeywordCoverage = ReadDouble("Retrieval.MinKeywordCoverage", o.MinKeywordCoverage);
             o.MinKeywordRelativeScore = ReadDouble("Retrieval.MinKeywordRelativeScore", o.MinKeywordRelativeScore);
             o.MaxTermDocRatio = ReadDouble("Retrieval.MaxTermDocRatio", o.MaxTermDocRatio);

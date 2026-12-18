@@ -370,6 +370,54 @@ namespace AiProjects
 
             List<KnowledgeChunk> final = rankedChunks.Where(c => picked.Contains(c)).ToList();
 
+            // 4) Neighbour chunks (same file, index +-N): an explanation is often cut between
+            //    two chunks. allChunks is already loaded for BM25, so this costs no extra call.
+            if (options.NeighborChunks > 0 && final.Count > 0)
+            {
+                const int hardCap = 12;
+
+                var withNeighbors = new List<KnowledgeChunk>();
+                var seen = new HashSet<string>();
+
+                foreach (KnowledgeChunk c in final)
+                {
+                    if (seen.Add(c.Id)) withNeighbors.Add(c);
+                }
+
+                int added = 0;
+
+                foreach (KnowledgeChunk c in final)
+                {
+                    for (int delta = -options.NeighborChunks; delta <= options.NeighborChunks; delta++)
+                    {
+                        if (delta == 0 || withNeighbors.Count >= hardCap) continue;
+
+                        KnowledgeChunk neighbor = allChunks.FirstOrDefault(x =>
+                            x != null &&
+                            x.FileName == c.FileName &&
+                            x.BatchId == c.BatchId &&
+                            x.ChunkIndex == c.ChunkIndex + delta &&
+                            !string.IsNullOrWhiteSpace(x.Content));
+
+                        if (neighbor != null && seen.Add(neighbor.Id))
+                        {
+                            withNeighbors.Add(neighbor);
+                            added++;
+                        }
+                    }
+                }
+
+                if (log != null && added > 0)
+                    log("[HYBRID] +" + added + " neighbour chunk(s)");
+
+                // Chunks of one file stay together and in reading order.
+                final = withNeighbors
+                    .GroupBy(x => x.FileName ?? string.Empty)
+                    .OrderBy(g => withNeighbors.IndexOf(g.First()))
+                    .SelectMany(g => g.OrderBy(x => x.ChunkIndex))
+                    .ToList();
+            }
+
             if (log != null)
             {
                 log("[HYBRID] final " + final.Count + " chunk(s)" +
