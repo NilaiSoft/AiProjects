@@ -1349,13 +1349,13 @@ namespace AiProjects
                                     streamTimeout.Token);
                             }
 
-                            string rawResponsePath = Path.Combine(
+                            string streamRawPath = Path.Combine(
                                 Application.StartupPath,
                                 "Data",
                                 "Debug_RawResponse.txt");
 
                             File.WriteAllText(
-                                rawResponsePath,
+                                streamRawPath,
                                 streamed.Text,
                                 Encoding.UTF8);
 
@@ -1370,11 +1370,11 @@ namespace AiProjects
                                     "مقدار num_predict را بیشتر کنید.");
                             }
 
-                            BotResponse result;
+                            BotResponse streamBot;
 
                             try
                             {
-                                result = serializer.Deserialize<BotResponse>(
+                                streamBot = serializer.Deserialize<BotResponse>(
                                     streamed.Text.Replace("**OUTPUT**", ""));
                             }
                             catch (Exception)
@@ -1384,7 +1384,7 @@ namespace AiProjects
                                     streamed.Text);
                             }
 
-                            return NormalizeBotResponse(result);
+                            return NormalizeBotResponse(streamBot);
                         }
 
                         // Streaming OFF: exactly the original behaviour (one complete response).
