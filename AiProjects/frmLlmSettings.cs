@@ -26,6 +26,8 @@ namespace AiProjects
         {
             InitializeComponent();
 
+            chkStreamAnswer.Checked = _settings.StreamAnswer;
+
             RefreshList();
 
             if (lstModels.Items.Count > 0)
@@ -305,6 +307,8 @@ namespace AiProjects
                     return;
                 }
             }
+
+            _settings.StreamAnswer = chkStreamAnswer.Checked;
 
             try
             {

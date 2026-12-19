@@ -42,6 +42,7 @@
             this.lblKey = new System.Windows.Forms.Label();
             this.txtKey = new System.Windows.Forms.TextBox();
             this.chkShowKey = new System.Windows.Forms.CheckBox();
+            this.chkStreamAnswer = new System.Windows.Forms.CheckBox();
             this.lblKind = new System.Windows.Forms.Label();
             this.lblStatus = new System.Windows.Forms.Label();
             this.lblNote = new System.Windows.Forms.Label();
@@ -215,6 +216,15 @@
     "سناد به آن سرور ارسال می‌شود. کلیدها با Windows DPAPI (مخصوص همین کاربر ویندوز) رمزنگاری " +
     "و در دیتابیس SQLite برنامه (جدول LlmModelSettings) ذخیره می‌شوند. اگر مدل فعالی نباشد، برنامه مثل قبل کار می‌کند.";
             // 
+            // chkStreamAnswer
+            // 
+            this.chkStreamAnswer.Location = new System.Drawing.Point(20, 462);
+            this.chkStreamAnswer.Name = "chkStreamAnswer";
+            this.chkStreamAnswer.Size = new System.Drawing.Size(370, 24);
+            this.chkStreamAnswer.TabIndex = 21;
+            this.chkStreamAnswer.Text = "نمایش تیکه‌تیکهٔ پاسخ هنگام نوشتن مدل (stream)";
+            this.chkStreamAnswer.UseVisualStyleBackColor = true;
+            // 
             // btnSave
             // 
             this.btnSave.Location = new System.Drawing.Point(640, 458);
@@ -269,6 +279,7 @@
             this.Controls.Add(this.lblKind);
             this.Controls.Add(this.lblStatus);
             this.Controls.Add(this.lblNote);
+            this.Controls.Add(this.chkStreamAnswer);
             this.Controls.Add(this.btnSave);
             this.Controls.Add(this.btnTest);
             this.Controls.Add(this.btnClose);
@@ -303,6 +314,7 @@
         private System.Windows.Forms.Label lblKey;
         private System.Windows.Forms.TextBox txtKey;
         private System.Windows.Forms.CheckBox chkShowKey;
+        private System.Windows.Forms.CheckBox chkStreamAnswer;
         private System.Windows.Forms.Label lblKind;
         private System.Windows.Forms.Label lblStatus;
         private System.Windows.Forms.Label lblNote;

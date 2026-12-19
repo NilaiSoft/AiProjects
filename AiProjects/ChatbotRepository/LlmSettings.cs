@@ -122,10 +122,14 @@ namespace AiProjects
 
         public string ActiveId { get; set; }
 
+        /// <summary>Show the answer piece by piece while the model writes it (default: on).</summary>
+        public bool StreamAnswer { get; set; }
+
         public LlmSettings()
         {
             Models = new List<LlmModelEntry>();
             ActiveId = string.Empty;
+            StreamAnswer = true;
         }
 
         /// <summary>The model chosen to answer, or null when none is chosen.</summary>
@@ -171,6 +175,17 @@ namespace AiProjects
                 command.ExecuteNonQuery();
             }
 
+            // General (not per model) switches: Key / Value.
+            using (var command = new SQLiteCommand(@"
+                CREATE TABLE IF NOT EXISTS LlmGeneralSettings
+                (
+                    SettingKey TEXT PRIMARY KEY,
+                    SettingValue TEXT NOT NULL DEFAULT ''
+                );", connection))
+            {
+                command.ExecuteNonQuery();
+            }
+
             return connection;
         }
 
@@ -205,6 +220,17 @@ namespace AiProjects
                             string.IsNullOrEmpty(settings.ActiveId))
                             settings.ActiveId = entry.Id;
                     }
+                }
+
+                using (SQLiteConnection connection = OpenConnection())
+                using (var command = new SQLiteCommand(
+                    "SELECT SettingValue FROM LlmGeneralSettings WHERE SettingKey = 'StreamAnswer';",
+                    connection))
+                {
+                    object value = command.ExecuteScalar();
+
+                    // Missing = on; only an explicit "0" switches it off.
+                    settings.StreamAnswer = value == null || Convert.ToString(value) != "0";
                 }
             }
             catch (Exception ex)
@@ -248,6 +274,14 @@ namespace AiProjects
                         insert.Parameters.AddWithValue("@now", now);
                         insert.ExecuteNonQuery();
                     }
+                }
+
+                using (var upsert = new SQLiteCommand(@"
+                    INSERT OR REPLACE INTO LlmGeneralSettings (SettingKey, SettingValue)
+                    VALUES ('StreamAnswer', @value);", connection, transaction))
+                {
+                    upsert.Parameters.AddWithValue("@value", StreamAnswer ? "1" : "0");
+                    upsert.ExecuteNonQuery();
                 }
 
                 transaction.Commit();

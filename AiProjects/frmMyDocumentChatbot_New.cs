@@ -493,7 +493,12 @@ namespace AiProjects
 
                 try
                 {
-                    answer = await AskRagWithSourceAsync(text, UpdateLiveAnswer);
+                    // Switch: "نمایش تیکه‌تیکهٔ پاسخ" in the model settings form.
+                    bool showLive = LlmSettings.Load().StreamAnswer;
+
+                    answer = await AskRagWithSourceAsync(
+                        text,
+                        showLive ? (Action<string>)UpdateLiveAnswer : null);
                 }
                 catch
                 {
@@ -1219,6 +1224,14 @@ namespace AiProjects
                             .Select(m => new KeyValuePair<string, string>(m.role, m.content))
                             .ToList();
 
+                        if (onAnswerText == null)
+                        {
+                            // Streaming OFF: one complete response, as before.
+                            string cloudText = await LlmChatClient.ChatAsync(active, pairs, 180, true);
+
+                            return ParseCloudAnswer(cloudText);
+                        }
+
                         var cloudExtractor = new StreamingAnswerExtractor();
 
                         LlmStreamResult cloudResult = await LlmChatClient.ChatStreamAsync(
@@ -1241,11 +1254,14 @@ namespace AiProjects
 
                 string ollamaModel = active != null ? active.Model.Trim() : Model;
 
+                // No callback = streaming is switched off in the settings form.
+                bool streamAnswer = onAnswerText != null;
+
                 var request = new OllamaRequest
                 {
                     model = ollamaModel,
                     messages = messages,
-                    stream = true,
+                    stream = streamAnswer,
                     format = "json",
                     options = new OllamaOptions
                     {
@@ -1293,55 +1309,117 @@ namespace AiProjects
 
                     using (HttpResponseMessage response =
                         await _httpClient.SendAsync(
-                            httpRequest, HttpCompletionOption.ResponseHeadersRead))
+                            httpRequest,
+                            streamAnswer
+                                ? HttpCompletionOption.ResponseHeadersRead
+                                : HttpCompletionOption.ResponseContentRead))
                     {
-                        System.Diagnostics.Debug.WriteLine(
-                            $"HTTP status: {(int)response.StatusCode}");
-
-                        if (!response.IsSuccessStatusCode)
+                        // Streaming ON: the answer is shown piece by piece.
+                        if (streamAnswer)
                         {
-                            string errorBody =
-                                await response.Content.ReadAsStringAsync();
+                            System.Diagnostics.Debug.WriteLine(
+                                $"HTTP status: {(int)response.StatusCode}");
 
-                            throw new Exception(
-                                "Ollama HTTP error: " +
-                                response.StatusCode + "\r\n" +
-                                errorBody);
+                            if (!response.IsSuccessStatusCode)
+                            {
+                                string errorBody =
+                                    await response.Content.ReadAsStringAsync();
+
+                                throw new Exception(
+                                    "Ollama HTTP error: " +
+                                    response.StatusCode + "\r\n" +
+                                    errorBody);
+                            }
+
+                            // The answer arrives piece by piece (one JSON object per line).
+                            var extractor = new StreamingAnswerExtractor();
+                            LlmStreamResult streamed;
+
+                            using (var streamTimeout = new System.Threading.CancellationTokenSource(
+                                TimeSpan.FromSeconds(600)))
+                            {
+                                streamed = await LlmChatClient.ReadStreamAsync(
+                                    response,
+                                    delta =>
+                                    {
+                                        string shown = extractor.Append(delta);
+
+                                        if (onAnswerText != null) onAnswerText(shown);
+                                    },
+                                    streamTimeout.Token);
+                            }
+
+                            string rawResponsePath = Path.Combine(
+                                Application.StartupPath,
+                                "Data",
+                                "Debug_RawResponse.txt");
+
+                            File.WriteAllText(
+                                rawResponsePath,
+                                streamed.Text,
+                                Encoding.UTF8);
+
+                            System.Diagnostics.Debug.WriteLine(
+                                $"Elapsed: {sw.Elapsed}");
+
+                            // اگر خروجی به سقف num_predict رسیده باشد، JSON ناقص است
+                            if (streamed.DoneReason == "length")
+                            {
+                                throw new Exception(
+                                    "پاسخ مدل به سقف طول مجاز رسید و ناقص ماند. " +
+                                    "مقدار num_predict را بیشتر کنید.");
+                            }
+
+                            BotResponse result;
+
+                            try
+                            {
+                                result = serializer.Deserialize<BotResponse>(
+                                    streamed.Text.Replace("**OUTPUT**", ""));
+                            }
+                            catch (Exception)
+                            {
+                                throw new Exception(
+                                    "خروجی مدل JSON معتبر نبود:\r\n" +
+                                    streamed.Text);
+                            }
+
+                            return NormalizeBotResponse(result);
                         }
 
-                        // The answer arrives piece by piece (one JSON object per line).
-                        var extractor = new StreamingAnswerExtractor();
-                        LlmStreamResult streamed;
-
-                        using (var streamTimeout = new System.Threading.CancellationTokenSource(
-                            TimeSpan.FromSeconds(600)))
-                        {
-                            streamed = await LlmChatClient.ReadStreamAsync(
-                                response,
-                                delta =>
-                                {
-                                    string shown = extractor.Append(delta);
-
-                                    if (onAnswerText != null) onAnswerText(shown);
-                                },
-                                streamTimeout.Token);
-                        }
+                        // Streaming OFF: exactly the original behaviour (one complete response).
+                        string responseJson =
+                            await response.Content.ReadAsStringAsync();
 
                         string rawResponsePath = Path.Combine(
-                            Application.StartupPath,
-                            "Data",
-                            "Debug_RawResponse.txt");
+    Application.StartupPath,
+    "Data",
+    "Debug_RawResponse.txt");
 
                         File.WriteAllText(
                             rawResponsePath,
-                            streamed.Text,
+                            responseJson,
                             Encoding.UTF8);
+
+                        System.Diagnostics.Debug.WriteLine(
+                            $"HTTP status: {(int)response.StatusCode}");
 
                         System.Diagnostics.Debug.WriteLine(
                             $"Elapsed: {sw.Elapsed}");
 
+                        if (!response.IsSuccessStatusCode)
+                        {
+                            throw new Exception(
+                                "Ollama HTTP error: " +
+                                response.StatusCode + "\r\n" +
+                                responseJson);
+                        }
+
+                        OllamaResponse firstResult
+                            = serializer.Deserialize<OllamaResponse>(responseJson);
+
                         // اگر خروجی به سقف num_predict رسیده باشد، JSON ناقص است
-                        if (streamed.DoneReason == "length")
+                        if (firstResult.done_reason == "length")
                         {
                             throw new Exception(
                                 "پاسخ مدل به سقف طول مجاز رسید و ناقص ماند. " +
@@ -1353,13 +1431,13 @@ namespace AiProjects
                         try
                         {
                             result = serializer.Deserialize<BotResponse>(
-                                streamed.Text.Replace("**OUTPUT**", ""));
+                                firstResult.message.content.Replace("**OUTPUT**", ""));
                         }
                         catch (Exception)
                         {
                             throw new Exception(
                                 "خروجی مدل JSON معتبر نبود:\r\n" +
-                                streamed.Text);
+                                firstResult.message.content);
                         }
 
                         return NormalizeBotResponse(result);
