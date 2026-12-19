@@ -495,9 +495,11 @@ namespace AiProjects
                 {
                     answer = await AskRagWithSourceAsync(text, UpdateLiveAnswer);
                 }
-                finally
+                catch
                 {
+                    // On an error the live bubble goes away; the normal error handling follows.
                     RemoveLiveAnswer();
+                    throw;
                 }
 
 
@@ -505,7 +507,21 @@ namespace AiProjects
                 // DISPLAY AI MESSAGE
                 // =================================
 
-                AddBotMessage(answer.message.content, string.Join(",", answer.sources));
+                // The final message is added BEFORE the live bubble is removed, inside one layout
+                // pass, so the chat does not shrink, flicker or jump in between.
+                flowLayoutPanel1.SuspendLayout();
+
+                try
+                {
+                    AddBotMessage(answer.message.content, string.Join(",", answer.sources));
+                }
+                finally
+                {
+                    RemoveLiveAnswer();
+                    flowLayoutPanel1.ResumeLayout(true);
+                }
+
+                ScrollChatToBottom();
 
                 // =================================
                 // SAVE AI MESSAGE
@@ -1758,7 +1774,7 @@ namespace AiProjects
                 TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl).Height;
 
             _liveAnswerBox.Height = Math.Max(40, textHeight + 15);
-            _liveAnswerPanel.Height = _liveAnswerBox.Height + 20;
+            _liveAnswerPanel.Height = _liveAnswerBox.Height + 68; // same as the final message (text + buttons)
 
             ScrollChatToBottom();
         }
@@ -1770,7 +1786,7 @@ namespace AiProjects
             _liveAnswerPanel = new Panel
             {
                 Width = panelWidth,
-                Height = 60,
+                Height = 108,
                 AutoSize = false,
                 BackColor = Color.Honeydew,
                 Margin = new Padding(5, 5, 5, 10),
