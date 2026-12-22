@@ -2015,7 +2015,7 @@ namespace AiProjects
 
                 // نمونه منابع
                 // در آینده منابع واقعی را اینجا اضافه کن
-                var sources = source.Split(',');
+                var sources = source.Split(',').Distinct();
                 foreach (var src in sources)
                 {
                     sourceBox.AppendText(src.Trim());
