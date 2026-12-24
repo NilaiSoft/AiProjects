@@ -409,7 +409,14 @@ namespace AiProjects
 
         private readonly StringBuilder _raw = new StringBuilder();
 
+        private static readonly System.Text.RegularExpressions.Regex TitleKey =
+            new System.Text.RegularExpressions.Regex("\"ChatTitle\"\\s*:\\s*\"");
+
         public string Current { get; private set; }
+
+        // The "ChatTitle" value, available as soon as the model has finished writing it
+        // (it comes before the answer in the JSON); null until then.
+        public string ChatTitle { get; private set; }
 
         public StreamingAnswerExtractor()
         {
@@ -421,6 +428,15 @@ namespace AiProjects
             if (!string.IsNullOrEmpty(delta)) _raw.Append(delta);
 
             Current = Extract(_raw.ToString());
+
+            if (ChatTitle == null)
+            {
+                bool complete;
+                string title = DecodeValueAfter(TitleKey, _raw.ToString(), out complete);
+
+                if (complete && !string.IsNullOrWhiteSpace(title))
+                    ChatTitle = title.Trim();
+            }
 
             return Current;
         }
@@ -446,6 +462,16 @@ namespace AiProjects
 
         private static string DecodeValueAfter(System.Text.RegularExpressions.Regex key, string raw)
         {
+            bool complete;
+
+            return DecodeValueAfter(key, raw, out complete);
+        }
+
+        private static string DecodeValueAfter(
+            System.Text.RegularExpressions.Regex key, string raw, out bool complete)
+        {
+            complete = false;
+
             System.Text.RegularExpressions.Match match = key.Match(raw);
 
             if (!match.Success) return string.Empty;
@@ -457,7 +483,7 @@ namespace AiProjects
             {
                 char c = raw[i];
 
-                if (c == '"') break; // the value is complete
+                if (c == '"') { complete = true; break; } // the value is complete
 
                 if (c != '\\')
                 {

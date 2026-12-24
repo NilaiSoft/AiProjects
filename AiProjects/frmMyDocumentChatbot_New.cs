@@ -261,7 +261,7 @@ namespace AiProjects
                 {
                     if (message.role == "user")
                     {
-                        AddUserMessage(message.content);
+                        AddUserMessage(message.content, message);
                     }
                     else if (message.role == "assistant")
                     {
@@ -399,21 +399,23 @@ namespace AiProjects
             // DISPLAY USER MESSAGE
             // =====================================
 
-            AddUserMessage(text);
-
-
-            // =====================================
-            // SAVE USER MESSAGE
-            // =====================================
-
-            _currentChat.Messages.Add(new ChatMessage
+            var userMessage = new ChatMessage
             {
                 role = "user",
 
                 content = text,
 
                 date = DateTime.Now
-            });
+            };
+
+            AddUserMessage(text, userMessage);
+
+
+            // =====================================
+            // SAVE USER MESSAGE
+            // =====================================
+
+            _currentChat.Messages.Add(userMessage);
 
             //var rtb = new List<string>();
             //foreach (Control parentControl in flowLayoutPanel1.Controls)
@@ -491,6 +493,9 @@ namespace AiProjects
                 // is replaced by the normal message (with sources and copy button) at the end.
                 BotResponse answer;
 
+                // The chat title is applied live as soon as the model has written "ChatTitle".
+                BeginLiveTitle(_currentChat.Messages.Count == 1 ? _currentChat : null);
+
                 try
                 {
                     // Switch: "نمایش تیکه‌تیکهٔ پاسخ" in the model settings form.
@@ -505,6 +510,10 @@ namespace AiProjects
                     // On an error the live bubble goes away; the normal error handling follows.
                     RemoveLiveAnswer();
                     throw;
+                }
+                finally
+                {
+                    EndLiveTitle();
                 }
 
 
@@ -544,7 +553,7 @@ namespace AiProjects
 
                 if (_currentChat.Messages.Count == 2)
                 {
-                    _currentChat.Title = CreateTitle(answer.ChatTitle);
+                    ApplyChatTitle(_currentChat, CreateTitle(answer.ChatTitle));
                 }
 
                 _storage.SaveConversation(_currentChat);
@@ -1240,6 +1249,8 @@ namespace AiProjects
                             {
                                 string shown = cloudExtractor.Append(delta);
 
+                                NotifyLiveTitle(cloudExtractor.ChatTitle);
+
                                 if (onAnswerText != null) onAnswerText(shown);
                             });
 
@@ -1343,6 +1354,8 @@ namespace AiProjects
                                     delta =>
                                     {
                                         string shown = extractor.Append(delta);
+
+                                        NotifyLiveTitle(extractor.ChatTitle);
 
                                         if (onAnswerText != null) onAnswerText(shown);
                                     },
@@ -1571,11 +1584,11 @@ namespace AiProjects
         // USER MESSAGE
         // =========================================
 
-        private void AddUserMessage(string message)
+        private void AddUserMessage(string message, ChatMessage source = null)
         {
             if (this.InvokeRequired)
             {
-                this.Invoke(new Action(() => AddUserMessage(message)));
+                this.Invoke(new Action(() => AddUserMessage(message, source)));
                 return;
             }
 
@@ -1592,7 +1605,8 @@ namespace AiProjects
                     AutoSize = false,
                     BackColor = Color.AliceBlue,
                     Margin = new Padding(5, 5, 5, 10),
-                    Padding = new Padding(10)
+                    Padding = new Padding(10),
+                    Tag = source // lets the "send again" button find its own message
                 };
 
                 RichTextBox messageBox = new RichTextBox
@@ -1641,7 +1655,7 @@ namespace AiProjects
                 messagePanel.Controls.Add(btnCopy);
                 btnCopy.BringToFront();
 
-                Button btnResarch = CreateResearchButton(message);
+                Button btnResarch = CreateResearchButton(message, source);
                 toolTip.SetToolTip(btnResarch, "ارسال دوباره");
                 btnResarch.Location = new Point(10 + btnCopy.Width, messagePanel.ClientSize.Height - btnResarch.Height - 5);
                 messagePanel.Controls.Add(btnResarch);
@@ -1707,7 +1721,7 @@ namespace AiProjects
             return btnCopy;
         }
 
-        private Button CreateResearchButton(string message)
+        private Button CreateResearchButton(string message, ChatMessage source = null)
         {
             Button btnResarch = new Button
             {
@@ -1736,7 +1750,16 @@ namespace AiProjects
                 {
                     ToolTip tip = new ToolTip();
                     tip.Show("در حال جستجوی دوباره", btnResarch, 0, -25, 1500);
-                    await SendMessageAsync(message);
+
+                    if (source != null && btnResarch.Parent is Panel)
+                    {
+                        // Replace the previous answer of this question with a new one.
+                        await RegenerateAnswerAsync(source, (Panel)btnResarch.Parent);
+                    }
+                    else
+                    {
+                        await SendMessageAsync(message);
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -1798,6 +1821,320 @@ namespace AiProjects
 
 
         // =========================================
+        // LIVE CHAT TITLE
+        // =========================================
+        // The model writes "ChatTitle" before the answer. While the answer streams, the title
+        // is applied to the window, the chat list and the chat as soon as it is complete.
+
+        private ChatConversation _liveTitleChat;
+        private bool _liveTitleApplied;
+
+        private void BeginLiveTitle(ChatConversation chat)
+        {
+            _liveTitleChat = chat;
+            _liveTitleApplied = false;
+        }
+
+        private void EndLiveTitle()
+        {
+            _liveTitleChat = null;
+            _liveTitleApplied = false;
+        }
+
+        private void NotifyLiveTitle(string rawTitle)
+        {
+            ChatConversation chat = _liveTitleChat;
+
+            if (chat == null || _liveTitleApplied || string.IsNullOrWhiteSpace(rawTitle))
+                return;
+
+            _liveTitleApplied = true;
+
+            string title = CreateTitle(rawTitle.Trim());
+
+            if (this.InvokeRequired)
+                this.BeginInvoke(new Action(() => ApplyChatTitle(chat, title)));
+            else
+                ApplyChatTitle(chat, title);
+        }
+
+        private void ApplyChatTitle(ChatConversation chat, string title)
+        {
+            if (chat == null || string.IsNullOrWhiteSpace(title))
+                return;
+
+            chat.Title = title;
+
+            // Only touch the screen if this chat is still the open one.
+            if (_currentChat == null || _currentChat.Id != chat.Id)
+                return;
+
+            this.Text = title;
+
+            for (int i = 0; i < lstChats.Items.Count; i++)
+            {
+                ConversationInfo info = lstChats.Items[i] as ConversationInfo;
+
+                if (info != null && info.Id == chat.Id)
+                {
+                    info.Title = title;
+                    break;
+                }
+            }
+
+            lstChats.Invalidate();
+        }
+
+        // =========================================
+        // SEND AGAIN: REPLACE THE OLD ANSWER
+        // =========================================
+
+        private Panel _pendingPanel;
+        private System.Windows.Forms.Timer _pendingTimer;
+        private int _answerInsertIndex = -1;
+
+        private void ShowPendingAnswer(int index)
+        {
+            RemovePendingAnswer();
+
+            int panelWidth = Math.Max(200, flowLayoutPanel1.ClientSize.Width - 30);
+
+            _pendingPanel = new Panel
+            {
+                Width = panelWidth,
+                Height = 56,
+                BackColor = Color.Honeydew,
+                Margin = new Padding(5, 5, 5, 10),
+                Padding = new Padding(10)
+            };
+
+            Label label = new Label
+            {
+                Dock = DockStyle.Fill,
+                RightToLeft = RightToLeft.Yes,
+                Font = new Font("Tahoma", 10, FontStyle.Bold),
+                ForeColor = Color.DarkGoldenrod,
+                TextAlign = ContentAlignment.MiddleRight,
+                Text = "⏳ در حال دریافت پاسخ جدید"
+            };
+
+            _pendingPanel.Controls.Add(label);
+
+            int dots = 0;
+
+            _pendingTimer = new System.Windows.Forms.Timer { Interval = 450 };
+            _pendingTimer.Tick += (s, e) =>
+            {
+                dots = (dots + 1) % 4;
+                label.Text = "⏳ در حال دریافت پاسخ جدید" + new string('.', dots);
+            };
+            _pendingTimer.Start();
+
+            flowLayoutPanel1.Controls.Add(_pendingPanel);
+
+            if (index >= 0 && index < flowLayoutPanel1.Controls.Count)
+                flowLayoutPanel1.Controls.SetChildIndex(_pendingPanel, index);
+
+            flowLayoutPanel1.ScrollControlIntoView(_pendingPanel);
+        }
+
+        private void RemovePendingAnswer()
+        {
+            if (_pendingTimer != null)
+            {
+                _pendingTimer.Stop();
+                _pendingTimer.Dispose();
+                _pendingTimer = null;
+            }
+
+            if (_pendingPanel != null)
+            {
+                flowLayoutPanel1.Controls.Remove(_pendingPanel);
+                _pendingPanel.Dispose();
+                _pendingPanel = null;
+            }
+        }
+
+        // The "send again" button of a question: the old answer is removed, a "receiving"
+        // bubble takes its place, and the new answer is written there. The question is answered
+        // with the chat history as it was at that point (messages after it are not used).
+        private async Task RegenerateAnswerAsync(ChatMessage userMessage, Panel userPanel)
+        {
+            if (_currentChat == null || userMessage == null || userPanel == null)
+                return;
+
+            if (!txtMessage.Enabled)
+                return; // an answer is already being prepared
+
+            ChatConversation chat = _currentChat;
+            List<ChatMessage> fullList = chat.Messages;
+            int msgIndex = fullList.IndexOf(userMessage);
+            int panelIndex = flowLayoutPanel1.Controls.IndexOf(userPanel);
+
+            if (msgIndex < 0 || panelIndex < 0 || string.IsNullOrWhiteSpace(userMessage.content))
+                return;
+
+            // ---- take the old answer out of the screen (kept until the new one is ready)
+            var oldPanels = new List<Control>();
+
+            for (int i = panelIndex + 1; i < flowLayoutPanel1.Controls.Count; i++)
+            {
+                Control c = flowLayoutPanel1.Controls[i];
+
+                if (c.Tag is ChatMessage) break; // the next question
+
+                oldPanels.Add(c);
+            }
+
+            int insertIndex = panelIndex + 1;
+
+            flowLayoutPanel1.SuspendLayout();
+
+            try
+            {
+                foreach (Control c in oldPanels)
+                    flowLayoutPanel1.Controls.Remove(c);
+
+                ShowPendingAnswer(insertIndex);
+            }
+            finally
+            {
+                flowLayoutPanel1.ResumeLayout(true);
+            }
+
+            _answerInsertIndex = insertIndex;
+
+            btnSend.Enabled = false;
+            txtMessage.Enabled = false;
+            lblStatus.Text = "● در حال دریافت پاسخ جدید...";
+            lblStatus.ForeColor = Color.Gold;
+
+            // The pipeline treats the last message of the chat as the current question, so it
+            // sees only the history up to this question.
+            chat.Messages = fullList.GetRange(0, msgIndex + 1);
+
+            bool succeeded = false;
+
+            try
+            {
+                BotResponse answer;
+
+                BeginLiveTitle(msgIndex == 0 ? chat : null);
+
+                try
+                {
+                    bool showLive = LlmSettings.Load().StreamAnswer;
+
+                    answer = await AskRagWithSourceAsync(
+                        userMessage.content,
+                        showLive ? (Action<string>)UpdateLiveAnswer : null);
+                }
+                finally
+                {
+                    EndLiveTitle();
+                }
+
+                // ---- the new answer goes exactly where the old one was
+                flowLayoutPanel1.SuspendLayout();
+
+                try
+                {
+                    AddBotMessage(answer.message.content, string.Join(",", answer.sources));
+
+                    Control added = flowLayoutPanel1.Controls[flowLayoutPanel1.Controls.Count - 1];
+
+                    if (insertIndex < flowLayoutPanel1.Controls.Count - 1)
+                        flowLayoutPanel1.Controls.SetChildIndex(added, insertIndex);
+
+                    foreach (Control c in oldPanels)
+                        c.Dispose();
+
+                    oldPanels.Clear();
+
+                    // queued after the scroll-to-bottom of AddBotMessage, so it wins
+                    flowLayoutPanel1.BeginInvoke(new Action(() =>
+                    {
+                        if (!added.IsDisposed) flowLayoutPanel1.ScrollControlIntoView(added);
+                    }));
+                }
+                finally
+                {
+                    RemoveLiveAnswer();
+                    flowLayoutPanel1.ResumeLayout(true);
+                }
+
+                // ---- data: old answer out, new answer in
+                chat.Messages = fullList;
+
+                if (msgIndex + 1 < fullList.Count && fullList[msgIndex + 1].role == "assistant")
+                    fullList.RemoveAt(msgIndex + 1);
+
+                fullList.Insert(msgIndex + 1, new ChatMessage
+                {
+                    role = "assistant",
+                    content = answer.message.content,
+                    sources = string.Join(",", answer.sources),
+                    date = DateTime.Now
+                });
+
+                if (msgIndex == 0)
+                    ApplyChatTitle(chat, CreateTitle(answer.ChatTitle));
+
+                _storage.SaveConversation(chat);
+
+                succeeded = true;
+
+                lblStatus.Text = "● آماده";
+                lblStatus.ForeColor = Color.LightGreen;
+            }
+            catch (Exception ex)
+            {
+                // The old answer stays; the error is shown after it.
+                RemoveLiveAnswer();
+
+                flowLayoutPanel1.SuspendLayout();
+
+                try
+                {
+                    for (int i = 0; i < oldPanels.Count; i++)
+                    {
+                        flowLayoutPanel1.Controls.Add(oldPanels[i]);
+                        flowLayoutPanel1.Controls.SetChildIndex(oldPanels[i], insertIndex + i);
+                    }
+
+                    AddBotMessage("❌ خطا در دریافت پاسخ جدید:\r\n\r\n" + ex.Message, "");
+
+                    Control errorPanel = flowLayoutPanel1.Controls[flowLayoutPanel1.Controls.Count - 1];
+                    int errorIndex = insertIndex + oldPanels.Count;
+
+                    if (errorIndex < flowLayoutPanel1.Controls.Count - 1)
+                        flowLayoutPanel1.Controls.SetChildIndex(errorPanel, errorIndex);
+                }
+                finally
+                {
+                    flowLayoutPanel1.ResumeLayout(true);
+                }
+
+                lblStatus.Text = "● خطا";
+                lblStatus.ForeColor = Color.Red;
+            }
+            finally
+            {
+                // Whatever happened, the chat gets its complete message list back.
+                chat.Messages = fullList;
+
+                RemoveLiveAnswer();
+
+                btnSend.Enabled = true;
+                txtMessage.Enabled = true;
+                txtMessage.Focus();
+
+                if (!succeeded)
+                    _answerInsertIndex = -1;
+            }
+        }
+
+        // =========================================
         // LIVE (STREAMING) ANSWER BUBBLE
         // =========================================
         // A light bubble that grows while the model writes. It is removed when the answer is
@@ -1854,7 +2191,10 @@ namespace AiProjects
             _liveAnswerBox.Height = Math.Max(40, textHeight + 15);
             _liveAnswerPanel.Height = _liveAnswerBox.Height + 68; // same as the final message (text + buttons)
 
-            ScrollChatToBottom();
+            if (_answerInsertIndex >= 0)
+                flowLayoutPanel1.ScrollControlIntoView(_liveAnswerPanel);
+            else
+                ScrollChatToBottom();
         }
 
         private void CreateLiveAnswerBubble()
@@ -1892,7 +2232,15 @@ namespace AiProjects
             _liveAnswerBox.SelectionFont = new Font("Tahoma", 10);
 
             _liveAnswerPanel.Controls.Add(_liveAnswerBox);
+
+            RemovePendingAnswer();
+
             flowLayoutPanel1.Controls.Add(_liveAnswerPanel);
+
+            // "Send again": the new answer is written in the place of the old one.
+            if (_answerInsertIndex >= 0 &&
+                _answerInsertIndex < flowLayoutPanel1.Controls.Count)
+                flowLayoutPanel1.Controls.SetChildIndex(_liveAnswerPanel, _answerInsertIndex);
         }
 
         private void RemoveLiveAnswer()
@@ -1907,6 +2255,9 @@ namespace AiProjects
             _liveAnswerBox = null;
             _liveShown = string.Empty;
             _liveLastUpdate = DateTime.MinValue;
+
+            RemovePendingAnswer();
+            _answerInsertIndex = -1;
         }
 
         private void AddBotMessage(string message, string source)
