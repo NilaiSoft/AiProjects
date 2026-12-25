@@ -287,6 +287,17 @@ namespace AiProjects
 
                 _settings.ActiveId = entry.Id;
                 ShowStatus("«" + entry.DisplayName + "» فعال شد. برای اعمال، «ذخیره» را بزنید.", false);
+                
+                // به‌روزرسانی علامت تیک در تمام آیتم‌ها
+                RefreshList();
+
+                // حفظ انتخاب مدل فعلی
+                int index = _settings.Models.FindIndex(m => m.Id == entry.Id);
+
+                if (index >= 0)
+                    lstModels.SelectedIndex = index;
+
+                UpdateEnabledState();
             }
 
             RefreshListItem();
