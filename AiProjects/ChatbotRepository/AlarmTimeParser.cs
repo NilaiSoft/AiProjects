@@ -65,6 +65,12 @@ namespace AiProjects
         private static readonly Regex Period = new Regex(
             "(?<![" + Letters + "])(?<p>صبح|بامداد|بعد ?از ?ظهر|ظهر|عصر|شب|امشب)(?![" + Letters + "])");
 
+        // "با عنوان جلسه", "عنوانش رو بذار «قرص»", "اسمش: ورزش"  ->  the alarm's title.
+        private static readonly Regex ExplicitTitle = new Regex(
+            "(?<![" + Letters + "])(?:با\\s+)?(?:عنوان|اسم|نام|تیتر)(?:ش|ی)?(?:\\s+رو|\\s+را)?\\s*[:：]?\\s*" +
+            "(?:«(?<t>[^»]+)»|\"(?<t2>[^\"]+)\"|“(?<t4>[^”]+)”|(?<t3>.+?))" +
+            "(?=\\s+(?:ساعت|فردا|پس ?فردا|امروز|امشب|\\d|دیگه|دیگر)|$)");
+
         private static readonly Regex Filler = new Regex(
             "(?<![" + Letters + "])(آلارم|الارم|یادآوری|یادآور|یاد آوری|هشدار|تایمر|برام|برای من|منو|تنظیم کن|تنظیم|" +
             "بذار|بزار|بگذار|بزن|بساز|کن|ست کن|ست|لطفا|لطفاً|ساعت|رو|را|که|بهم|به من|یادم بنداز|بنداز|بیدارم کن|بیدارم|" +
@@ -155,6 +161,27 @@ namespace AiProjects
             error = null;
 
             string text = Normalize(input);
+
+            // ---- an explicit title the user gave ("با عنوان جلسه") wins over the guessed one
+            string explicitTitle = null;
+            Match tm0 = ExplicitTitle.Match(text);
+
+            if (tm0.Success)
+            {
+                string t = tm0.Groups["t"].Success ? tm0.Groups["t"].Value
+                    : tm0.Groups["t2"].Success ? tm0.Groups["t2"].Value
+                    : tm0.Groups["t4"].Success ? tm0.Groups["t4"].Value
+                    : MakeLabel(tm0.Groups["t3"].Value);
+
+                t = t.Trim();
+
+                if (t.Length >= 2 && t != "آلارم")
+                {
+                    explicitTitle = t;
+                    text = Regex.Replace(text.Remove(tm0.Index, tm0.Length), "\\s+", " ").Trim();
+                }
+            }
+
             string rest = text;
 
             // ---- relative: "10 دقیقه دیگه", "نیم ساعت دیگه", "2 ساعت و 30 دقیقه دیگر"
@@ -193,7 +220,7 @@ namespace AiProjects
                 }
 
                 due = now + span;
-                label = MakeLabel(text.Remove(rel.Index, rel.Length));
+                label = explicitTitle ?? MakeLabel(text.Remove(rel.Index, rel.Length));
 
                 if (span <= TimeSpan.Zero)
                 {
@@ -450,7 +477,7 @@ namespace AiProjects
             }
 
             due = result;
-            label = MakeLabel(rest);
+            label = explicitTitle ?? MakeLabel(rest);
 
             return true;
         }

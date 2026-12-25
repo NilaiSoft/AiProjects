@@ -106,7 +106,7 @@ namespace AiProjects
             sb.AppendLine();
             sb.AppendLine("🕒 " + DescribeTime(due));
             sb.AppendLine("⏳ " + DescribeRemaining(due - now));
-            sb.AppendLine("📝 " + label);
+            sb.AppendLine("📝 عنوان: " + label);
             sb.AppendLine();
             sb.Append("(شمارهٔ آلارم: " + Math.Max(1, position) + " — «لیست آلارم‌ها» یا «آلارم " +
                 Math.Max(1, position) + " را لغو کن»)");
