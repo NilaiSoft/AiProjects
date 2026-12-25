@@ -27,6 +27,7 @@
         /// </summary>
         private void InitializeComponent()
         {
+            System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(frmLlmSettings));
             this.lblList = new System.Windows.Forms.Label();
             this.lstModels = new System.Windows.Forms.ListBox();
             this.btnAdd = new System.Windows.Forms.Button();
@@ -62,12 +63,13 @@
             // lstModels
             // 
             this.lstModels.FormattingEnabled = true;
+            this.lstModels.ItemHeight = 18;
             this.lstModels.Location = new System.Drawing.Point(520, 34);
             this.lstModels.Name = "lstModels";
-            this.lstModels.Size = new System.Drawing.Size(230, 277);
+            this.lstModels.Size = new System.Drawing.Size(230, 274);
             this.lstModels.TabIndex = 1;
-            this.lstModels.Format += new System.Windows.Forms.ListControlConvertEventHandler(this.lstModels_Format);
             this.lstModels.SelectedIndexChanged += new System.EventHandler(this.lstModels_SelectedIndexChanged);
+            this.lstModels.Format += new System.Windows.Forms.ListControlConvertEventHandler(this.lstModels_Format);
             // 
             // btnAdd
             // 
@@ -111,7 +113,7 @@
             // 
             this.txtName.Location = new System.Drawing.Point(20, 54);
             this.txtName.Name = "txtName";
-            this.txtName.Size = new System.Drawing.Size(480, 24);
+            this.txtName.Size = new System.Drawing.Size(480, 26);
             this.txtName.TabIndex = 6;
             this.txtName.TextChanged += new System.EventHandler(this.Field_Changed);
             // 
@@ -121,16 +123,16 @@
             this.lblUrl.Name = "lblUrl";
             this.lblUrl.Size = new System.Drawing.Size(480, 20);
             this.lblUrl.TabIndex = 7;
-            this.lblUrl.Text = "آدرس کامل API (دقیقاً همان‌طور که سرویس‌دهنده داده؛ مثلاً با /chat/completions یا /api/chat)";
+            this.lblUrl.Text = "آدرس کامل API (دقیقاً همان‌طور که سرویس‌دهنده داده؛ مثلاً با /chat/completions یا" +
+    " /api/chat)";
             // 
             // txtUrl
             // 
             this.txtUrl.Location = new System.Drawing.Point(20, 108);
             this.txtUrl.Name = "txtUrl";
             this.txtUrl.RightToLeft = System.Windows.Forms.RightToLeft.No;
-            this.txtUrl.Size = new System.Drawing.Size(480, 24);
+            this.txtUrl.Size = new System.Drawing.Size(480, 26);
             this.txtUrl.TabIndex = 8;
-            this.txtUrl.TextAlign = System.Windows.Forms.HorizontalAlignment.Left;
             this.txtUrl.TextChanged += new System.EventHandler(this.Field_Changed);
             // 
             // lblModel
@@ -147,7 +149,7 @@
             this.cmbModel.Location = new System.Drawing.Point(150, 162);
             this.cmbModel.Name = "cmbModel";
             this.cmbModel.RightToLeft = System.Windows.Forms.RightToLeft.No;
-            this.cmbModel.Size = new System.Drawing.Size(350, 24);
+            this.cmbModel.Size = new System.Drawing.Size(350, 26);
             this.cmbModel.TabIndex = 10;
             this.cmbModel.TextChanged += new System.EventHandler(this.Field_Changed);
             // 
@@ -174,9 +176,8 @@
             this.txtKey.Location = new System.Drawing.Point(20, 216);
             this.txtKey.Name = "txtKey";
             this.txtKey.RightToLeft = System.Windows.Forms.RightToLeft.No;
-            this.txtKey.Size = new System.Drawing.Size(480, 24);
+            this.txtKey.Size = new System.Drawing.Size(480, 26);
             this.txtKey.TabIndex = 13;
-            this.txtKey.TextAlign = System.Windows.Forms.HorizontalAlignment.Left;
             this.txtKey.UseSystemPasswordChar = true;
             this.txtKey.TextChanged += new System.EventHandler(this.Field_Changed);
             // 
@@ -189,6 +190,15 @@
             this.chkShowKey.Text = "نمایش کلید";
             this.chkShowKey.UseVisualStyleBackColor = true;
             this.chkShowKey.CheckedChanged += new System.EventHandler(this.chkShowKey_CheckedChanged);
+            // 
+            // chkStreamAnswer
+            // 
+            this.chkStreamAnswer.Location = new System.Drawing.Point(20, 462);
+            this.chkStreamAnswer.Name = "chkStreamAnswer";
+            this.chkStreamAnswer.Size = new System.Drawing.Size(370, 24);
+            this.chkStreamAnswer.TabIndex = 21;
+            this.chkStreamAnswer.Text = "نمایش تیکه‌تیکهٔ پاسخ هنگام نوشتن مدل (stream)";
+            this.chkStreamAnswer.UseVisualStyleBackColor = true;
             // 
             // lblKind
             // 
@@ -212,18 +222,7 @@
             this.lblNote.Name = "lblNote";
             this.lblNote.Size = new System.Drawing.Size(730, 36);
             this.lblNote.TabIndex = 17;
-            this.lblNote.Text = "توجه: اگر مدل روی سرور خارجی (مثل OpenRouter) باشد، متن سؤال و بخش‌های بازیابی‌شدهٔ ا" +
-    "سناد به آن سرور ارسال می‌شود. کلیدها با Windows DPAPI (مخصوص همین کاربر ویندوز) رمزنگاری " +
-    "و در دیتابیس SQLite برنامه (جدول LlmModelSettings) ذخیره می‌شوند. اگر مدل فعالی نباشد، برنامه مثل قبل کار می‌کند.";
-            // 
-            // chkStreamAnswer
-            // 
-            this.chkStreamAnswer.Location = new System.Drawing.Point(20, 462);
-            this.chkStreamAnswer.Name = "chkStreamAnswer";
-            this.chkStreamAnswer.Size = new System.Drawing.Size(370, 24);
-            this.chkStreamAnswer.TabIndex = 21;
-            this.chkStreamAnswer.Text = "نمایش تیکه‌تیکهٔ پاسخ هنگام نوشتن مدل (stream)";
-            this.chkStreamAnswer.UseVisualStyleBackColor = true;
+            this.lblNote.Text = resources.GetString("lblNote.Text");
             // 
             // btnSave
             // 
@@ -289,7 +288,6 @@
             this.MinimizeBox = false;
             this.Name = "frmLlmSettings";
             this.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
-            this.RightToLeftLayout = true;
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterParent;
             this.Text = "مدل‌های زبانی";
             this.ResumeLayout(false);

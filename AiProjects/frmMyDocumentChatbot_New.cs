@@ -60,7 +60,6 @@ namespace AiProjects
         {
             InitializeComponent();
             InitializeRagServices();
-            AddLlmSettingsButton();
             flowLayoutPanel1.AutoScroll = true;
             _chatWheelFilter = new ChatWheelMessageFilter(flowLayoutPanel1);
             Application.AddMessageFilter(_chatWheelFilter);
@@ -1068,28 +1067,6 @@ namespace AiProjects
                 message = new MessageData { content = text },
                 sources = new List<string>()
             };
-        }
-
-        // دکمهٔ «تنظیم مدل» در پایین نوار کناری (بدون دست زدن به Designer)
-        private void AddLlmSettingsButton()
-        {
-            var btn = new Button
-            {
-                Text = "تنظیم مدل زبانی",
-                Dock = DockStyle.Bottom,
-                Height = 43,
-                FlatStyle = FlatStyle.Flat,
-                BackColor = Color.SteelBlue,
-                ForeColor = Color.White
-            };
-
-            btn.Click += (s, e) =>
-            {
-                using (var f = new frmLlmSettings())
-                    f.ShowDialog(this);
-            };
-
-            pnlSidebar.Controls.Add(btn);
         }
 
         // مدل‌های ابری گاهی JSON را داخل ```json ... ``` برمی‌گردانند.
@@ -3621,6 +3598,12 @@ namespace AiProjects
                 .Replace('۷', '7')
                 .Replace('۸', '8')
                 .Replace('۹', '9');
+        }
+
+        private void btnLlmSettings_Click(object sender, EventArgs e)
+        {
+            using (var f = new frmLlmSettings())
+                f.ShowDialog(this);
         }
     }
 }

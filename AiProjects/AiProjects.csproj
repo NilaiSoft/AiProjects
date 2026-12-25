@@ -412,6 +412,9 @@
     <EmbeddedResource Include="AnalogClock.resx">
       <DependentUpon>AnalogClock.cs</DependentUpon>
     </EmbeddedResource>
+    <EmbeddedResource Include="frmLlmSettings.resx">
+      <DependentUpon>frmLlmSettings.cs</DependentUpon>
+    </EmbeddedResource>
     <EmbeddedResource Include="frmMyDocumentChatbot_New.resx">
       <DependentUpon>frmMyDocumentChatbot_New.cs</DependentUpon>
     </EmbeddedResource>
