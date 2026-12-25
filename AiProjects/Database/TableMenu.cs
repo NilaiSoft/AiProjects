@@ -280,6 +280,18 @@ namespace AiProjects.Database
                 IsAllowed = true
             });
 
+            lst.Add(new ManuModel()
+            {
+                Id = 24,
+                ParentId = 21,
+                ButtonText = "Rag Database",
+                ButtonImage = Properties.Resources.add,
+                SortOrder = 1,
+                FormName = "frmQdrantBrowser",
+                ButtonName = "btnQdrantBrowser",
+                IsAllowed = true
+            });
+
             return lst;
         }
     }
