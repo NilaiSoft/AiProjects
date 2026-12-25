@@ -273,6 +273,8 @@
     <Compile Include="ChatbotRepository\Model\KnowledgeDocument.cs" />
     <Compile Include="ChatbotRepository\Model\KnowledgeChunk.cs" />
     <Compile Include="ChatbotRepository\QdrantService.cs" />
+    <Compile Include="ChatbotRepository\QdrantSettings.cs" />
+    <Compile Include="ChatbotRepository\QdrantAdminClient.cs" />
     <Compile Include="ChatbotRepository\LlmSettings.cs" />
     <Compile Include="ChatbotRepository\LlmChatClient.cs" />
     <Compile Include="ChatbotRepository\RagRepository\RagService.cs" />
@@ -302,6 +304,24 @@
     </Compile>
     <Compile Include="frmLlmSettings.Designer.cs">
       <DependentUpon>frmLlmSettings.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmQdrantBrowser.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmQdrantBrowser.Designer.cs">
+      <DependentUpon>frmQdrantBrowser.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmQdrantPointEditor.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmQdrantPointEditor.Designer.cs">
+      <DependentUpon>frmQdrantPointEditor.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmQdrantJsonView.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmQdrantJsonView.Designer.cs">
+      <DependentUpon>frmQdrantJsonView.cs</DependentUpon>
     </Compile>
     <Compile Include="frmMyDocumentChatbot_New.cs">
       <SubType>Form</SubType>
@@ -376,6 +396,7 @@
       <DependentUpon>frmSystemPromptEditor.cs</DependentUpon>
     </Compile>
     <Compile Include="UserControls\ModernMenuRenderer.cs" />
+    <Compile Include="UserControls\QdrantChunkCard.cs" />
     <Compile Include="Utilitys\ChatWheelMessageFilter.cs" />
     <Compile Include="Utilitys\TextNormalizer.cs" />
     <Compile Include="Utilitys\ControlHelper.cs" />

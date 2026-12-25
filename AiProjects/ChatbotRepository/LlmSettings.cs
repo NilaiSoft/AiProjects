@@ -189,6 +189,35 @@ namespace AiProjects
             return connection;
         }
 
+        /// <summary>Reads one general (non per model) setting; returns defaultValue when missing.</summary>
+        public static string GetGeneralSetting(string key, string defaultValue)
+        {
+            using (SQLiteConnection connection = OpenConnection())
+            using (var command = new SQLiteCommand(
+                "SELECT SettingValue FROM LlmGeneralSettings WHERE SettingKey = @key;", connection))
+            {
+                command.Parameters.AddWithValue("@key", key);
+
+                object value = command.ExecuteScalar();
+
+                return value == null ? defaultValue : Convert.ToString(value);
+            }
+        }
+
+        /// <summary>Writes one general (non per model) setting.</summary>
+        public static void SetGeneralSetting(string key, string value)
+        {
+            using (SQLiteConnection connection = OpenConnection())
+            using (var command = new SQLiteCommand(@"
+                INSERT OR REPLACE INTO LlmGeneralSettings (SettingKey, SettingValue)
+                VALUES (@key, @value);", connection))
+            {
+                command.Parameters.AddWithValue("@key", key);
+                command.Parameters.AddWithValue("@value", value ?? string.Empty);
+                command.ExecuteNonQuery();
+            }
+        }
+
         /// <summary>Loads the saved models; a missing table or unreadable database gives an empty list.</summary>
         public static LlmSettings Load()
         {

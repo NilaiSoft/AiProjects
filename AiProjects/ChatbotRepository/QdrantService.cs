@@ -23,7 +23,7 @@ namespace AiProjects
         {
             _httpClient = new HttpClient
             {
-                BaseAddress = new Uri(BaseUrl),
+                BaseAddress = new Uri(QdrantSettings.LoadUrl()), // default: http://localhost:6333
                 Timeout = TimeSpan.FromSeconds(60)
             };
 

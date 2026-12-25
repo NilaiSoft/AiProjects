@@ -61,6 +61,7 @@ namespace AiProjects
             InitializeComponent();
             InitializeRagServices();
             AddLlmSettingsButton();
+            AddQdrantBrowserButton();
             flowLayoutPanel1.AutoScroll = true;
             _chatWheelFilter = new ChatWheelMessageFilter(flowLayoutPanel1);
             Application.AddMessageFilter(_chatWheelFilter);
@@ -1087,6 +1088,37 @@ namespace AiProjects
             {
                 using (var f = new frmLlmSettings())
                     f.ShowDialog(this);
+            };
+
+            pnlSidebar.Controls.Add(btn);
+        }
+
+        // دکمهٔ «مرورگر Qdrant» در پایین نوار کناری (بدون دست زدن به Designer)
+        private frmQdrantBrowser _qdrantBrowser;
+
+        private void AddQdrantBrowserButton()
+        {
+            var btn = new Button
+            {
+                Text = "مرورگر داده‌های Qdrant",
+                Dock = DockStyle.Bottom,
+                Height = 43,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.FromArgb(220, 36, 76),
+                ForeColor = Color.White
+            };
+
+            btn.Click += (s, e) =>
+            {
+                // One window at a time: bring the open one to the front.
+                if (_qdrantBrowser != null && !_qdrantBrowser.IsDisposed)
+                {
+                    _qdrantBrowser.Activate();
+                    return;
+                }
+
+                _qdrantBrowser = new frmQdrantBrowser();
+                _qdrantBrowser.Show(this);
             };
 
             pnlSidebar.Controls.Add(btn);
