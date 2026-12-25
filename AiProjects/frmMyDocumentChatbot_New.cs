@@ -1121,7 +1121,7 @@ namespace AiProjects
                 _qdrantBrowser.Show(this);
             };
 
-            pnlSidebar.Controls.Add(btn);
+            //pnlSidebar.Controls.Add(btn);
         }
 
         // مدل‌های ابری گاهی JSON را داخل ```json ... ``` برمی‌گردانند.
