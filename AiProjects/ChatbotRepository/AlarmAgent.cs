@@ -47,6 +47,7 @@ namespace AiProjects
                 {
                     case AlarmIntent.List: return Reply(ListText());
                     case AlarmIntent.Cancel: return Reply(CancelText(text));
+                    case AlarmIntent.Postpone: return Reply(PostponeText(text));
                     default: return await SetAsync(text, model);
                 }
             }
@@ -227,23 +228,183 @@ namespace AiProjects
 
             if (pending.Count == 0) return "⏰ آلارم فعالی برای لغو وجود ندارد.";
 
-            int target = AlarmTimeParser.CancelTarget(text);
-
-            if (target == -1)
+            if (AlarmTimeParser.CancelTarget(text) == -1)
             {
                 int count = AlarmStore.CancelAll();
                 return "🗑 " + count + " آلارم لغو شد.";
             }
 
-            if (target == 0 && pending.Count == 1) target = 1;
+            string problem;
+            AlarmEntry entry = Resolve(text, pending, pending, out problem);
 
-            if (target < 1 || target > pending.Count)
-                return "کدام آلارم لغو شود؟ شمارهٔ آن را بنویسید، مثلاً «آلارم ۲ را لغو کن».\r\n\r\n" + ListText();
+            if (entry == null)
+                return problem + "\r\n\r\nمثلاً: «آلارم ۲ را لغو کن» یا «آلارم جلسه را لغو کن».\r\n\r\n" + ListText();
 
-            AlarmEntry entry = pending[target - 1];
             AlarmStore.SetStatus(entry.Id, AlarmStore.Cancelled);
 
-            return "🗑 لغو شد: " + DescribeTime(entry.DueAt) + "  —  " + entry.Message;
+            return "🗑 لغو شد: «" + entry.Message + "»  —  " + DescribeTime(entry.DueAt);
+        }
+
+        // ------------------------------------------------------------------
+        // Move an alarm ("آلارم جلسه را ۱۰ دقیقه عقب بنداز", "آلارم ۲ را ببر ساعت ۹")
+        // ------------------------------------------------------------------
+
+        private static string PostponeText(string text)
+        {
+            DateTime now = DateTime.Now;
+
+            List<AlarmEntry> pending = AlarmStore.GetPending();
+
+            // An alarm that already rang (in the last 12 hours) can be moved too.
+            var pool = new List<AlarmEntry>(pending);
+            pool.AddRange(AlarmStore.GetRecentFired(now.AddHours(-12)));
+
+            if (pool.Count == 0) return "⏰ آلارمی برای جابه‌جایی وجود ندارد.";
+
+            string problem;
+            AlarmEntry entry = Resolve(text, pending, pool, out problem);
+
+            if (entry == null)
+                return problem + "\r\n\r\nمثلاً: «آلارم جلسه را ۱۰ دقیقه عقب بنداز» یا «آلارم ۲ را ببر ساعت ۹».\r\n\r\n" + ListText();
+
+            DateTime newDue;
+            string note = string.Empty;
+
+            if (AlarmTimeParser.HasShiftWord(text))
+            {
+                TimeSpan span;
+                bool earlier;
+
+                if (!AlarmTimeParser.TryParseShift(text, out span, out earlier))
+                {
+                    span = TimeSpan.FromMinutes(10);
+                    note = " (مقدار را نگفتید؛ ۱۰ دقیقه در نظر گرفتم)";
+                }
+
+                // An alarm that already rang is moved from now; a waiting one from its own time.
+                DateTime from = entry.Status == AlarmStore.Pending ? entry.DueAt : now;
+
+                newDue = earlier ? from - span : from + span;
+            }
+            else
+            {
+                string label;
+                string error;
+
+                if (!AlarmTimeParser.TryParse(text, now, out newDue, out label, out error))
+                {
+                    return "زمان جدید را نفهمیدم" + (string.IsNullOrEmpty(error) ? "." : ": " + error) +
+                        "\r\nمثلاً: «آلارم " + entry.Message + " را ۱۰ دقیقه عقب بنداز» یا «... را ببر ساعت ۹».";
+                }
+            }
+
+            if (newDue <= now.AddSeconds(5))
+                return "⏰ زمان جدید گذشته است. آلارم را به زمان آینده ببرید.";
+
+            DateTime old = entry.DueAt;
+
+            AlarmStore.Reschedule(entry.Id, newDue);
+            AlarmService.Start();
+
+            return "⏩ آلارم «" + entry.Message + "» جابه‌جا شد" + note + ".\r\n\r\n" +
+                "قبلی: " + DescribeTime(old) + "\r\n" +
+                "جدید: " + DescribeTime(newDue) + "\r\n" +
+                "⏳ " + DescribeRemaining(newDue - now);
+        }
+
+        // ------------------------------------------------------------------
+        // Which alarm does the message mean? By number ("آلارم ۲"), "آخری", or by its title.
+        // ------------------------------------------------------------------
+
+        private static AlarmEntry Resolve(
+            string text, List<AlarmEntry> pending, List<AlarmEntry> pool, out string problem)
+        {
+            problem = null;
+
+            int index = AlarmTimeParser.AlarmIndex(text);
+
+            if (index == -2) index = pending.Count;
+
+            if (index >= 1 && index <= pending.Count)
+                return pending[index - 1];
+
+            List<AlarmEntry> byName = FindByName(text, pool);
+
+            if (byName.Count == 1) return byName[0];
+
+            if (byName.Count > 1)
+            {
+                problem = "چند آلارم با این نام هست؛ شمارهٔ آن را بنویسید:\r\n" +
+                    string.Join("\r\n", byName.Select(a => "• " + a.Message + "  —  " + DescribeTime(a.DueAt)));
+                return null;
+            }
+
+            // Nothing named and only one alarm exists: that one.
+            if (index == 0 && pool.Count == 1) return pool[0];
+
+            problem = index > 0
+                ? "آلارم شمارهٔ " + index + " وجود ندارد."
+                : "نتوانستم بفهمم کدام آلارم را می‌گویید.";
+
+            return null;
+        }
+
+        /// <summary>The alarms whose title (or words of it) appear in the message; the best match only.</summary>
+        private static List<AlarmEntry> FindByName(string text, List<AlarmEntry> pool)
+        {
+            string normalized = AlarmTimeParser.Normalize(text);
+
+            var skip = new HashSet<string>
+            {
+                "الارم", "آلارم", "رو", "را", "برای", "با", "و", "در", "از", "به", "که", "یه", "یک", "من"
+            };
+
+            var best = new List<AlarmEntry>();
+            int bestScore = 0;
+
+            foreach (AlarmEntry alarm in pool)
+            {
+                string title = AlarmTimeParser.Normalize(alarm.Message);
+
+                if (title.Length < 2 || title == "آلارم" || title == "الارم") continue;
+
+                int score = 0;
+
+                if (ContainsWord(normalized, title))
+                {
+                    score = 1000 + title.Length; // the whole title is written
+                }
+                else
+                {
+                    foreach (string word in title.Split(' '))
+                    {
+                        if (word.Length >= 2 && !skip.Contains(word) && ContainsWord(normalized, word))
+                            score++;
+                    }
+                }
+
+                if (score == 0) continue;
+
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    best.Clear();
+                    best.Add(alarm);
+                }
+                else if (score == bestScore)
+                {
+                    best.Add(alarm);
+                }
+            }
+
+            return best;
+        }
+
+        private static bool ContainsWord(string text, string word)
+        {
+            // Not inside another word at the start; a suffix ("جلسه‌ام", "جلسه‌ها") is fine.
+            return System.Text.RegularExpressions.Regex.IsMatch(
+                text, "(?<![\\u0600-\\u06FF])" + System.Text.RegularExpressions.Regex.Escape(word));
         }
 
         // ------------------------------------------------------------------

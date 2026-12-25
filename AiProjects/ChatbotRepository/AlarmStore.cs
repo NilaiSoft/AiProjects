@@ -93,6 +93,26 @@ namespace AiProjects
                 now.ToString(DateFormat, CultureInfo.InvariantCulture));
         }
 
+        /// <summary>Alarms that already rang since the given time, latest first (to move them again).</summary>
+        public static List<AlarmEntry> GetRecentFired(DateTime since)
+        {
+            return Query(
+                "SELECT Id, DueAt, Message, Status, CreatedAt FROM Alarms WHERE Status = 1 AND DueAt >= @now ORDER BY DueAt DESC, Id DESC;",
+                since.ToString(DateFormat, CultureInfo.InvariantCulture));
+        }
+
+        /// <summary>Moves an alarm to a new time and makes it wait again.</summary>
+        public static void Reschedule(long id, DateTime dueAt)
+        {
+            using (SQLiteConnection connection = Open())
+            using (var command = new SQLiteCommand("UPDATE Alarms SET DueAt = @due, Status = 0 WHERE Id = @id;", connection))
+            {
+                command.Parameters.AddWithValue("@due", dueAt.ToString(DateFormat, CultureInfo.InvariantCulture));
+                command.Parameters.AddWithValue("@id", id);
+                command.ExecuteNonQuery();
+            }
+        }
+
         public static void SetStatus(long id, int status)
         {
             using (SQLiteConnection connection = Open())

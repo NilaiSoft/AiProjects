@@ -11,7 +11,8 @@ namespace AiProjects
         None,
         Set,
         List,
-        Cancel
+        Cancel,
+        Postpone
     }
 
     /// <summary>
@@ -37,6 +38,16 @@ namespace AiProjects
             "\\s*(?<u>ثانیه|دقیقه|ساعت|روز|ربع)" +
             "(?:\\s*و\\s*(?<n2>نیم|\\d+)\\s*(?<u2>دقیقه)?)?" +
             "\\s*(?:دیگه|دیگر|بعد|دیگ)(?![" + Letters + "])");
+
+        // "10 دقیقه", "نیم ساعت", "2 ساعت و 30 دقیقه" (used for "عقب بنداز" by an amount)
+        private static readonly Regex DurationRegex = new Regex(
+            "(?<![" + Letters + "\\d])(?<n>\\d+(?:\\.\\d+)?|پانزده|بیست|چهار|شیش|هفت|هشت|پنج|شش|نیم|یه|یک|دو|سه|ده|نه|سی)" +
+            "\\s*(?<u>ثانیه|دقیقه|ساعت|روز|ربع)" +
+            "(?:\\s*و\\s*(?<n2>نیم|\\d+)\\s*(?<u2>دقیقه)?)?(?![" + Letters + "])");
+
+        // "آلارم 2", "آلارم شماره 2"
+        private static readonly Regex IndexRegex = new Regex(
+            "(?:الارم|آلارم|شماره)\\s*(?:شماره\\s*)?(?<i>\\d{1,3})(?!\\s*(?:دقیقه|ساعت|ثانیه|روز|ربع|:|/))");
 
         private static readonly Regex DayAfterTomorrow = new Regex("(?<![" + Letters + "])پس ?فردا(?![" + Letters + "])");
         private static readonly Regex Tomorrow = new Regex("(?<![" + Letters + "])فردا(?![" + Letters + "])");
@@ -126,6 +137,11 @@ namespace AiProjects
             if (Regex.IsMatch(text, "لغو|حذف|پاک|کنسل|cancel|delete|remove"))
                 return AlarmIntent.Cancel;
 
+            // Move an alarm: "آلارم جلسه رو ۱۰ دقیقه عقب بنداز", "آلارم قرص رو ببر ساعت ۹".
+            if (Regex.IsMatch(text,
+                "عقب|تاخیر|تأخیر|تعویق|دیرتر|موکول|زودتر بنداز|زودتر کن|جلو ?بنداز|جلو ?ببر|جلوتر|منتقل کن|جابجا کن|تغییر بده|عوض کن|ببر"))
+                return AlarmIntent.Postpone;
+
             bool setMarker = Regex.IsMatch(text,
                 "تنظیم|بذار|بزار|بگذار|ست |ست$|بزن|بساز|ایجاد|بنداز|یادم|بیدار|کن$|کن |set|remind|add");
 
@@ -189,35 +205,7 @@ namespace AiProjects
 
             if (rel.Success)
             {
-                double n = ParseNumber(rel.Groups["n"].Value);
-                string unit = rel.Groups["u"].Value;
-
-                TimeSpan span;
-
-                switch (unit)
-                {
-                    case "ثانیه": span = TimeSpan.FromSeconds(n); break;
-                    case "دقیقه": span = TimeSpan.FromMinutes(n); break;
-                    case "ساعت": span = TimeSpan.FromHours(n); break;
-                    case "ربع": span = TimeSpan.FromMinutes(15 * n); break;
-                    default: span = TimeSpan.FromDays(n); break;
-                }
-
-                if (rel.Groups["n2"].Success)
-                {
-                    string n2 = rel.Groups["n2"].Value;
-
-                    if (n2 == "نیم")
-                    {
-                        if (unit == "ساعت") span += TimeSpan.FromMinutes(30);
-                        else if (unit == "دقیقه") span += TimeSpan.FromSeconds(30);
-                        else if (unit == "روز") span += TimeSpan.FromHours(12);
-                    }
-                    else if (unit == "ساعت")
-                    {
-                        span += TimeSpan.FromMinutes(ParseNumber(n2));
-                    }
-                }
+                TimeSpan span = SpanOf(rel);
 
                 due = now + span;
                 label = explicitTitle ?? MakeLabel(text.Remove(rel.Index, rel.Length));
@@ -493,6 +481,81 @@ namespace AiProjects
             text = Regex.Replace(text, "[\\s,،.:؛!؟?\\-]+", " ").Trim();
 
             return text.Length < 2 ? "آلارم" : text;
+        }
+
+        /// <summary>True for "عقب بنداز / دیرتر / تاخیر" and "جلو بنداز / زودتر" (a shift by an amount).</summary>
+        public static bool HasShiftWord(string input)
+        {
+            return Regex.IsMatch(Normalize(input), "عقب|تاخیر|تعویق|دیرتر|زودتر|جلو");
+        }
+
+        /// <summary>"10 دقیقه عقب بنداز" -> 10 minutes; earlier = "جلو / زودتر". False when no amount is written.</summary>
+        public static bool TryParseShift(string input, out TimeSpan span, out bool earlier)
+        {
+            string text = Normalize(input);
+
+            earlier = Regex.IsMatch(text, "زودتر|جلو");
+            span = TimeSpan.Zero;
+
+            Match m = DurationRegex.Match(text);
+
+            if (!m.Success) return false;
+
+            span = SpanOf(m);
+
+            return span > TimeSpan.Zero;
+        }
+
+        /// <summary>The number after the word "آلارم": 0 = none, -2 = "آخری".</summary>
+        public static int AlarmIndex(string input)
+        {
+            string text = Normalize(input);
+
+            Match m = IndexRegex.Match(text);
+
+            if (m.Success) return int.Parse(m.Groups["i"].Value, CultureInfo.InvariantCulture);
+
+            if (Regex.IsMatch(text, "(?<![" + Letters + "])(اولی|اول)(?![" + Letters + "])")) return 1;
+            if (Regex.IsMatch(text, "(?<![" + Letters + "])(دومی|دوم)(?![" + Letters + "])")) return 2;
+            if (Regex.IsMatch(text, "(?<![" + Letters + "])(سومی|سوم)(?![" + Letters + "])")) return 3;
+            if (Regex.IsMatch(text, "(?<![" + Letters + "])(آخری|اخری|آخر)(?![" + Letters + "])")) return -2;
+
+            return 0;
+        }
+
+        private static TimeSpan SpanOf(Match rel)
+        {
+            double n = ParseNumber(rel.Groups["n"].Value);
+            string unit = rel.Groups["u"].Value;
+
+            TimeSpan span;
+
+            switch (unit)
+            {
+                case "ثانیه": span = TimeSpan.FromSeconds(n); break;
+                case "دقیقه": span = TimeSpan.FromMinutes(n); break;
+                case "ساعت": span = TimeSpan.FromHours(n); break;
+                case "ربع": span = TimeSpan.FromMinutes(15 * n); break;
+                default: span = TimeSpan.FromDays(n); break;
+            }
+
+            if (rel.Groups["n2"].Success)
+            {
+                string n2 = rel.Groups["n2"].Value;
+
+                if (n2 == "نیم")
+                {
+                    if (unit == "ساعت") span += TimeSpan.FromMinutes(30);
+                    else if (unit == "دقیقه") span += TimeSpan.FromSeconds(30);
+                    else if (unit == "روز") span += TimeSpan.FromHours(12);
+                }
+                else if (unit == "ساعت")
+                {
+                    span += TimeSpan.FromMinutes(ParseNumber(n2));
+                }
+            }
+
+            return span;
         }
 
         private static double ParseNumber(string value)
