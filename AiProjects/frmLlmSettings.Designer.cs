@@ -288,6 +288,7 @@
             this.MinimizeBox = false;
             this.Name = "frmLlmSettings";
             this.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
+            this.ShowInTaskbar = false;
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterParent;
             this.Text = "مدل‌های زبانی";
             this.ResumeLayout(false);
