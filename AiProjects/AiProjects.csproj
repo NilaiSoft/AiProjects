@@ -272,6 +272,7 @@
     <Compile Include="ChatbotRepository\OllamaEmbedding.cs" />
     <Compile Include="ChatbotRepository\Model\KnowledgeDocument.cs" />
     <Compile Include="ChatbotRepository\Model\KnowledgeChunk.cs" />
+    <Compile Include="ChatbotRepository\QdrantAdminClient.cs" />
     <Compile Include="ChatbotRepository\QdrantService.cs" />
     <Compile Include="ChatbotRepository\LlmSettings.cs" />
     <Compile Include="ChatbotRepository\LlmChatClient.cs" />
@@ -369,6 +370,24 @@
     <Compile Include="frmAiChatbot.Designer.cs">
       <DependentUpon>frmAiChatbot.cs</DependentUpon>
     </Compile>
+    <Compile Include="frmQdrantBrowser.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmQdrantBrowser.designer.cs">
+      <DependentUpon>frmQdrantBrowser.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmQdrantJsonView.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmQdrantJsonView.designer.cs">
+      <DependentUpon>frmQdrantJsonView.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmQdrantPointEditor.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmQdrantPointEditor.designer.cs">
+      <DependentUpon>frmQdrantPointEditor.cs</DependentUpon>
+    </Compile>
     <Compile Include="frmSystemPromptEditor.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -376,6 +395,8 @@
       <DependentUpon>frmSystemPromptEditor.cs</DependentUpon>
     </Compile>
     <Compile Include="UserControls\ModernMenuRenderer.cs" />
+    <Compile Include="UserControls\QdrantChunkCard.cs" />
+    <Compile Include="UserControls\QdrantSettings.cs" />
     <Compile Include="Utilitys\ChatWheelMessageFilter.cs" />
     <Compile Include="Utilitys\TextNormalizer.cs" />
     <Compile Include="Utilitys\ControlHelper.cs" />

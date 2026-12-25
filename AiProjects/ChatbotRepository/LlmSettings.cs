@@ -337,5 +337,15 @@ namespace AiProjects
                 return string.Empty;
             }
         }
+
+        internal static string GetGeneralSetting(string key, object p)
+        {
+            throw new NotImplementedException();
+        }
+
+        internal static void SetGeneralSetting(string key, string url)
+        {
+            throw new NotImplementedException();
+        }
     }
 }
