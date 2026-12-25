@@ -27,6 +27,7 @@ namespace AiProjects
             InitializeComponent();
 
             chkStreamAnswer.Checked = _settings.StreamAnswer;
+            chkAlarmAgent.Checked = _settings.AlarmAgent;
 
             RefreshList();
 
@@ -320,6 +321,7 @@ namespace AiProjects
             }
 
             _settings.StreamAnswer = chkStreamAnswer.Checked;
+            _settings.AlarmAgent = chkAlarmAgent.Checked;
 
             try
             {

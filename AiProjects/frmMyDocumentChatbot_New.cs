@@ -468,6 +468,42 @@ namespace AiProjects
             try
             {
                 // =================================
+                // ALARM AGENT
+                // =================================
+                // "فردا ساعت ۸ صبح آلارم بذار" / "لیست آلارم‌ها" / "آلارم ۲ را لغو کن" are handled here
+                // and never reach the document search. Any other message continues below, unchanged.
+
+                LlmSettings agentSettings = LlmSettings.Load();
+
+                if (agentSettings.AlarmAgent)
+                {
+                    AlarmAgentResult alarm = await AlarmAgent.TryHandleAsync(
+                        text,
+                        agentSettings.GetActive() ?? new LlmModelEntry { Url = OllamaUrl, Model = Model });
+
+                    if (alarm.Handled)
+                    {
+                        AddBotMessage(alarm.Reply, "");
+
+                        _currentChat.Messages.Add(
+                            new ChatMessage
+                            {
+                                role = "assistant",
+                                content = alarm.Reply,
+                                sources = "",
+                                date = DateTime.Now,
+                            });
+
+                        _storage.SaveConversation(_currentChat);
+
+                        lblStatus.Text = "● آماده";
+                        lblStatus.ForeColor = Color.LightGreen;
+
+                        return; // the finally block below enables the input again
+                    }
+                }
+
+                // =================================
                 // RAG
                 // =================================
 

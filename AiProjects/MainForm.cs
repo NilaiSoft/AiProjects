@@ -70,6 +70,9 @@ namespace AiProjects
 
             this.Text = "پروژه AI";
 
+            // Saved alarms (set from the chat) ring while the program is open.
+            AlarmService.Start();
+
             this.WindowState =
                 FormWindowState.Maximized;
 

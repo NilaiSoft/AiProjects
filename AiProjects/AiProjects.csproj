@@ -274,6 +274,9 @@
     <Compile Include="ChatbotRepository\Model\KnowledgeChunk.cs" />
     <Compile Include="ChatbotRepository\QdrantAdminClient.cs" />
     <Compile Include="ChatbotRepository\QdrantService.cs" />
+    <Compile Include="ChatbotRepository\AlarmStore.cs" />
+    <Compile Include="ChatbotRepository\AlarmTimeParser.cs" />
+    <Compile Include="ChatbotRepository\AlarmAgent.cs" />
     <Compile Include="ChatbotRepository\LlmSettings.cs" />
     <Compile Include="ChatbotRepository\LlmChatClient.cs" />
     <Compile Include="ChatbotRepository\RagRepository\RagService.cs" />
@@ -303,6 +306,12 @@
     </Compile>
     <Compile Include="frmLlmSettings.Designer.cs">
       <DependentUpon>frmLlmSettings.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmAlarmRing.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmAlarmRing.Designer.cs">
+      <DependentUpon>frmAlarmRing.cs</DependentUpon>
     </Compile>
     <Compile Include="frmMyDocumentChatbot_New.cs">
       <SubType>Form</SubType>

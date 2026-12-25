@@ -1,0 +1,317 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using System.Web.Script.Serialization;
+using System.Windows.Forms;
+
+namespace AiProjects
+{
+    public sealed class AlarmAgentResult
+    {
+        /// <summary>True = the message was an alarm command and Reply is the answer; the RAG pipeline is skipped.</summary>
+        public bool Handled { get; set; }
+
+        public string Reply { get; set; }
+
+        public AlarmAgentResult()
+        {
+            Reply = string.Empty;
+        }
+    }
+
+    /// <summary>
+    /// The alarm agent of the chat. A message such as "فردا ساعت ۸ صبح آلارم بذار برای جلسه" is NOT sent
+    /// to the document search: the time is understood (first by AlarmTimeParser, then, if needed, by the
+    /// language model), the alarm is saved and a confirmation with the exact time is returned.
+    ///   "لیست آلارم‌ها"        shows the waiting alarms
+    ///   "آلارم ۲ را لغو کن"    cancels the 2nd one (also "همهٔ آلارم‌ها را لغو کن")
+    /// Every other message returns Handled = false and goes to the normal RAG answer.
+    /// </summary>
+    public static class AlarmAgent
+    {
+        public static async Task<AlarmAgentResult> TryHandleAsync(string text, LlmModelEntry model)
+        {
+            AlarmIntent intent = AlarmTimeParser.Classify(text);
+
+            if (intent == AlarmIntent.None)
+                return new AlarmAgentResult();
+
+            try
+            {
+                AlarmService.Start();
+
+                switch (intent)
+                {
+                    case AlarmIntent.List: return Reply(ListText());
+                    case AlarmIntent.Cancel: return Reply(CancelText(text));
+                    default: return await SetAsync(text, model);
+                }
+            }
+            catch (Exception ex)
+            {
+                return Reply("❌ مشکل در کار با آلارم‌ها:\r\n" + ex.Message);
+            }
+        }
+
+        // ------------------------------------------------------------------
+        // Set
+        // ------------------------------------------------------------------
+
+        private static async Task<AlarmAgentResult> SetAsync(string text, LlmModelEntry model)
+        {
+            DateTime now = DateTime.Now;
+            DateTime due;
+            string label;
+            string error;
+
+            bool ok = AlarmTimeParser.TryParse(text, now, out due, out label, out error);
+
+            // Not understood by the rules (e.g. "هفتهٔ بعد", "اول ماه"): ask the language model.
+            if (!ok && model != null)
+            {
+                LlmAlarm fromModel = await AskModelAsync(text, now, model);
+
+                if (fromModel.Ok)
+                {
+                    due = fromModel.Due;
+                    label = fromModel.Label;
+                    ok = true;
+                    error = null;
+                }
+                else if (fromModel.NotAlarm)
+                {
+                    return new AlarmAgentResult(); // not an alarm request after all: normal answer
+                }
+            }
+
+            if (!ok)
+            {
+                return Reply("⏰ نتوانستم زمان آلارم را بفهمم" +
+                    (string.IsNullOrEmpty(error) ? "." : ":\r\n" + error) +
+                    "\r\n\r\nنمونه‌ها:\r\n• ۱۰ دقیقه دیگه آلارم بذار\r\n• فردا ساعت ۸ صبح آلارم تنظیم کن برای جلسه\r\n• ۵ دی ساعت ۹ شب یادآوری بذار");
+            }
+
+            if (due > now.AddYears(2))
+                return Reply("⏰ زمان خیلی دور است. حداکثر دو سال بعد را می‌توانم تنظیم کنم.");
+
+            AlarmStore.Add(due, label);
+
+            int position = AlarmStore.GetPending().FindIndex(a => a.DueAt == due && a.Message == label) + 1;
+
+            var sb = new StringBuilder();
+            sb.AppendLine("✅ آلارم تنظیم شد.");
+            sb.AppendLine();
+            sb.AppendLine("🕒 " + DescribeTime(due));
+            sb.AppendLine("⏳ " + DescribeRemaining(due - now));
+            sb.AppendLine("📝 " + label);
+            sb.AppendLine();
+            sb.Append("(شمارهٔ آلارم: " + Math.Max(1, position) + " — «لیست آلارم‌ها» یا «آلارم " +
+                Math.Max(1, position) + " را لغو کن»)");
+
+            return Reply(sb.ToString());
+        }
+
+        private sealed class LlmAlarm
+        {
+            public bool Ok;
+            public bool NotAlarm;
+            public DateTime Due;
+            public string Label = "آلارم";
+        }
+
+        private static async Task<LlmAlarm> AskModelAsync(string text, DateTime now, LlmModelEntry model)
+        {
+            var result = new LlmAlarm();
+
+            try
+            {
+                string jalali = now.ToPersianDateTime();
+
+                var messages = new List<KeyValuePair<string, string>>
+                {
+                    new KeyValuePair<string, string>("system",
+                        "You extract alarm / reminder requests from a user's message (Persian or English). " +
+                        "Current local date and time: " + now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) +
+                        " (" + now.DayOfWeek + "). In the Persian (Jalali) calendar today is " + jalali + ". " +
+                        "The user may write Jalali dates and Persian digits: convert them to the Gregorian calendar. " +
+                        "Reply with ONE JSON object only, no other text: " +
+                        "{\"action\":\"set\",\"datetime\":\"yyyy-MM-dd HH:mm\",\"message\":\"short label\"}. " +
+                        "Use \"action\":\"none\" if the message is not a request to set an alarm or reminder, " +
+                        "or if the date and time cannot be determined. " +
+                        "The datetime must be in the future, 24-hour clock, local time."),
+                    new KeyValuePair<string, string>("user", text)
+                };
+
+                string answer = await LlmChatClient.ChatAsync(model, messages, 60, true) ?? string.Empty;
+
+                int a = answer.IndexOf('{');
+                int b = answer.LastIndexOf('}');
+
+                if (a < 0 || b <= a) return result;
+
+                var data = new JavaScriptSerializer().DeserializeObject(answer.Substring(a, b - a + 1))
+                    as Dictionary<string, object>;
+
+                if (data == null) return result;
+
+                object action;
+                data.TryGetValue("action", out action);
+
+                if (Convert.ToString(action) != "set")
+                {
+                    result.NotAlarm = true;
+                    return result;
+                }
+
+                object when;
+                data.TryGetValue("datetime", out when);
+
+                DateTime parsed;
+
+                if (!DateTime.TryParseExact(Convert.ToString(when),
+                        new[] { "yyyy-MM-dd HH:mm", "yyyy-MM-dd HH:mm:ss", "yyyy-MM-ddTHH:mm" },
+                        CultureInfo.InvariantCulture, DateTimeStyles.None, out parsed))
+                    return result;
+
+                if (parsed <= now) return result;
+
+                object message;
+                data.TryGetValue("message", out message);
+
+                string name = (Convert.ToString(message) ?? string.Empty).Trim();
+
+                result.Due = parsed;
+                result.Label = name.Length < 2 ? "آلارم" : name;
+                result.Ok = true;
+
+                return result;
+            }
+            catch (Exception)
+            {
+                return result;
+            }
+        }
+
+        // ------------------------------------------------------------------
+        // List / cancel
+        // ------------------------------------------------------------------
+
+        private static string ListText()
+        {
+            List<AlarmEntry> pending = AlarmStore.GetPending();
+
+            if (pending.Count == 0)
+                return "⏰ هیچ آلارم فعالی ندارید.\r\n\r\nمثلاً بنویسید: «۱۰ دقیقه دیگه آلارم بذار».";
+
+            var sb = new StringBuilder();
+            sb.AppendLine("⏰ آلارم‌های فعال شما:");
+            sb.AppendLine();
+
+            for (int i = 0; i < pending.Count; i++)
+            {
+                sb.AppendLine((i + 1) + ". " + DescribeTime(pending[i].DueAt) + "  —  " + pending[i].Message);
+            }
+
+            sb.AppendLine();
+            sb.Append("برای لغو: «آلارم ۲ را لغو کن» یا «همهٔ آلارم‌ها را لغو کن»");
+
+            return sb.ToString();
+        }
+
+        private static string CancelText(string text)
+        {
+            List<AlarmEntry> pending = AlarmStore.GetPending();
+
+            if (pending.Count == 0) return "⏰ آلارم فعالی برای لغو وجود ندارد.";
+
+            int target = AlarmTimeParser.CancelTarget(text);
+
+            if (target == -1)
+            {
+                int count = AlarmStore.CancelAll();
+                return "🗑 " + count + " آلارم لغو شد.";
+            }
+
+            if (target == 0 && pending.Count == 1) target = 1;
+
+            if (target < 1 || target > pending.Count)
+                return "کدام آلارم لغو شود؟ شمارهٔ آن را بنویسید، مثلاً «آلارم ۲ را لغو کن».\r\n\r\n" + ListText();
+
+            AlarmEntry entry = pending[target - 1];
+            AlarmStore.SetStatus(entry.Id, AlarmStore.Cancelled);
+
+            return "🗑 لغو شد: " + DescribeTime(entry.DueAt) + "  —  " + entry.Message;
+        }
+
+        // ------------------------------------------------------------------
+        // Text for the user
+        // ------------------------------------------------------------------
+
+        public static string DescribeTime(DateTime due)
+        {
+            return (due.DayOfWeek.ToPersianDayOfWeek() + " " + due.ToPersianDateTime() +
+                    "  ساعت " + due.ToString("HH:mm", CultureInfo.InvariantCulture)).ToPersianNumbers() +
+                   "  (" + due.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + ")";
+        }
+
+        private static string DescribeRemaining(TimeSpan span)
+        {
+            if (span.TotalMinutes < 1) return "کمتر از یک دقیقه دیگر";
+
+            var parts = new List<string>();
+
+            if (span.Days > 0) parts.Add(span.Days + " روز");
+            if (span.Hours > 0) parts.Add(span.Hours + " ساعت");
+            if (span.Minutes > 0) parts.Add(span.Minutes + " دقیقه");
+
+            return string.Join(" و ", parts).ToPersianNumbers() + " دیگر";
+        }
+
+        private static AlarmAgentResult Reply(string text)
+        {
+            return new AlarmAgentResult { Handled = true, Reply = text };
+        }
+    }
+
+    /// <summary>
+    /// Checks the saved alarms every few seconds and opens the ring window when one is due.
+    /// Started once (idempotent) on the UI thread; alarms that came due while the program was closed
+    /// ring at the next start, marked as missed.
+    /// </summary>
+    public static class AlarmService
+    {
+        private static Timer _timer;
+
+        public static void Start()
+        {
+            if (_timer != null) return;
+
+            _timer = new Timer { Interval = 5000 };
+            _timer.Tick += (s, e) => Check();
+            _timer.Start();
+
+            Check();
+        }
+
+        private static void Check()
+        {
+            try
+            {
+                foreach (AlarmEntry alarm in AlarmStore.GetDue(DateTime.Now))
+                {
+                    AlarmStore.SetStatus(alarm.Id, AlarmStore.Fired);
+
+                    var ring = new frmAlarmRing(alarm);
+                    ring.Show();
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("AlarmService.Check failed: " + ex.Message);
+            }
+        }
+    }
+}

@@ -125,11 +125,15 @@ namespace AiProjects
         /// <summary>Show the answer piece by piece while the model writes it (default: on).</summary>
         public bool StreamAnswer { get; set; }
 
+        /// <summary>Understand "آلارم تنظیم کن ..." in the chat and set an alarm (default: on).</summary>
+        public bool AlarmAgent { get; set; }
+
         public LlmSettings()
         {
             Models = new List<LlmModelEntry>();
             ActiveId = string.Empty;
             StreamAnswer = true;
+            AlarmAgent = true;
         }
 
         /// <summary>The model chosen to answer, or null when none is chosen.</summary>
@@ -232,6 +236,8 @@ namespace AiProjects
                     // Missing = on; only an explicit "0" switches it off.
                     settings.StreamAnswer = value == null || Convert.ToString(value) != "0";
                 }
+
+                settings.AlarmAgent = GetGeneralSetting("AlarmAgent", "1") != "0";
             }
             catch (Exception ex)
             {
@@ -282,6 +288,14 @@ namespace AiProjects
                 {
                     upsert.Parameters.AddWithValue("@value", StreamAnswer ? "1" : "0");
                     upsert.ExecuteNonQuery();
+                }
+
+                using (var upsertAlarm = new SQLiteCommand(@"
+                    INSERT OR REPLACE INTO LlmGeneralSettings (SettingKey, SettingValue)
+                    VALUES ('AlarmAgent', @value);", connection, transaction))
+                {
+                    upsertAlarm.Parameters.AddWithValue("@value", AlarmAgent ? "1" : "0");
+                    upsertAlarm.ExecuteNonQuery();
                 }
 
                 transaction.Commit();

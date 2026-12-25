@@ -44,6 +44,7 @@
             this.txtKey = new System.Windows.Forms.TextBox();
             this.chkShowKey = new System.Windows.Forms.CheckBox();
             this.chkStreamAnswer = new System.Windows.Forms.CheckBox();
+            this.chkAlarmAgent = new System.Windows.Forms.CheckBox();
             this.lblKind = new System.Windows.Forms.Label();
             this.lblStatus = new System.Windows.Forms.Label();
             this.lblNote = new System.Windows.Forms.Label();
@@ -200,6 +201,15 @@
             this.chkStreamAnswer.Text = "نمایش تیکه‌تیکهٔ پاسخ هنگام نوشتن مدل (stream)";
             this.chkStreamAnswer.UseVisualStyleBackColor = true;
             // 
+            // chkAlarmAgent
+            // 
+            this.chkAlarmAgent.Location = new System.Drawing.Point(20, 490);
+            this.chkAlarmAgent.Name = "chkAlarmAgent";
+            this.chkAlarmAgent.Size = new System.Drawing.Size(720, 24);
+            this.chkAlarmAgent.TabIndex = 22;
+            this.chkAlarmAgent.Text = "ایجنت آلارم در چت (مثلاً «فردا ساعت ۸ صبح آلارم بذار»؛ آلارم روی سیستم به صدا درمی‌آید)";
+            this.chkAlarmAgent.UseVisualStyleBackColor = true;
+            // 
             // lblKind
             // 
             this.lblKind.ForeColor = System.Drawing.SystemColors.GrayText;
@@ -259,7 +269,7 @@
             this.AcceptButton = this.btnSave;
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.None;
             this.CancelButton = this.btnClose;
-            this.ClientSize = new System.Drawing.Size(760, 500);
+            this.ClientSize = new System.Drawing.Size(760, 530);
             this.Controls.Add(this.lblList);
             this.Controls.Add(this.lstModels);
             this.Controls.Add(this.btnAdd);
@@ -279,6 +289,7 @@
             this.Controls.Add(this.lblStatus);
             this.Controls.Add(this.lblNote);
             this.Controls.Add(this.chkStreamAnswer);
+            this.Controls.Add(this.chkAlarmAgent);
             this.Controls.Add(this.btnSave);
             this.Controls.Add(this.btnTest);
             this.Controls.Add(this.btnClose);
@@ -314,6 +325,7 @@
         private System.Windows.Forms.TextBox txtKey;
         private System.Windows.Forms.CheckBox chkShowKey;
         private System.Windows.Forms.CheckBox chkStreamAnswer;
+        private System.Windows.Forms.CheckBox chkAlarmAgent;
         private System.Windows.Forms.Label lblKind;
         private System.Windows.Forms.Label lblStatus;
         private System.Windows.Forms.Label lblNote;
