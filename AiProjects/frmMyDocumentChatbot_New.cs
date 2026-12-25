@@ -1921,7 +1921,7 @@ namespace AiProjects
                 Font = new Font("Tahoma", 10, FontStyle.Bold),
                 ForeColor = Color.DarkGoldenrod,
                 TextAlign = ContentAlignment.MiddleRight,
-                Text = "⏳ در حال دریافت پاسخ جدید"
+                Text = "⏳ در حال دریافت پاسخ"
             };
 
             _pendingPanel.Controls.Add(label);
