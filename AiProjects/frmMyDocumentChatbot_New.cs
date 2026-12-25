@@ -493,8 +493,15 @@ namespace AiProjects
                 // is replaced by the normal message (with sources and copy button) at the end.
                 BotResponse answer;
 
+                // An answer bubble with a loading indicator appears right after the question;
+                // it turns into the live (streaming) bubble and finally into the answer.
+                ShowPendingAnswer(-1);
+
                 // The chat title is applied live as soon as the model has written "ChatTitle".
                 BeginLiveTitle(_currentChat.Messages.Count == 1 ? _currentChat : null);
+
+                // An answer panel with the loading indicator appears right after the question.
+                ShowPendingAnswer(-1);
 
                 try
                 {
@@ -575,6 +582,8 @@ namespace AiProjects
             }
             catch (Exception ex)
             {
+                RemovePendingAnswer();
+
                 AddBotMessage("❌ خطا در اجرای RAG:\r\n\r\n" + ex.Message, "");
 
                 lblStatus.Text = "● خطا";
