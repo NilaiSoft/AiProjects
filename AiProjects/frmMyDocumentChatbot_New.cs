@@ -500,9 +500,6 @@ namespace AiProjects
                 // The chat title is applied live as soon as the model has written "ChatTitle".
                 BeginLiveTitle(_currentChat.Messages.Count == 1 ? _currentChat : null);
 
-                // An answer panel with the loading indicator appears right after the question.
-                ShowPendingAnswer(-1);
-
                 try
                 {
                     // Switch: "نمایش تیکه‌تیکهٔ پاسخ" in the model settings form.
