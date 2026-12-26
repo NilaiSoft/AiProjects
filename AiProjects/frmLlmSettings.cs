@@ -28,6 +28,8 @@ namespace AiProjects
 
             chkStreamAnswer.Checked = _settings.StreamAnswer;
             chkAlarmAgent.Checked = _settings.AlarmAgent;
+            chkAlarmMcp.Checked = _settings.AlarmMcp;
+            txtMcpUrl.Text = _settings.McpUrl;
 
             RefreshList();
 
@@ -322,6 +324,8 @@ namespace AiProjects
 
             _settings.StreamAnswer = chkStreamAnswer.Checked;
             _settings.AlarmAgent = chkAlarmAgent.Checked;
+            _settings.AlarmMcp = chkAlarmMcp.Checked;
+            _settings.McpUrl = txtMcpUrl.Text.Trim();
 
             try
             {

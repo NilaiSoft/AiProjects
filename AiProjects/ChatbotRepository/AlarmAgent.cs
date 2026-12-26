@@ -36,6 +36,33 @@ namespace AiProjects
         {
             AlarmIntent intent = AlarmTimeParser.Classify(text);
 
+            // Any wording: the model chooses a tool of the MCP server (set / list / cancel / postpone).
+            // If that does not work (server down, model without tools) the rules below take over.
+            if (model != null && LlmSettings.GetGeneralSetting("AlarmMcp", "1") != "0" &&
+                (intent != AlarmIntent.None || LooksRelated(text)))
+            {
+                try
+                {
+                    AlarmService.Start();
+
+                    McpOutcome outcome = await McpAlarmAgent.RunAsync(text, model);
+
+                    if (outcome.Kind == McpOutcomeKind.Handled)
+                        return Reply(outcome.Reply);
+
+                    // The model saw no alarm in it; trust that only for messages with no alarm word.
+                    if (outcome.Kind == McpOutcomeKind.NotAlarm && intent == AlarmIntent.None)
+                        return new AlarmAgentResult();
+
+                    if (!string.IsNullOrEmpty(outcome.Error))
+                        System.Diagnostics.Debug.WriteLine("MCP alarm agent failed: " + outcome.Error);
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine("MCP alarm agent failed: " + ex.Message);
+                }
+            }
+
             if (intent == AlarmIntent.None)
                 return new AlarmAgentResult();
 
@@ -55,6 +82,36 @@ namespace AiProjects
             {
                 return Reply("❌ مشکل در کار با آلارم‌ها:\r\n" + ex.Message);
             }
+        }
+
+        /// <summary>A cheap check, so ordinary document questions never cost a model call.</summary>
+        private static bool LooksRelated(string text)
+        {
+            string t = AlarmTimeParser.Normalize(text).Replace('\u0622', '\u0627');
+
+            if (t.Length == 0 || t.Length > 300) return false;
+
+            if (System.Text.RegularExpressions.Regex.IsMatch(t,
+                    "الارم|یادآور|یاد آور|هشدار|بیدارم|تایمر|alarm|remind|timer"))
+                return true;
+
+            // "یادم بنداز فردا ..." without the word alarm; or the name / words of an existing alarm.
+            if (System.Text.RegularExpressions.Regex.IsMatch(t, "یادم|بیدار|خبرم کن|بهم بگو|اطلاع بده") &&
+                System.Text.RegularExpressions.Regex.IsMatch(t, "ساعت|دقیقه|ربع|فردا|امشب|دیگه|بعد|\\d"))
+                return true;
+
+            foreach (AlarmEntry alarm in AlarmStore.GetPending().Concat(AlarmStore.GetRecentFired(DateTime.Now.AddHours(-12))))
+            {
+                foreach (string word in AlarmTimeParser.Normalize(alarm.Message).Split(' '))
+                {
+                    if (word.Length >= 3 && word != "الارم" && t.Contains(word) &&
+                        System.Text.RegularExpressions.Regex.IsMatch(t,
+                            "عقب|دیرتر|زودتر|تاخیر|تأخیر|تعویق|موکول|لغو|کنسل|حذف|پاک|ساعت|دقیقه|ربع|نیم|جلو|بنداز|ببر"))
+                        return true;
+                }
+            }
+
+            return false;
         }
 
         // ------------------------------------------------------------------
@@ -200,7 +257,7 @@ namespace AiProjects
         // List / cancel
         // ------------------------------------------------------------------
 
-        private static string ListText()
+        internal static string ListText()
         {
             List<AlarmEntry> pending = AlarmStore.GetPending();
 
@@ -418,7 +475,7 @@ namespace AiProjects
                    "  (" + due.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + ")";
         }
 
-        private static string DescribeRemaining(TimeSpan span)
+        internal static string DescribeRemaining(TimeSpan span)
         {
             if (span.TotalMinutes < 1) return "کمتر از یک دقیقه دیگر";
 

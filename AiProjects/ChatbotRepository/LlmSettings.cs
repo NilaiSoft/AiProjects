@@ -128,12 +128,20 @@ namespace AiProjects
         /// <summary>Understand "آلارم تنظیم کن ..." in the chat and set an alarm (default: on).</summary>
         public bool AlarmAgent { get; set; }
 
+        /// <summary>Understand alarm sentences of any wording through MCP tools (default: on).</summary>
+        public bool AlarmMcp { get; set; }
+
+        /// <summary>Address of the MCP server used by the chat.</summary>
+        public string McpUrl { get; set; }
+
         public LlmSettings()
         {
             Models = new List<LlmModelEntry>();
             ActiveId = string.Empty;
             StreamAnswer = true;
             AlarmAgent = true;
+            AlarmMcp = true;
+            McpUrl = McpSettings.DefaultUrl;
         }
 
         /// <summary>The model chosen to answer, or null when none is chosen.</summary>
@@ -238,6 +246,8 @@ namespace AiProjects
                 }
 
                 settings.AlarmAgent = GetGeneralSetting("AlarmAgent", "1") != "0";
+                settings.AlarmMcp = GetGeneralSetting("AlarmMcp", "1") != "0";
+                settings.McpUrl = McpSettings.LoadUrl();
             }
             catch (Exception ex)
             {
@@ -296,6 +306,23 @@ namespace AiProjects
                 {
                     upsertAlarm.Parameters.AddWithValue("@value", AlarmAgent ? "1" : "0");
                     upsertAlarm.ExecuteNonQuery();
+                }
+
+                using (var upsertMcp = new SQLiteCommand(@"
+                    INSERT OR REPLACE INTO LlmGeneralSettings (SettingKey, SettingValue)
+                    VALUES ('AlarmMcp', @value);", connection, transaction))
+                {
+                    upsertMcp.Parameters.AddWithValue("@value", AlarmMcp ? "1" : "0");
+                    upsertMcp.ExecuteNonQuery();
+                }
+
+                using (var upsertUrl = new SQLiteCommand(@"
+                    INSERT OR REPLACE INTO LlmGeneralSettings (SettingKey, SettingValue)
+                    VALUES ('McpUrl', @value);", connection, transaction))
+                {
+                    string url = (McpUrl ?? string.Empty).Trim();
+                    upsertUrl.Parameters.AddWithValue("@value", url.Length == 0 ? McpSettings.DefaultUrl : url);
+                    upsertUrl.ExecuteNonQuery();
                 }
 
                 transaction.Commit();

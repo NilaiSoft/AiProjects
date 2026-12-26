@@ -45,6 +45,9 @@
             this.chkShowKey = new System.Windows.Forms.CheckBox();
             this.chkStreamAnswer = new System.Windows.Forms.CheckBox();
             this.chkAlarmAgent = new System.Windows.Forms.CheckBox();
+            this.chkAlarmMcp = new System.Windows.Forms.CheckBox();
+            this.lblMcpUrl = new System.Windows.Forms.Label();
+            this.txtMcpUrl = new System.Windows.Forms.TextBox();
             this.lblKind = new System.Windows.Forms.Label();
             this.lblStatus = new System.Windows.Forms.Label();
             this.lblNote = new System.Windows.Forms.Label();
@@ -210,6 +213,32 @@
             this.chkAlarmAgent.Text = "ایجنت آلارم در چت (مثلاً «فردا ساعت ۸ صبح آلارم بذار»؛ آلارم روی سیستم به صدا درمی‌آید)";
             this.chkAlarmAgent.UseVisualStyleBackColor = true;
             // 
+            // chkAlarmMcp
+            // 
+            this.chkAlarmMcp.Location = new System.Drawing.Point(20, 520);
+            this.chkAlarmMcp.Name = "chkAlarmMcp";
+            this.chkAlarmMcp.Size = new System.Drawing.Size(720, 24);
+            this.chkAlarmMcp.TabIndex = 23;
+            this.chkAlarmMcp.Text = "فهم آزاد جملهٔ آلارم با MCP (مدل ابزار آلارم را خودش انتخاب می‌کند؛ مدل باید tool-calling را پشتیبانی کند)";
+            this.chkAlarmMcp.UseVisualStyleBackColor = true;
+            // 
+            // lblMcpUrl
+            // 
+            this.lblMcpUrl.Location = new System.Drawing.Point(640, 552);
+            this.lblMcpUrl.Name = "lblMcpUrl";
+            this.lblMcpUrl.Size = new System.Drawing.Size(110, 24);
+            this.lblMcpUrl.TabIndex = 24;
+            this.lblMcpUrl.Text = "آدرس سرور MCP:";
+            this.lblMcpUrl.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            // 
+            // txtMcpUrl
+            // 
+            this.txtMcpUrl.Location = new System.Drawing.Point(20, 552);
+            this.txtMcpUrl.Name = "txtMcpUrl";
+            this.txtMcpUrl.RightToLeft = System.Windows.Forms.RightToLeft.No;
+            this.txtMcpUrl.Size = new System.Drawing.Size(610, 24);
+            this.txtMcpUrl.TabIndex = 25;
+            // 
             // lblKind
             // 
             this.lblKind.ForeColor = System.Drawing.SystemColors.GrayText;
@@ -269,7 +298,7 @@
             this.AcceptButton = this.btnSave;
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.None;
             this.CancelButton = this.btnClose;
-            this.ClientSize = new System.Drawing.Size(760, 530);
+            this.ClientSize = new System.Drawing.Size(760, 590);
             this.Controls.Add(this.lblList);
             this.Controls.Add(this.lstModels);
             this.Controls.Add(this.btnAdd);
@@ -290,6 +319,9 @@
             this.Controls.Add(this.lblNote);
             this.Controls.Add(this.chkStreamAnswer);
             this.Controls.Add(this.chkAlarmAgent);
+            this.Controls.Add(this.chkAlarmMcp);
+            this.Controls.Add(this.lblMcpUrl);
+            this.Controls.Add(this.txtMcpUrl);
             this.Controls.Add(this.btnSave);
             this.Controls.Add(this.btnTest);
             this.Controls.Add(this.btnClose);
@@ -326,6 +358,9 @@
         private System.Windows.Forms.CheckBox chkShowKey;
         private System.Windows.Forms.CheckBox chkStreamAnswer;
         private System.Windows.Forms.CheckBox chkAlarmAgent;
+        private System.Windows.Forms.CheckBox chkAlarmMcp;
+        private System.Windows.Forms.Label lblMcpUrl;
+        private System.Windows.Forms.TextBox txtMcpUrl;
         private System.Windows.Forms.Label lblKind;
         private System.Windows.Forms.Label lblStatus;
         private System.Windows.Forms.Label lblNote;
