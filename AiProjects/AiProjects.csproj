@@ -278,8 +278,11 @@
     <Compile Include="ChatbotRepository\AlarmTimeParser.cs" />
     <Compile Include="ChatbotRepository\AlarmAgent.cs" />
     <Compile Include="ChatbotRepository\McpClient.cs" />
-    <Compile Include="ChatbotRepository\AlarmMcpServer.cs" />
-    <Compile Include="ChatbotRepository\McpAlarmAgent.cs" />
+    <Compile Include="ChatbotRepository\McpServer.cs" />
+    <Compile Include="ChatbotRepository\Agents\IChatAgent.cs" />
+    <Compile Include="ChatbotRepository\Agents\AgentHub.cs" />
+    <Compile Include="ChatbotRepository\Agents\AlarmChatAgent.cs" />
+    <Compile Include="ChatbotRepository\Agents\McpAgentRunner.cs" />
     <Compile Include="ChatbotRepository\LlmToolClient.cs" />
     <Compile Include="ChatbotRepository\LlmSettings.cs" />
     <Compile Include="ChatbotRepository\LlmChatClient.cs" />

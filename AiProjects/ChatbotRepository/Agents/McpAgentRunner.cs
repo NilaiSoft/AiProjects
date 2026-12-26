@@ -16,7 +16,7 @@ namespace AiProjects
         Failed,
 
         /// <summary>The model called no tool: the message is not about alarms.</summary>
-        NotAlarm,
+        NoTool,
 
         Handled
     }
@@ -35,23 +35,23 @@ namespace AiProjects
     }
 
     /// <summary>
-    /// Understands any wording about alarms: the language model gets the tools of an MCP server (by default
-    /// the program's own alarm server) and decides which tool to call and with what. The code only carries
+    /// Understands any wording: the language model gets the tools of an MCP server (by default the program's
+    /// own server, which serves the tools of every enabled agent) and decides which tool to call and with what. The code only carries
     /// out the calls. The text shown to the person is the tools' own answer, never the model's claim.
     /// </summary>
-    public static class McpAlarmAgent
+    public static class McpAgentRunner
     {
         private const int MaxSteps = 5;
 
-        public static async Task<McpOutcome> RunAsync(string text, LlmModelEntry model)
+        public static async Task<McpOutcome> RunAsync(string text, LlmModelEntry model, IList<IChatAgent> agents)
         {
             try
             {
                 string url = McpSettings.LoadUrl();
 
                 // Our own server must be up (it is started with the program; this is a safety net).
-                if (McpClient.IsLoopback(url) && !AlarmMcpServer.IsRunning)
-                    AlarmMcpServer.StartFromSettings();
+                if (McpClient.IsLoopback(url) && !McpServer.IsRunning)
+                    McpServer.StartFromSettings();
 
                 using (var cts = new CancellationTokenSource(TimeSpan.FromSeconds(180)))
                 {
@@ -68,7 +68,7 @@ namespace AiProjects
 
                     var messages = new List<Dictionary<string, object>>
                     {
-                        Message("system", SystemPrompt(DateTime.Now)),
+                        Message("system", SystemPrompt(DateTime.Now, agents)),
                         Message("user", text)
                     };
 
@@ -111,11 +111,12 @@ namespace AiProjects
                             string forUser = null;
                             bool isError = false;
 
-                            if (name == "cancel_alarm" && IsTrue(arguments, "all") &&
-                                AlarmTimeParser.CancelTarget(text) != -1)
+                            IChatAgent owner = AgentHub.FindByTool(name);
+                            string refusal = owner == null ? null : owner.Guard(name, arguments, text);
+
+                            if (refusal != null)
                             {
-                                // Only the person can ask for "all"; the model's word is not enough.
-                                forModel = "Refused: the user did not ask to cancel all alarms. Use the id of the alarm they mean.";
+                                forModel = refusal;
                                 isError = true;
                             }
                             else
@@ -136,7 +137,7 @@ namespace AiProjects
 
                             if (!isError)
                             {
-                                if (name == "list_alarms") lastListText = forUser;
+                                if (owner != null && owner.IsLookup(name)) lastListText = forUser;
                                 else if (!string.IsNullOrWhiteSpace(forUser)) actions.Add(forUser);
                             }
 
@@ -158,7 +159,7 @@ namespace AiProjects
                                 (finalText != null && finalText.Trim('.', ' ', '"').Equals("NONE", StringComparison.OrdinalIgnoreCase));
 
                     if (!anyTool)
-                        return new McpOutcome { Kind = McpOutcomeKind.NotAlarm };
+                        return new McpOutcome { Kind = McpOutcomeKind.NoTool };
 
                     // What really happened, in the tools' own words.
                     if (actions.Count > 0)
@@ -180,24 +181,30 @@ namespace AiProjects
             }
         }
 
-        private static string SystemPrompt(DateTime now)
+        private static string SystemPrompt(DateTime now, IList<IChatAgent> agents)
         {
-            return
-                "You are the alarm assistant of a chat program. The user writes Persian (or English), in any wording. " +
-                "You manage the user's alarms and reminders ONLY through the provided tools. " +
+            var sb = new StringBuilder();
+
+            sb.Append(
+                "You are the assistant of a chat program. The user writes Persian (or English), in any wording. " +
+                "You act ONLY through the provided tools. " +
                 "Current local date and time: " + now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) +
-                " (" + now.DayOfWeek + "). In the Persian (Jalali) calendar today is " + now.ToPersianDateTime() + ". " +
-                "Rules: " +
-                "(1) To create an alarm or reminder call set_alarm. Put what it is for in title. For \"in 20 minutes\" or \"in 2 hours\" use in_minutes. " +
-                "For a clock time use time in 24-hour HH:mm (use the part of the day the user said: صبح = morning, عصر/شب = pm; " +
-                "with no part of day pick the next upcoming one). Give date (Gregorian yyyy-MM-dd) or jalali_date (yyyy/MM/dd, exactly as the user wrote it, never convert it yourself) only when the user named a day; " +
-                "words like فردا / پس‌فردا / next Saturday: compute the Gregorian date from the current date. " +
-                "(2) To cancel or move an alarm the user names or describes, first call list_alarms, find the id by title, meaning or time, then call cancel_alarm or postpone_alarm with that id. " +
-                "Use all=true only if the user says all of them. " +
-                "(3) postpone_alarm: shift_minutes for \"X later / earlier\" (positive = later; ربع = 15, نیم ساعت = 30), or a new time with time / date / jalali_date. " +
-                "(4) If you cannot tell which alarm is meant, do not guess: ask one short question in Persian. " +
-                "(5) If the message has nothing to do with alarms or reminders (for example a question about documents), call no tool and answer with the single word NONE. " +
-                "(6) Never say that you did something without calling the tool. After the tools finish, reply with one short Persian sentence.";
+                " (" + now.DayOfWeek + "). In the Persian (Jalali) calendar today is " + now.ToPersianDateTime() + ". ");
+
+            foreach (IChatAgent agent in agents)
+            {
+                string rules = null;
+
+                try { rules = agent.Instructions(now); } catch (Exception) { }
+
+                if (!string.IsNullOrWhiteSpace(rules)) sb.Append(rules.Trim()).Append(' ');
+            }
+
+            sb.Append(
+                "If the message needs none of the tools (for example a question about documents), call no tool and answer with the single word NONE. " +
+                "Never say that you did something without calling the tool. After the tools finish, reply with one short Persian sentence.");
+
+            return sb.ToString();
         }
 
         private static Dictionary<string, object> ToModelTool(McpToolInfo tool)

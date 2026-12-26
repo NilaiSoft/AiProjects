@@ -72,7 +72,7 @@ namespace AiProjects
 
             // Saved alarms (set from the chat) ring while the program is open.
             AlarmService.Start();
-            AlarmMcpServer.StartFromSettings();
+            McpServer.StartFromSettings();
 
             this.WindowState =
                 FormWindowState.Maximized;

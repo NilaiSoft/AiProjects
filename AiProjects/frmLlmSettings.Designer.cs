@@ -219,7 +219,7 @@
             this.chkAlarmMcp.Name = "chkAlarmMcp";
             this.chkAlarmMcp.Size = new System.Drawing.Size(720, 24);
             this.chkAlarmMcp.TabIndex = 23;
-            this.chkAlarmMcp.Text = "فهم آزاد جملهٔ آلارم با MCP (مدل ابزار آلارم را خودش انتخاب می‌کند؛ مدل باید tool-calling را پشتیبانی کند)";
+            this.chkAlarmMcp.Text = "فهم آزاد جملهٔ ایجنت‌ها (آلارم و ...) با MCP — مدل ابزار را خودش انتخاب می‌کند و باید tool-calling داشته باشد";
             this.chkAlarmMcp.UseVisualStyleBackColor = true;
             // 
             // lblMcpUrl

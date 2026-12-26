@@ -468,16 +468,16 @@ namespace AiProjects
             try
             {
                 // =================================
-                // ALARM AGENT
+                // AGENTS (alarm, ...)
                 // =================================
                 // "فردا ساعت ۸ صبح آلارم بذار" / "لیست آلارم‌ها" / "آلارم ۲ را لغو کن" are handled here
                 // and never reach the document search. Any other message continues below, unchanged.
 
                 LlmSettings agentSettings = LlmSettings.Load();
 
-                if (agentSettings.AlarmAgent)
+                // Every agent (alarm, ...) is found by AgentHub and checks its own on/off setting.
                 {
-                    AlarmAgentResult alarm = await AlarmAgent.TryHandleAsync(
+                    AlarmAgentResult alarm = await AgentHub.TryHandleAsync(
                         text,
                         agentSettings.GetActive() ?? new LlmModelEntry { Url = OllamaUrl, Model = Model });
 
