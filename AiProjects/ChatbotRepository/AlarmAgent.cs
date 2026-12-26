@@ -110,8 +110,10 @@ namespace AiProjects
             sb.AppendLine("⏳ " + DescribeRemaining(due - now));
             sb.AppendLine("📝 عنوان: " + label);
             sb.AppendLine();
-            sb.Append("(شمارهٔ آلارم: " + Math.Max(1, position) + " — «لیست آلارم‌ها» یا «آلارم " +
+            sb.AppendLine("(شمارهٔ آلارم: " + Math.Max(1, position) + " — «لیست آلارم‌ها» یا «آلارم " +
                 Math.Max(1, position) + " را لغو کن»)");
+
+            if (AlarmStore.WindowsNote != null) sb.Append(AlarmStore.WindowsNote);
 
             return Reply(sb.ToString());
         }
@@ -310,7 +312,8 @@ namespace AiProjects
             return "⏩ آلارم «" + entry.Message + "» جابه‌جا شد" + note + ".\r\n\r\n" +
                 "قبلی: " + DescribeTime(old) + "\r\n" +
                 "جدید: " + DescribeTime(newDue) + "\r\n" +
-                "⏳ " + DescribeRemaining(newDue - now);
+                "⏳ " + DescribeRemaining(newDue - now) +
+                (AlarmStore.WindowsNote != null ? "\r\n" + AlarmStore.WindowsNote : string.Empty);
         }
 
         // ------------------------------------------------------------------
@@ -465,6 +468,9 @@ namespace AiProjects
                 foreach (AlarmEntry alarm in AlarmStore.GetDue(DateTime.Now))
                 {
                     AlarmStore.SetStatus(alarm.Id, AlarmStore.Fired);
+
+                    // Windows rings it itself (Task Scheduler): this program must not ring a second time.
+                    if (AlarmStore.HasWindowsTask(alarm.Id)) continue;
 
                     var ring = new frmAlarmRing(alarm);
                     ring.Show();

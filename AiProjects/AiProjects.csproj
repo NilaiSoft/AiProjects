@@ -275,6 +275,7 @@
     <Compile Include="ChatbotRepository\QdrantAdminClient.cs" />
     <Compile Include="ChatbotRepository\QdrantService.cs" />
     <Compile Include="ChatbotRepository\AlarmStore.cs" />
+    <Compile Include="ChatbotRepository\WindowsAlarmScheduler.cs" />
     <Compile Include="ChatbotRepository\AlarmTimeParser.cs" />
     <Compile Include="ChatbotRepository\AlarmAgent.cs" />
     <Compile Include="ChatbotRepository\McpClient.cs" />

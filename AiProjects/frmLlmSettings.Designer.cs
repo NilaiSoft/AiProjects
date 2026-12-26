@@ -48,6 +48,7 @@
             this.chkAlarmMcp = new System.Windows.Forms.CheckBox();
             this.lblMcpUrl = new System.Windows.Forms.Label();
             this.txtMcpUrl = new System.Windows.Forms.TextBox();
+            this.chkWindowsAlarm = new System.Windows.Forms.CheckBox();
             this.lblKind = new System.Windows.Forms.Label();
             this.lblStatus = new System.Windows.Forms.Label();
             this.lblNote = new System.Windows.Forms.Label();
@@ -239,6 +240,15 @@
             this.txtMcpUrl.Size = new System.Drawing.Size(610, 24);
             this.txtMcpUrl.TabIndex = 25;
             // 
+            // chkWindowsAlarm
+            // 
+            this.chkWindowsAlarm.Location = new System.Drawing.Point(20, 584);
+            this.chkWindowsAlarm.Name = "chkWindowsAlarm";
+            this.chkWindowsAlarm.Size = new System.Drawing.Size(720, 24);
+            this.chkWindowsAlarm.TabIndex = 26;
+            this.chkWindowsAlarm.Text = "ثبت آلارم در Task Scheduler ویندوز (حتی با بسته بودن برنامه زنگ می‌خورد و کامپیوتر را از خواب بیدار می‌کند)";
+            this.chkWindowsAlarm.UseVisualStyleBackColor = true;
+            // 
             // lblKind
             // 
             this.lblKind.ForeColor = System.Drawing.SystemColors.GrayText;
@@ -298,7 +308,7 @@
             this.AcceptButton = this.btnSave;
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.None;
             this.CancelButton = this.btnClose;
-            this.ClientSize = new System.Drawing.Size(760, 590);
+            this.ClientSize = new System.Drawing.Size(760, 620);
             this.Controls.Add(this.lblList);
             this.Controls.Add(this.lstModels);
             this.Controls.Add(this.btnAdd);
@@ -322,6 +332,7 @@
             this.Controls.Add(this.chkAlarmMcp);
             this.Controls.Add(this.lblMcpUrl);
             this.Controls.Add(this.txtMcpUrl);
+            this.Controls.Add(this.chkWindowsAlarm);
             this.Controls.Add(this.btnSave);
             this.Controls.Add(this.btnTest);
             this.Controls.Add(this.btnClose);
@@ -361,6 +372,7 @@
         private System.Windows.Forms.CheckBox chkAlarmMcp;
         private System.Windows.Forms.Label lblMcpUrl;
         private System.Windows.Forms.TextBox txtMcpUrl;
+        private System.Windows.Forms.CheckBox chkWindowsAlarm;
         private System.Windows.Forms.Label lblKind;
         private System.Windows.Forms.Label lblStatus;
         private System.Windows.Forms.Label lblNote;

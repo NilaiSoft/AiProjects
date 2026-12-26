@@ -30,6 +30,7 @@ namespace AiProjects
             chkAlarmAgent.Checked = _settings.AlarmAgent;
             chkAlarmMcp.Checked = _settings.AlarmMcp;
             txtMcpUrl.Text = _settings.McpUrl;
+            chkWindowsAlarm.Checked = _settings.WindowsAlarm;
 
             RefreshList();
 
@@ -326,6 +327,7 @@ namespace AiProjects
             _settings.AlarmAgent = chkAlarmAgent.Checked;
             _settings.AlarmMcp = chkAlarmMcp.Checked;
             _settings.McpUrl = txtMcpUrl.Text.Trim();
+            _settings.WindowsAlarm = chkWindowsAlarm.Checked;
 
             try
             {

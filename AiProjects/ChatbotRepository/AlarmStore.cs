@@ -55,6 +55,10 @@ namespace AiProjects
                     Message TEXT NOT NULL DEFAULT '',
                     Status INTEGER NOT NULL DEFAULT 0,
                     CreatedAt TEXT NOT NULL DEFAULT ''
+                );
+                CREATE TABLE IF NOT EXISTS AlarmWinTasks
+                (
+                    AlarmId INTEGER PRIMARY KEY
                 );", connection))
             {
                 command.ExecuteNonQuery();
@@ -75,7 +79,95 @@ namespace AiProjects
                 command.Parameters.AddWithValue("@message", message ?? string.Empty);
                 command.Parameters.AddWithValue("@created", DateTime.Now.ToString(DateFormat, CultureInfo.InvariantCulture));
 
-                return Convert.ToInt64(command.ExecuteScalar(), CultureInfo.InvariantCulture);
+                long id = Convert.ToInt64(command.ExecuteScalar(), CultureInfo.InvariantCulture);
+
+                SyncWindows(id, dueAt, message);
+
+                return id;
+            }
+        }
+
+        // ------------------------------------------------------------------
+        // The same alarm as a Windows Task Scheduler task (see WindowsAlarmScheduler)
+        // ------------------------------------------------------------------
+
+        private static string _windowsNote;
+
+        /// <summary>
+        /// A line for the user about the Windows task of the alarm just added or moved (success or the reason
+        /// it failed); null when the Windows task is switched off.
+        /// </summary>
+        public static string WindowsNote
+        {
+            get { return _windowsNote; }
+        }
+
+        private static void SyncWindows(long id, DateTime due, string message)
+        {
+            _windowsNote = null;
+
+            try
+            {
+                if (!WindowsAlarmScheduler.Enabled)
+                {
+                    SetWindowsTask(id, false);
+                    return;
+                }
+
+                string error;
+
+                if (WindowsAlarmScheduler.Register(id, due, message, out error))
+                {
+                    SetWindowsTask(id, true);
+                    _windowsNote = "🪟 در Task Scheduler ویندوز هم ثبت شد؛ حتی با بسته بودن برنامه زنگ می‌خورد.";
+                }
+                else
+                {
+                    SetWindowsTask(id, false);
+                    _windowsNote = "⚠️ در ویندوز ثبت نشد (فقط وقتی برنامه باز است زنگ می‌خورد): " + error;
+                }
+            }
+            catch (Exception ex)
+            {
+                _windowsNote = "⚠️ در ویندوز ثبت نشد: " + ex.Message;
+            }
+        }
+
+        private static void UnsyncWindows(long id)
+        {
+            try
+            {
+                if (HasWindowsTask(id)) WindowsAlarmScheduler.Unregister(id);
+
+                SetWindowsTask(id, false);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("AlarmStore.UnsyncWindows failed: " + ex.Message);
+            }
+        }
+
+        /// <summary>True when Windows itself will ring this alarm (the program then does not ring it twice).</summary>
+        public static bool HasWindowsTask(long id)
+        {
+            using (SQLiteConnection connection = Open())
+            using (var command = new SQLiteCommand("SELECT COUNT(*) FROM AlarmWinTasks WHERE AlarmId = @id;", connection))
+            {
+                command.Parameters.AddWithValue("@id", id);
+
+                return Convert.ToInt64(command.ExecuteScalar(), CultureInfo.InvariantCulture) > 0;
+            }
+        }
+
+        private static void SetWindowsTask(long id, bool exists)
+        {
+            using (SQLiteConnection connection = Open())
+            using (var command = new SQLiteCommand(
+                exists ? "INSERT OR REPLACE INTO AlarmWinTasks (AlarmId) VALUES (@id);"
+                       : "DELETE FROM AlarmWinTasks WHERE AlarmId = @id;", connection))
+            {
+                command.Parameters.AddWithValue("@id", id);
+                command.ExecuteNonQuery();
             }
         }
 
@@ -104,13 +196,25 @@ namespace AiProjects
         /// <summary>Moves an alarm to a new time and makes it wait again.</summary>
         public static void Reschedule(long id, DateTime dueAt)
         {
+            string message;
+
             using (SQLiteConnection connection = Open())
-            using (var command = new SQLiteCommand("UPDATE Alarms SET DueAt = @due, Status = 0 WHERE Id = @id;", connection))
             {
-                command.Parameters.AddWithValue("@due", dueAt.ToString(DateFormat, CultureInfo.InvariantCulture));
-                command.Parameters.AddWithValue("@id", id);
-                command.ExecuteNonQuery();
+                using (var command = new SQLiteCommand("UPDATE Alarms SET DueAt = @due, Status = 0 WHERE Id = @id;", connection))
+                {
+                    command.Parameters.AddWithValue("@due", dueAt.ToString(DateFormat, CultureInfo.InvariantCulture));
+                    command.Parameters.AddWithValue("@id", id);
+                    command.ExecuteNonQuery();
+                }
+
+                using (var read = new SQLiteCommand("SELECT Message FROM Alarms WHERE Id = @id;", connection))
+                {
+                    read.Parameters.AddWithValue("@id", id);
+                    message = Convert.ToString(read.ExecuteScalar()) ?? string.Empty;
+                }
             }
+
+            SyncWindows(id, dueAt, message);
         }
 
         public static void SetStatus(long id, int status)
@@ -122,15 +226,26 @@ namespace AiProjects
                 command.Parameters.AddWithValue("@id", id);
                 command.ExecuteNonQuery();
             }
+
+            // A cancelled alarm must not ring from Windows either. (A fired one keeps its task: it is the one ringing.)
+            if (status == Cancelled) UnsyncWindows(id);
         }
 
         public static int CancelAll()
         {
+            List<AlarmEntry> waiting = GetPending();
+
+            int count;
+
             using (SQLiteConnection connection = Open())
             using (var command = new SQLiteCommand("UPDATE Alarms SET Status = 2 WHERE Status = 0;", connection))
             {
-                return command.ExecuteNonQuery();
+                count = command.ExecuteNonQuery();
             }
+
+            foreach (AlarmEntry alarm in waiting) UnsyncWindows(alarm.Id);
+
+            return count;
         }
 
         private static List<AlarmEntry> Query(string sql, string nowText)

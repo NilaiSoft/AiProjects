@@ -205,7 +205,9 @@ namespace AiProjects
             sb.AppendLine("⏳ " + AlarmAgent.DescribeRemaining(due - now));
             sb.AppendLine("📝 عنوان: " + title);
             sb.AppendLine();
-            sb.Append("(شمارهٔ آلارم: " + Math.Max(1, position) + ")");
+            sb.AppendLine("(شمارهٔ آلارم: " + Math.Max(1, position) + ")");
+
+            if (AlarmStore.WindowsNote != null) sb.Append(AlarmStore.WindowsNote);
 
             return Ok(sb.ToString());
         }
@@ -300,7 +302,8 @@ namespace AiProjects
             return Ok("⏩ آلارم «" + entry.Message + "» جابه‌جا شد.\r\n" +
                 "قبلی: " + AlarmAgent.DescribeTime(old) + "\r\n" +
                 "جدید: " + AlarmAgent.DescribeTime(newDue) + "\r\n" +
-                "⏳ " + AlarmAgent.DescribeRemaining(newDue - now));
+                "⏳ " + AlarmAgent.DescribeRemaining(newDue - now) +
+                (AlarmStore.WindowsNote != null ? "\r\n" + AlarmStore.WindowsNote : string.Empty));
         }
 
         // ------------------------------------------------------------------

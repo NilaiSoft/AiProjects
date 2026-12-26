@@ -134,6 +134,9 @@ namespace AiProjects
         /// <summary>Address of the MCP server used by the chat.</summary>
         public string McpUrl { get; set; }
 
+        /// <summary>Also register each alarm in the Windows Task Scheduler (default: on).</summary>
+        public bool WindowsAlarm { get; set; }
+
         public LlmSettings()
         {
             Models = new List<LlmModelEntry>();
@@ -142,6 +145,7 @@ namespace AiProjects
             AlarmAgent = true;
             AlarmMcp = true;
             McpUrl = McpSettings.DefaultUrl;
+            WindowsAlarm = true;
         }
 
         /// <summary>The model chosen to answer, or null when none is chosen.</summary>
@@ -248,6 +252,7 @@ namespace AiProjects
                 settings.AlarmAgent = GetGeneralSetting("AlarmAgent", "1") != "0";
                 settings.AlarmMcp = GetGeneralSetting("AlarmMcp", "1") != "0";
                 settings.McpUrl = McpSettings.LoadUrl();
+                settings.WindowsAlarm = GetGeneralSetting("WindowsAlarm", "1") != "0";
             }
             catch (Exception ex)
             {
@@ -314,6 +319,14 @@ namespace AiProjects
                 {
                     upsertMcp.Parameters.AddWithValue("@value", AlarmMcp ? "1" : "0");
                     upsertMcp.ExecuteNonQuery();
+                }
+
+                using (var upsertWin = new SQLiteCommand(@"
+                    INSERT OR REPLACE INTO LlmGeneralSettings (SettingKey, SettingValue)
+                    VALUES ('WindowsAlarm', @value);", connection, transaction))
+                {
+                    upsertWin.Parameters.AddWithValue("@value", WindowsAlarm ? "1" : "0");
+                    upsertWin.ExecuteNonQuery();
                 }
 
                 using (var upsertUrl = new SQLiteCommand(@"
