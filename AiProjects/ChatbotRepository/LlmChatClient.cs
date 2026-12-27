@@ -238,6 +238,13 @@ namespace AiProjects
             return new LlmStreamResult { Text = text.ToString(), DoneReason = reason };
         }
 
+        private static int ReadMaxOutputTokens()
+        {
+            int value;
+            string raw = System.Configuration.ConfigurationManager.AppSettings["Llm.MaxOutputTokens"];
+            return int.TryParse(raw, out value) ? value : 2048;
+        }
+
         private static HttpRequestMessage BuildRequest(
             LlmModelEntry model,
             IList<KeyValuePair<string, string>> messages,
@@ -260,6 +267,15 @@ namespace AiProjects
                     body["format"] = "json";
                 else
                     body["response_format"] = new Dictionary<string, object> { { "type", "json_object" } };
+            }
+
+            // Cap the answer length for OpenAI-style APIs. Without it OpenRouter reserves the model's
+            // full maximum output against the credits and can reject the call with 402.
+            // App.config "Llm.MaxOutputTokens" (default 2048, 0 = do not send).
+            if (!model.IsOllamaChatEndpoint)
+            {
+                int maxOut = ReadMaxOutputTokens();
+                if (maxOut > 0) body["max_tokens"] = maxOut;
             }
 
             // The address is the complete endpoint, used exactly as the user typed it.
