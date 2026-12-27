@@ -23,17 +23,23 @@ namespace AiProjects
         private System.Windows.Forms.Panel pnlComposer;
 
         // ---- Theme palette (visual only; used by the Designer and bubble creation) ----
-        internal static readonly Color ThemePage = Color.FromArgb(246, 247, 249);
-        internal static readonly Color ThemeSurface = Color.White;
-        internal static readonly Color ThemeBorder = Color.FromArgb(222, 226, 232);
-        internal static readonly Color ThemeAccent = Color.FromArgb(0, 120, 215);
-        internal static readonly Color ThemeAccentHover = Color.FromArgb(0, 99, 177);
-        internal static readonly Color ThemeUserBubble = Color.FromArgb(225, 238, 252);
-        internal static readonly Color ThemeBotBubble = Color.White;
-        internal static readonly Color ThemeSources = Color.FromArgb(243, 245, 248);
-        internal static readonly Color ThemeBotAccent = Color.FromArgb(22, 128, 61);
-        internal static readonly Color ThemeText = Color.FromArgb(32, 33, 36);
-        internal static readonly Color ThemeMuted = Color.FromArgb(95, 99, 104);
+        internal static Color ThemePage;
+        internal static Color ThemeSurface;
+        internal static Color ThemeSidebar;
+        internal static Color ThemeSelected;
+        internal static Color ThemeSelectedText;
+        internal static Color ThemeHover;
+        internal static Color ThemeBorder;
+        internal static Color ThemeAccent;
+        internal static Color ThemeAccentHover;
+        internal static Color ThemeAccentText;
+        internal static Color ThemeUserBubble;
+        internal static Color ThemeBotBubble;
+        internal static Color ThemeSources;
+        internal static Color ThemeBotAccent;
+        internal static Color ThemeText;
+        internal static Color ThemeMuted;
+        internal static bool ThemeIsDark;
         internal const string ThemeFontName = "Segoe UI";
 
         protected override void Dispose(bool disposing)
@@ -49,6 +55,7 @@ namespace AiProjects
         private void InitializeComponent()
         {
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(frmMyDocumentChatbot_New));
+            SetPalette(false);
             this.pnlHeader = new System.Windows.Forms.Panel();
             this.lblTitle = new System.Windows.Forms.Label();
             this.lblStatus = new System.Windows.Forms.Label();
@@ -363,12 +370,92 @@ namespace AiProjects
             this.pnlBottom.PerformLayout();
             this.ResumeLayout(false);
 
+            ApplyThemeToControls();
             ApplyVisualPolish();
 
         }
 
 
         // ---- Visual-only helpers (no application logic) ----
+
+        /// <summary>Sets the palette (light or dark) and recolours the controls of this form.</summary>
+        internal void ApplyTheme(bool dark)
+        {
+            SetPalette(dark);
+            ApplyThemeToControls();
+        }
+
+        private static void SetPalette(bool dark)
+        {
+            ThemeIsDark = dark;
+            ThemeAccent = Color.FromArgb(0, 120, 215);
+            ThemeAccentHover = Color.FromArgb(0, 99, 177);
+
+            if (dark)
+            {
+                ThemePage = Color.FromArgb(24, 25, 28);
+                ThemeSurface = Color.FromArgb(37, 38, 42);
+                ThemeSidebar = Color.FromArgb(30, 31, 35);
+                ThemeSelected = Color.FromArgb(46, 62, 84);
+                ThemeSelectedText = Color.FromArgb(150, 200, 255);
+                ThemeHover = Color.FromArgb(58, 60, 66);
+                ThemeBorder = Color.FromArgb(62, 64, 70);
+                ThemeAccentText = Color.FromArgb(110, 175, 255);
+                ThemeUserBubble = Color.FromArgb(36, 56, 84);
+                ThemeBotBubble = Color.FromArgb(37, 38, 42);
+                ThemeSources = Color.FromArgb(30, 31, 35);
+                ThemeBotAccent = Color.FromArgb(108, 203, 139);
+                ThemeText = Color.FromArgb(232, 234, 237);
+                ThemeMuted = Color.FromArgb(154, 160, 166);
+            }
+            else
+            {
+                ThemePage = Color.FromArgb(246, 247, 249);
+                ThemeSurface = Color.White;
+                ThemeSidebar = Color.FromArgb(245, 246, 248);
+                ThemeSelected = Color.FromArgb(225, 238, 252);
+                ThemeSelectedText = Color.FromArgb(0, 80, 150);
+                ThemeHover = Color.FromArgb(230, 240, 250);
+                ThemeBorder = Color.FromArgb(222, 226, 232);
+                ThemeAccentText = Color.FromArgb(0, 120, 215);
+                ThemeUserBubble = Color.FromArgb(225, 238, 252);
+                ThemeBotBubble = Color.White;
+                ThemeSources = Color.FromArgb(243, 245, 248);
+                ThemeBotAccent = Color.FromArgb(22, 128, 61);
+                ThemeText = Color.FromArgb(32, 33, 36);
+                ThemeMuted = Color.FromArgb(95, 99, 104);
+            }
+
+        }
+
+        private void ApplyThemeToControls()
+        {
+            this.BackColor = ThemePage;
+            pnlChat.BackColor = ThemePage;
+            flowLayoutPanel1.BackColor = ThemePage;
+            pnlBottom.BackColor = ThemePage;
+            pnlComposer.BackColor = ThemePage;
+            txtMessage.BackColor = ThemeSurface;
+            txtMessage.ForeColor = ThemeText;
+            pnlSidebar.BackColor = ThemeSidebar;
+            panel1.BackColor = ThemeSidebar;
+            lstChats.BackColor = ThemeSidebar;
+            lstChats.ForeColor = ThemeText;
+            lblChats.ForeColor = ThemeText;
+
+            foreach (Button b in new[] { btnLlmSettings, BtnRebuildVectors, btnDeleteChat })
+            {
+                b.BackColor = ThemeSurface;
+                b.FlatAppearance.BorderColor = ThemeBorder;
+                b.FlatAppearance.MouseOverBackColor = ThemeHover;
+            }
+
+            btnLlmSettings.ForeColor = ThemeText;
+            BtnRebuildVectors.ForeColor = ThemeBotAccent;
+
+            pnlComposer.Invalidate();
+            lstChats.Invalidate();
+        }
         private void ApplyVisualPolish()
         {
             EnableDoubleBuffer(flowLayoutPanel1);

@@ -125,11 +125,15 @@ namespace AiProjects
         /// <summary>Show the answer piece by piece while the model writes it (default: on).</summary>
         public bool StreamAnswer { get; set; }
 
+        /// <summary>Dark colour theme for the chat window (default: off).</summary>
+        public bool DarkTheme { get; set; }
+
         public LlmSettings()
         {
             Models = new List<LlmModelEntry>();
             ActiveId = string.Empty;
             StreamAnswer = true;
+            DarkTheme = false;
         }
 
         /// <summary>The model chosen to answer, or null when none is chosen.</summary>
@@ -232,6 +236,17 @@ namespace AiProjects
                     // Missing = on; only an explicit "0" switches it off.
                     settings.StreamAnswer = value == null || Convert.ToString(value) != "0";
                 }
+
+                using (SQLiteConnection connection = OpenConnection())
+                using (var command = new SQLiteCommand(
+                    "SELECT SettingValue FROM LlmGeneralSettings WHERE SettingKey = 'DarkTheme';",
+                    connection))
+                {
+                    object value = command.ExecuteScalar();
+
+                    // Missing = off; only an explicit "1" switches it on.
+                    settings.DarkTheme = value != null && Convert.ToString(value) == "1";
+                }
             }
             catch (Exception ex)
             {
@@ -281,6 +296,14 @@ namespace AiProjects
                     VALUES ('StreamAnswer', @value);", connection, transaction))
                 {
                     upsert.Parameters.AddWithValue("@value", StreamAnswer ? "1" : "0");
+                    upsert.ExecuteNonQuery();
+                }
+
+                using (var upsert = new SQLiteCommand(@"
+                    INSERT OR REPLACE INTO LlmGeneralSettings (SettingKey, SettingValue)
+                    VALUES ('DarkTheme', @value);", connection, transaction))
+                {
+                    upsert.Parameters.AddWithValue("@value", DarkTheme ? "1" : "0");
                     upsert.ExecuteNonQuery();
                 }
 

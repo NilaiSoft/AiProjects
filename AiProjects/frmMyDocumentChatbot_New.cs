@@ -59,6 +59,7 @@ namespace AiProjects
         public frmMyDocumentChatbot_New()
         {
             InitializeComponent();
+            ApplyTheme(LlmSettings.Load().DarkTheme);
             InitializeRagServices();
             flowLayoutPanel1.AutoScroll = true;
             _chatWheelFilter = new ChatWheelMessageFilter(flowLayoutPanel1);
@@ -1611,12 +1612,12 @@ namespace AiProjects
                     Width = panelWidth - 20
                 };
 
-                messageBox.SelectionColor = ThemeAccent;
+                messageBox.SelectionColor = ThemeAccentText;
                 messageBox.SelectionFont = new Font("Tahoma", 10, FontStyle.Bold);
 
                 messageBox.AppendText("شما:\r\n");
 
-                messageBox.SelectionColor = Color.Black;
+                messageBox.SelectionColor = ThemeText;
                 messageBox.SelectionFont = new Font("Tahoma", 10);
 
                 messageBox.AppendText(message);
@@ -1676,8 +1677,8 @@ namespace AiProjects
                 Width = 35,
                 Height = 30,
                 FlatStyle = FlatStyle.Flat,
-                BackColor = Color.White,
-                ForeColor = Color.DimGray,
+                BackColor = ThemeSurface,
+                ForeColor = ThemeMuted,
                 Font = new Font("Segoe UI Emoji", 11),
                 Cursor = Cursors.Hand,
                 TabStop = false,
@@ -1685,7 +1686,7 @@ namespace AiProjects
             };
 
             btnCopy.FlatAppearance.BorderSize = 0;
-            btnCopy.FlatAppearance.MouseOverBackColor = Color.FromArgb(230, 240, 250);
+            btnCopy.FlatAppearance.MouseOverBackColor = ThemeHover;
 
             btnCopy.Click += (sender, e) =>
             {
@@ -1717,8 +1718,8 @@ namespace AiProjects
                 Width = 35,
                 Height = 30,
                 FlatStyle = FlatStyle.Flat,
-                BackColor = Color.White,
-                ForeColor = Color.DimGray,
+                BackColor = ThemeSurface,
+                ForeColor = ThemeMuted,
                 Font = new Font("Segoe UI Emoji", 11),
                 Cursor = Cursors.Hand,
                 TabStop = false,
@@ -1727,7 +1728,7 @@ namespace AiProjects
 
             btnResarch.FlatAppearance.BorderSize = 0;
             btnResarch.FlatAppearance.MouseOverBackColor =
-                Color.FromArgb(230, 240, 250);
+                ThemeHover;
 
             btnResarch.Click += async (sender, e) =>
             {
@@ -1770,8 +1771,8 @@ namespace AiProjects
                 Width = 35,
                 Height = 30,
                 FlatStyle = FlatStyle.Flat,
-                BackColor = Color.White,
-                ForeColor = Color.DimGray,
+                BackColor = ThemeSurface,
+                ForeColor = ThemeMuted,
                 Font = new Font("Segoe UI Emoji", 11),
                 Cursor = Cursors.Hand,
                 TabStop = false,
@@ -1780,7 +1781,7 @@ namespace AiProjects
 
             btnResarch.FlatAppearance.BorderSize = 0;
             btnResarch.FlatAppearance.MouseOverBackColor =
-                Color.FromArgb(230, 240, 250);
+                ThemeHover;
 
             btnResarch.Click += async (sender, e) =>
             {
@@ -2163,7 +2164,7 @@ namespace AiProjects
                 _liveAnswerBox.SelectionColor = ThemeBotAccent;
                 _liveAnswerBox.SelectionFont = new Font("Tahoma", 10, FontStyle.Bold);
                 _liveAnswerBox.AppendText("🤖 AI:\r\n");
-                _liveAnswerBox.SelectionColor = Color.Black;
+                _liveAnswerBox.SelectionColor = ThemeText;
                 _liveAnswerBox.SelectionFont = new Font("Tahoma", 10);
                 _liveAnswerBox.AppendText(fullText);
             }
@@ -2216,7 +2217,7 @@ namespace AiProjects
             _liveAnswerBox.SelectionColor = ThemeBotAccent;
             _liveAnswerBox.SelectionFont = new Font("Tahoma", 10, FontStyle.Bold);
             _liveAnswerBox.AppendText("🤖 AI:\r\n");
-            _liveAnswerBox.SelectionColor = Color.Black;
+            _liveAnswerBox.SelectionColor = ThemeText;
             _liveAnswerBox.SelectionFont = new Font("Tahoma", 10);
 
             _liveAnswerPanel.Controls.Add(_liveAnswerBox);
@@ -2296,7 +2297,7 @@ namespace AiProjects
 
                 messageBox.AppendText("🤖 AI:\r\n");
 
-                messageBox.SelectionColor = Color.Black;
+                messageBox.SelectionColor = ThemeText;
                 messageBox.SelectionFont = new Font("Tahoma", 10);
 
                 messageBox.AppendText(message);
@@ -2320,6 +2321,7 @@ namespace AiProjects
                     Height = 28,
                     FlatStyle = FlatStyle.Flat,
                     BackColor = ThemeBotBubble,
+                    ForeColor = ThemeText,
                     Font = new Font("Tahoma", 9),
                     Cursor = Cursors.Hand
                 };
@@ -2345,6 +2347,7 @@ namespace AiProjects
                     WordWrap = true,
                     ScrollBars = RichTextBoxScrollBars.None,
                     BackColor = ThemeSources,
+                    ForeColor = ThemeText,
                     RightToLeft = RightToLeft.Yes,
                     Font = new Font("Tahoma", 9),
                     Dock = DockStyle.Fill,
@@ -2662,11 +2665,11 @@ namespace AiProjects
 
             if (selected)
             {
-                backgroundColor = Color.FromArgb(225, 238, 252);
+                backgroundColor = ThemeSelected;
             }
             else
             {
-                backgroundColor = Color.FromArgb(245, 246, 248);
+                backgroundColor = ThemeSidebar;
             }
 
             using (SolidBrush background = new SolidBrush(backgroundColor))
@@ -2718,11 +2721,11 @@ namespace AiProjects
 
             if (selected)
             {
-                textColor = Color.FromArgb(0, 80, 150);
+                textColor = ThemeSelectedText;
             }
             else
             {
-                textColor = Color.FromArgb(50, 50, 50);
+                textColor = ThemeText;
             }
 
 
@@ -2743,7 +2746,7 @@ namespace AiProjects
 
             using (
                 Pen separator =
-                    new Pen(Color.FromArgb(230, 231, 233)))
+                    new Pen(ThemeBorder))
             {
                 e.Graphics.DrawLine(
                     separator,
@@ -3607,8 +3610,24 @@ namespace AiProjects
 
         private void btnLlmSettings_Click(object sender, EventArgs e)
         {
+            DialogResult settingsResult;
+
             using (var f = new frmLlmSettings())
-                f.ShowDialog(this);
+                settingsResult = f.ShowDialog(this);
+
+            if (settingsResult == DialogResult.OK)
+            {
+                bool dark = LlmSettings.Load().DarkTheme;
+
+                if (dark != ThemeIsDark)
+                {
+                    ApplyTheme(dark);
+
+                    // Rebuild the open chat so its bubbles use the new colours (only when idle).
+                    if (_currentChat != null && btnSend.Enabled)
+                        OpenChat(_currentChat.Id);
+                }
+            }
         }
     }
 }
