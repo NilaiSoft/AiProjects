@@ -1,4 +1,6 @@
 ﻿using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Windows.Forms;
 
 namespace AiProjects
 {
@@ -18,6 +20,21 @@ namespace AiProjects
         private System.Windows.Forms.Panel pnlBottom;
         private System.Windows.Forms.TextBox txtMessage;
         private System.Windows.Forms.Button btnSend;
+        private System.Windows.Forms.Panel pnlComposer;
+
+        // ---- Theme palette (visual only; used by the Designer and bubble creation) ----
+        internal static readonly Color ThemePage = Color.FromArgb(246, 247, 249);
+        internal static readonly Color ThemeSurface = Color.White;
+        internal static readonly Color ThemeBorder = Color.FromArgb(222, 226, 232);
+        internal static readonly Color ThemeAccent = Color.FromArgb(0, 120, 215);
+        internal static readonly Color ThemeAccentHover = Color.FromArgb(0, 99, 177);
+        internal static readonly Color ThemeUserBubble = Color.FromArgb(225, 238, 252);
+        internal static readonly Color ThemeBotBubble = Color.White;
+        internal static readonly Color ThemeSources = Color.FromArgb(243, 245, 248);
+        internal static readonly Color ThemeBotAccent = Color.FromArgb(22, 128, 61);
+        internal static readonly Color ThemeText = Color.FromArgb(32, 33, 36);
+        internal static readonly Color ThemeMuted = Color.FromArgb(95, 99, 104);
+        internal const string ThemeFontName = "Segoe UI";
 
         protected override void Dispose(bool disposing)
         {
@@ -46,6 +63,7 @@ namespace AiProjects
             this.pnlChat = new System.Windows.Forms.Panel();
             this.flowLayoutPanel1 = new System.Windows.Forms.FlowLayoutPanel();
             this.pnlBottom = new System.Windows.Forms.Panel();
+            this.pnlComposer = new System.Windows.Forms.Panel();
             this.txtMessage = new System.Windows.Forms.TextBox();
             this.btnSend = new System.Windows.Forms.Button();
             this.pnlHeader.SuspendLayout();
@@ -53,6 +71,7 @@ namespace AiProjects
             this.panel1.SuspendLayout();
             this.pnlChat.SuspendLayout();
             this.pnlBottom.SuspendLayout();
+            this.pnlComposer.SuspendLayout();
             this.SuspendLayout();
             // 
             // pnlHeader
@@ -64,13 +83,14 @@ namespace AiProjects
             this.pnlHeader.Location = new System.Drawing.Point(0, 0);
             this.pnlHeader.Margin = new System.Windows.Forms.Padding(4);
             this.pnlHeader.Name = "pnlHeader";
+            this.pnlHeader.Padding = new System.Windows.Forms.Padding(0, 0, 0, 2);
             this.pnlHeader.Size = new System.Drawing.Size(1467, 80);
             this.pnlHeader.TabIndex = 2;
             // 
             // lblTitle
             // 
             this.lblTitle.AutoSize = true;
-            this.lblTitle.Font = new System.Drawing.Font("Tahoma", 14F, System.Drawing.FontStyle.Bold);
+            this.lblTitle.Font = new System.Drawing.Font(ThemeFontName, 14F, System.Drawing.FontStyle.Bold);
             this.lblTitle.ForeColor = System.Drawing.Color.White;
             this.lblTitle.Location = new System.Drawing.Point(27, 12);
             this.lblTitle.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
@@ -82,6 +102,7 @@ namespace AiProjects
             // lblStatus
             // 
             this.lblStatus.AutoSize = true;
+            this.lblStatus.Font = new System.Drawing.Font(ThemeFontName, 9F);
             this.lblStatus.ForeColor = System.Drawing.Color.LightGreen;
             this.lblStatus.Location = new System.Drawing.Point(29, 49);
             this.lblStatus.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
@@ -102,15 +123,21 @@ namespace AiProjects
             this.pnlSidebar.Location = new System.Drawing.Point(0, 80);
             this.pnlSidebar.Margin = new System.Windows.Forms.Padding(4);
             this.pnlSidebar.Name = "pnlSidebar";
+            this.pnlSidebar.Padding = new System.Windows.Forms.Padding(10, 0, 10, 10);
             this.pnlSidebar.Size = new System.Drawing.Size(333, 782);
             this.pnlSidebar.TabIndex = 1;
             // 
             // btnLlmSettings
             // 
-            this.btnLlmSettings.BackColor = System.Drawing.Color.SteelBlue;
+            this.btnLlmSettings.BackColor = ThemeSurface;
             this.btnLlmSettings.Dock = System.Windows.Forms.DockStyle.Bottom;
             this.btnLlmSettings.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnLlmSettings.ForeColor = System.Drawing.Color.White;
+            this.btnLlmSettings.ForeColor = ThemeText;
+            this.btnLlmSettings.FlatAppearance.BorderSize = 1;
+            this.btnLlmSettings.FlatAppearance.BorderColor = ThemeBorder;
+            this.btnLlmSettings.FlatAppearance.MouseOverBackColor = ThemePage;
+            this.btnLlmSettings.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnLlmSettings.Font = new System.Drawing.Font(ThemeFontName, 9.5F);
             this.btnLlmSettings.Location = new System.Drawing.Point(0, 653);
             this.btnLlmSettings.Margin = new System.Windows.Forms.Padding(4);
             this.btnLlmSettings.Name = "btnLlmSettings";
@@ -127,7 +154,7 @@ namespace AiProjects
             this.lstChats.DisplayMember = "Title";
             this.lstChats.Dock = System.Windows.Forms.DockStyle.Fill;
             this.lstChats.DrawMode = System.Windows.Forms.DrawMode.OwnerDrawFixed;
-            this.lstChats.Font = new System.Drawing.Font("Tahoma", 9.5F);
+            this.lstChats.Font = new System.Drawing.Font(ThemeFontName, 9.5F);
             this.lstChats.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(45)))), ((int)(((byte)(45)))), ((int)(((byte)(48)))));
             this.lstChats.IntegralHeight = false;
             this.lstChats.ItemHeight = 52;
@@ -148,6 +175,7 @@ namespace AiProjects
             this.panel1.Location = new System.Drawing.Point(0, 0);
             this.panel1.Margin = new System.Windows.Forms.Padding(4);
             this.panel1.Name = "panel1";
+            this.panel1.Padding = new System.Windows.Forms.Padding(0, 12, 0, 10);
             this.panel1.Size = new System.Drawing.Size(333, 82);
             this.panel1.TabIndex = 2;
             // 
@@ -155,7 +183,9 @@ namespace AiProjects
             // 
             this.lblChats.AutoSize = true;
             this.lblChats.Dock = System.Windows.Forms.DockStyle.Top;
-            this.lblChats.Font = new System.Drawing.Font("Tahoma", 11F, System.Drawing.FontStyle.Bold);
+            this.lblChats.Font = new System.Drawing.Font(ThemeFontName, 11F, System.Drawing.FontStyle.Bold);
+            this.lblChats.ForeColor = ThemeText;
+            this.lblChats.Padding = new System.Windows.Forms.Padding(2, 0, 2, 4);
             this.lblChats.Location = new System.Drawing.Point(0, 0);
             this.lblChats.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.lblChats.Name = "lblChats";
@@ -165,14 +195,18 @@ namespace AiProjects
             // 
             // btnNewChat
             // 
-            this.btnNewChat.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(120)))), ((int)(((byte)(215)))));
+            this.btnNewChat.BackColor = ThemeAccent;
+            this.btnNewChat.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnNewChat.FlatAppearance.BorderSize = 0;
+            this.btnNewChat.FlatAppearance.MouseOverBackColor = ThemeAccentHover;
+            this.btnNewChat.Font = new System.Drawing.Font(ThemeFontName, 10F, System.Drawing.FontStyle.Bold);
             this.btnNewChat.Dock = System.Windows.Forms.DockStyle.Bottom;
             this.btnNewChat.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnNewChat.ForeColor = System.Drawing.Color.White;
             this.btnNewChat.Location = new System.Drawing.Point(0, 33);
             this.btnNewChat.Margin = new System.Windows.Forms.Padding(4);
             this.btnNewChat.Name = "btnNewChat";
-            this.btnNewChat.Size = new System.Drawing.Size(333, 49);
+            this.btnNewChat.Size = new System.Drawing.Size(333, 39);
             this.btnNewChat.TabIndex = 1;
             this.btnNewChat.Text = "+ گفتگوی جدید";
             this.btnNewChat.UseVisualStyleBackColor = false;
@@ -180,10 +214,15 @@ namespace AiProjects
             // 
             // BtnRebuildVectors
             // 
-            this.BtnRebuildVectors.BackColor = System.Drawing.Color.DarkGreen;
+            this.BtnRebuildVectors.BackColor = ThemeSurface;
             this.BtnRebuildVectors.Dock = System.Windows.Forms.DockStyle.Bottom;
             this.BtnRebuildVectors.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.BtnRebuildVectors.ForeColor = System.Drawing.Color.White;
+            this.BtnRebuildVectors.ForeColor = ThemeBotAccent;
+            this.BtnRebuildVectors.FlatAppearance.BorderSize = 1;
+            this.BtnRebuildVectors.FlatAppearance.BorderColor = ThemeBorder;
+            this.BtnRebuildVectors.FlatAppearance.MouseOverBackColor = ThemePage;
+            this.BtnRebuildVectors.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.BtnRebuildVectors.Font = new System.Drawing.Font(ThemeFontName, 9.5F);
             this.BtnRebuildVectors.Location = new System.Drawing.Point(0, 696);
             this.BtnRebuildVectors.Margin = new System.Windows.Forms.Padding(4);
             this.BtnRebuildVectors.Name = "BtnRebuildVectors";
@@ -195,10 +234,15 @@ namespace AiProjects
             // 
             // btnDeleteChat
             // 
-            this.btnDeleteChat.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(220)))), ((int)(((byte)(53)))), ((int)(((byte)(69)))));
+            this.btnDeleteChat.BackColor = ThemeSurface;
             this.btnDeleteChat.Dock = System.Windows.Forms.DockStyle.Bottom;
             this.btnDeleteChat.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnDeleteChat.ForeColor = System.Drawing.Color.White;
+            this.btnDeleteChat.ForeColor = System.Drawing.Color.FromArgb(200, 40, 55);
+            this.btnDeleteChat.FlatAppearance.BorderSize = 1;
+            this.btnDeleteChat.FlatAppearance.BorderColor = ThemeBorder;
+            this.btnDeleteChat.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(253, 236, 238);
+            this.btnDeleteChat.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnDeleteChat.Font = new System.Drawing.Font(ThemeFontName, 9.5F);
             this.btnDeleteChat.Location = new System.Drawing.Point(0, 739);
             this.btnDeleteChat.Margin = new System.Windows.Forms.Padding(4);
             this.btnDeleteChat.Name = "btnDeleteChat";
@@ -210,7 +254,7 @@ namespace AiProjects
             // 
             // pnlChat
             // 
-            this.pnlChat.BackColor = System.Drawing.Color.White;
+            this.pnlChat.BackColor = ThemePage;
             this.pnlChat.Controls.Add(this.flowLayoutPanel1);
             this.pnlChat.Controls.Add(this.pnlBottom);
             this.pnlChat.Dock = System.Windows.Forms.DockStyle.Fill;
@@ -223,53 +267,70 @@ namespace AiProjects
             // flowLayoutPanel1
             // 
             this.flowLayoutPanel1.AutoScroll = true;
-            this.flowLayoutPanel1.BackColor = System.Drawing.Color.DarkGray;
-            this.flowLayoutPanel1.BackgroundImage = global::AiProjects.Properties.Resources._01_scaled;
-            this.flowLayoutPanel1.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Stretch;
+            this.flowLayoutPanel1.BackColor = ThemePage;
+            this.flowLayoutPanel1.Padding = new System.Windows.Forms.Padding(8, 12, 8, 12);
             this.flowLayoutPanel1.Dock = System.Windows.Forms.DockStyle.Fill;
             this.flowLayoutPanel1.FlowDirection = System.Windows.Forms.FlowDirection.TopDown;
             this.flowLayoutPanel1.Location = new System.Drawing.Point(0, 0);
             this.flowLayoutPanel1.Margin = new System.Windows.Forms.Padding(4);
             this.flowLayoutPanel1.Name = "flowLayoutPanel1";
-            this.flowLayoutPanel1.Size = new System.Drawing.Size(1134, 690);
+            this.flowLayoutPanel1.Size = new System.Drawing.Size(1134, 678);
             this.flowLayoutPanel1.TabIndex = 2;
             this.flowLayoutPanel1.WrapContents = false;
             // 
             // pnlBottom
             // 
-            this.pnlBottom.BackColor = System.Drawing.Color.White;
-            this.pnlBottom.Controls.Add(this.txtMessage);
-            this.pnlBottom.Controls.Add(this.btnSend);
+            this.pnlBottom.BackColor = ThemePage;
+            this.pnlBottom.Controls.Add(this.pnlComposer);
+            this.pnlBottom.Padding = new System.Windows.Forms.Padding(16, 8, 16, 14);
             this.pnlBottom.Dock = System.Windows.Forms.DockStyle.Bottom;
-            this.pnlBottom.Location = new System.Drawing.Point(0, 690);
+            this.pnlBottom.Location = new System.Drawing.Point(0, 678);
             this.pnlBottom.Margin = new System.Windows.Forms.Padding(4);
             this.pnlBottom.Name = "pnlBottom";
-            this.pnlBottom.Size = new System.Drawing.Size(1134, 92);
+            this.pnlBottom.Size = new System.Drawing.Size(1134, 104);
             this.pnlBottom.TabIndex = 1;
+            // 
+            // pnlComposer
+            // 
+            this.pnlComposer.BackColor = ThemePage;
+            this.pnlComposer.Controls.Add(this.txtMessage);
+            this.pnlComposer.Controls.Add(this.btnSend);
+            this.pnlComposer.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.pnlComposer.Name = "pnlComposer";
+            this.pnlComposer.Padding = new System.Windows.Forms.Padding(14, 8, 8, 8);
+            this.pnlComposer.TabIndex = 0;
+            this.pnlComposer.Paint += new System.Windows.Forms.PaintEventHandler(this.PnlComposer_Paint);
             // 
             // txtMessage
             // 
             this.txtMessage.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.txtMessage.Font = new System.Drawing.Font("Tahoma", 10F);
+            this.txtMessage.BackColor = ThemeSurface;
+            this.txtMessage.BorderStyle = System.Windows.Forms.BorderStyle.None;
+            this.txtMessage.ForeColor = ThemeText;
+            this.txtMessage.Font = new System.Drawing.Font(ThemeFontName, 10.5F);
             this.txtMessage.Location = new System.Drawing.Point(0, 0);
             this.txtMessage.Margin = new System.Windows.Forms.Padding(4);
             this.txtMessage.Multiline = true;
             this.txtMessage.Name = "txtMessage";
             this.txtMessage.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
-            this.txtMessage.Size = new System.Drawing.Size(1001, 92);
+            this.txtMessage.Size = new System.Drawing.Size(1001, 80);
             this.txtMessage.TabIndex = 0;
             this.txtMessage.KeyDown += new System.Windows.Forms.KeyEventHandler(this.TxtMessage_KeyDown);
             // 
             // btnSend
             // 
-            this.btnSend.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(120)))), ((int)(((byte)(215)))));
+            this.btnSend.BackColor = ThemeAccent;
+            this.btnSend.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnSend.FlatAppearance.BorderSize = 0;
+            this.btnSend.FlatAppearance.MouseOverBackColor = ThemeAccentHover;
+            this.btnSend.Font = new System.Drawing.Font(ThemeFontName, 10F, System.Drawing.FontStyle.Bold);
             this.btnSend.Dock = System.Windows.Forms.DockStyle.Right;
             this.btnSend.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnSend.ForeColor = System.Drawing.Color.White;
-            this.btnSend.Location = new System.Drawing.Point(1001, 0);
+            this.btnSend.Location = new System.Drawing.Point(1001, 8);
             this.btnSend.Margin = new System.Windows.Forms.Padding(4);
             this.btnSend.Name = "btnSend";
-            this.btnSend.Size = new System.Drawing.Size(133, 92);
+            this.btnSend.Size = new System.Drawing.Size(110, 80);
             this.btnSend.TabIndex = 1;
             this.btnSend.Text = "ارسال";
             this.btnSend.UseVisualStyleBackColor = false;
@@ -297,9 +358,78 @@ namespace AiProjects
             this.panel1.PerformLayout();
             this.pnlChat.ResumeLayout(false);
             this.pnlBottom.ResumeLayout(false);
+            this.pnlComposer.ResumeLayout(false);
+            this.pnlComposer.PerformLayout();
             this.pnlBottom.PerformLayout();
             this.ResumeLayout(false);
 
+            ApplyVisualPolish();
+
+        }
+
+
+        // ---- Visual-only helpers (no application logic) ----
+        private void ApplyVisualPolish()
+        {
+            EnableDoubleBuffer(flowLayoutPanel1);
+            EnableDoubleBuffer(pnlChat);
+            EnableDoubleBuffer(pnlBottom);
+            EnableDoubleBuffer(pnlComposer);
+            EnableDoubleBuffer(pnlSidebar);
+            EnableDoubleBuffer(lstChats);
+            btnSend.SizeChanged += (s, e) => RoundControl(btnSend, 10);
+            btnNewChat.SizeChanged += (s, e) => RoundControl(btnNewChat, 8);
+            RoundControl(btnSend, 10);
+            RoundControl(btnNewChat, 8);
+        }
+
+        private static void EnableDoubleBuffer(Control c)
+        {
+            try
+            {
+                typeof(Control).GetProperty("DoubleBuffered",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                    .SetValue(c, true, null);
+            }
+            catch { }
+        }
+
+        private static GraphicsPath RoundedRect(Rectangle r, int radius)
+        {
+            int d = radius * 2;
+            var path = new GraphicsPath();
+            path.AddArc(r.X, r.Y, d, d, 180, 90);
+            path.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            path.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+            path.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            path.CloseFigure();
+            return path;
+        }
+
+        private static void RoundControl(Control c, int radius)
+        {
+            if (c.Width <= 2 * radius || c.Height <= 2 * radius) return;
+            using (var path = RoundedRect(new Rectangle(0, 0, c.Width, c.Height), radius))
+            {
+                var old = c.Region;
+                c.Region = new Region(path);
+                if (old != null) old.Dispose();
+            }
+        }
+
+        private void PnlComposer_Paint(object sender, PaintEventArgs e)
+        {
+            var p = (Panel)sender;
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            var r = new Rectangle(0, 0, p.Width - 1, p.Height - 1);
+            if (r.Width < 20 || r.Height < 20) return;
+            using (var path = RoundedRect(r, 14))
+            using (var fill = new SolidBrush(ThemeSurface))
+            using (var pen = new Pen(ThemeBorder, 1f))
+            {
+                e.Graphics.FillPath(fill, path);
+                e.Graphics.DrawPath(pen, path);
+            }
         }
 
         private System.Windows.Forms.Button BtnRebuildVectors;

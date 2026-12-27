@@ -1591,7 +1591,7 @@ namespace AiProjects
                 {
                     Width = panelWidth,
                     AutoSize = false,
-                    BackColor = Color.AliceBlue,
+                    BackColor = ThemeUserBubble,
                     Margin = new Padding(5, 5, 5, 10),
                     Padding = new Padding(10),
                     Tag = source // lets the "send again" button find its own message
@@ -1611,7 +1611,7 @@ namespace AiProjects
                     Width = panelWidth - 20
                 };
 
-                messageBox.SelectionColor = Color.DodgerBlue;
+                messageBox.SelectionColor = ThemeAccent;
                 messageBox.SelectionFont = new Font("Tahoma", 10, FontStyle.Bold);
 
                 messageBox.AppendText("شما:\r\n");
@@ -1891,7 +1891,7 @@ namespace AiProjects
             {
                 Width = panelWidth,
                 Height = 56,
-                BackColor = Color.Honeydew,
+                BackColor = ThemeBotBubble,
                 Margin = new Padding(5, 5, 5, 10),
                 Padding = new Padding(10)
             };
@@ -2160,7 +2160,7 @@ namespace AiProjects
             {
                 // The text changed earlier than what is shown (rare): redraw it.
                 _liveAnswerBox.Clear();
-                _liveAnswerBox.SelectionColor = Color.ForestGreen;
+                _liveAnswerBox.SelectionColor = ThemeBotAccent;
                 _liveAnswerBox.SelectionFont = new Font("Tahoma", 10, FontStyle.Bold);
                 _liveAnswerBox.AppendText("🤖 AI:\r\n");
                 _liveAnswerBox.SelectionColor = Color.Black;
@@ -2194,7 +2194,7 @@ namespace AiProjects
                 Width = panelWidth,
                 Height = 108,
                 AutoSize = false,
-                BackColor = Color.Honeydew,
+                BackColor = ThemeBotBubble,
                 Margin = new Padding(5, 5, 5, 10),
                 Padding = new Padding(10)
             };
@@ -2213,7 +2213,7 @@ namespace AiProjects
                 Height = 40
             };
 
-            _liveAnswerBox.SelectionColor = Color.ForestGreen;
+            _liveAnswerBox.SelectionColor = ThemeBotAccent;
             _liveAnswerBox.SelectionFont = new Font("Tahoma", 10, FontStyle.Bold);
             _liveAnswerBox.AppendText("🤖 AI:\r\n");
             _liveAnswerBox.SelectionColor = Color.Black;
@@ -2270,7 +2270,7 @@ namespace AiProjects
                 {
                     Width = panelWidth,
                     AutoSize = false,
-                    BackColor = Color.Honeydew,
+                    BackColor = ThemeBotBubble,
                     Margin = new Padding(5, 5, 5, 0),
                     Padding = new Padding(10)
                 };
@@ -2290,7 +2290,7 @@ namespace AiProjects
                     Width = panelWidth - 20
                 };
 
-                messageBox.SelectionColor = Color.ForestGreen;
+                messageBox.SelectionColor = ThemeBotAccent;
                 messageBox.SelectionFont =
                     new Font("Tahoma", 10, FontStyle.Bold);
 
@@ -2319,7 +2319,7 @@ namespace AiProjects
                     Width = 90,
                     Height = 28,
                     FlatStyle = FlatStyle.Flat,
-                    BackColor = Color.Honeydew,
+                    BackColor = ThemeBotBubble,
                     Font = new Font("Tahoma", 9),
                     Cursor = Cursors.Hand
                 };
@@ -2330,7 +2330,7 @@ namespace AiProjects
                 Panel sourcePanel = new Panel
                 {
                     Width = panelWidth,
-                    BackColor = Color.WhiteSmoke,
+                    BackColor = ThemeSources,
                     Visible = false,
                     Margin = Padding.Empty,
                     Padding = new Padding(10)
@@ -2344,7 +2344,7 @@ namespace AiProjects
                     DetectUrls = true,
                     WordWrap = true,
                     ScrollBars = RichTextBoxScrollBars.None,
-                    BackColor = Color.WhiteSmoke,
+                    BackColor = ThemeSources,
                     RightToLeft = RightToLeft.Yes,
                     Font = new Font("Tahoma", 9),
                     Dock = DockStyle.Fill,
