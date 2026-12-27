@@ -1597,6 +1597,7 @@ namespace AiProjects
                     Padding = new Padding(10),
                     Tag = source // lets the "send again" button find its own message
                 };
+                StyleCard(messagePanel, ThemeUserBar);
 
                 RichTextBox messageBox = new RichTextBox
                 {
@@ -1896,6 +1897,7 @@ namespace AiProjects
                 Margin = new Padding(5, 5, 5, 10),
                 Padding = new Padding(10)
             };
+            StyleCard(_pendingPanel, ThemeBotBar);
 
             Label label = new Label
             {
@@ -2199,6 +2201,7 @@ namespace AiProjects
                 Margin = new Padding(5, 5, 5, 10),
                 Padding = new Padding(10)
             };
+            StyleCard(_liveAnswerPanel, ThemeBotBar);
 
             _liveAnswerBox = new RichTextBox
             {
@@ -2275,6 +2278,7 @@ namespace AiProjects
                     Margin = new Padding(5, 5, 5, 0),
                     Padding = new Padding(10)
                 };
+                StyleCard(messagePanel, ThemeBotBar);
 
                 // متن پیام
                 RichTextBox messageBox = new RichTextBox

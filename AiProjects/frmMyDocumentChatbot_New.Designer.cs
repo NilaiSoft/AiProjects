@@ -38,6 +38,8 @@ namespace AiProjects
         internal static Color ThemeSources;
         internal static Color ThemeBotAccent;
         internal static Color ThemeText;
+        internal static Color ThemeUserBar;
+        internal static Color ThemeBotBar;
         internal static Color ThemeMuted;
         internal static bool ThemeIsDark;
         internal const string ThemeFontName = "Segoe UI";
@@ -406,24 +408,28 @@ namespace AiProjects
                 ThemeSources = Color.FromArgb(30, 31, 35);
                 ThemeBotAccent = Color.FromArgb(108, 203, 139);
                 ThemeText = Color.FromArgb(232, 234, 237);
+                ThemeUserBar = Color.FromArgb(96, 150, 255);
+                ThemeBotBar = Color.FromArgb(74, 222, 128);
                 ThemeMuted = Color.FromArgb(154, 160, 166);
             }
             else
             {
-                ThemePage = Color.FromArgb(246, 247, 249);
+                ThemePage = Color.FromArgb(243, 245, 249);
                 ThemeSurface = Color.White;
                 ThemeSidebar = Color.FromArgb(245, 246, 248);
                 ThemeSelected = Color.FromArgb(225, 238, 252);
                 ThemeSelectedText = Color.FromArgb(0, 80, 150);
                 ThemeHover = Color.FromArgb(230, 240, 250);
-                ThemeBorder = Color.FromArgb(222, 226, 232);
+                ThemeBorder = Color.FromArgb(225, 229, 238);
                 ThemeAccentText = Color.FromArgb(0, 120, 215);
-                ThemeUserBubble = Color.FromArgb(225, 238, 252);
+                ThemeUserBubble = Color.FromArgb(240, 245, 255);
                 ThemeBotBubble = Color.White;
                 ThemeSources = Color.FromArgb(243, 245, 248);
                 ThemeBotAccent = Color.FromArgb(22, 128, 61);
-                ThemeText = Color.FromArgb(32, 33, 36);
-                ThemeMuted = Color.FromArgb(95, 99, 104);
+                ThemeText = Color.FromArgb(31, 41, 55);
+                ThemeMuted = Color.FromArgb(107, 114, 128);
+                ThemeUserBar = Color.FromArgb(37, 99, 235);
+                ThemeBotBar = Color.FromArgb(22, 163, 74);
             }
 
         }
@@ -468,6 +474,22 @@ namespace AiProjects
             btnNewChat.SizeChanged += (s, e) => RoundControl(btnNewChat, 8);
             RoundControl(btnSend, 10);
             RoundControl(btnNewChat, 8);
+        }
+
+        private const int CardBarWidth = 4;
+
+        /// <summary>Qdrant-browser look for a message: white card, thin border, coloured bar on the right.</summary>
+        private static void StyleCard(Panel card, Color bar)
+        {
+            EnableDoubleBuffer(card);
+            card.Paint += (s, e) =>
+            {
+                var p = (Panel)s;
+                using (var border = new Pen(ThemeBorder))
+                    e.Graphics.DrawRectangle(border, 0, 0, p.Width - 1, p.Height - 1);
+                using (var brush = new SolidBrush(bar))
+                    e.Graphics.FillRectangle(brush, p.Width - CardBarWidth, 0, CardBarWidth, p.Height);
+            };
         }
 
         private static void EnableDoubleBuffer(Control c)
