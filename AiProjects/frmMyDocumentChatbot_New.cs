@@ -996,6 +996,11 @@ namespace AiProjects
                 throw new Exception("System Prompt خالی است.");
             }
 
+            // The rules "only from the documents, as completely as possible" are added at the END of the
+            // prompt (the stored prompt itself is not changed; switch: Retrieval.GroundingRules).
+            if (retrievalOptions.GroundingRules)
+                systemPrompt = RagPromptRules.Append(systemPrompt);
+
             // 7. Ask Ollama
             //BotResponse answer = await AskOllamaWithRagAsync(
             //    question,
