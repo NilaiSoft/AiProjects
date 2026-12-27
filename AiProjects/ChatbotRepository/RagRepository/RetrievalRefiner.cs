@@ -161,8 +161,10 @@ namespace AiProjects
                 rerankScores[c.Id] = 1.0 - (1.0 - sem) * (1.0 - lex);
             }
 
+            Dictionary<string, double> scoreMap = rerankScores;
+
             List<KnowledgeChunk> ordered = candidates
-                .OrderByDescending(c => rerankScores[c.Id])
+                .OrderByDescending(c => scoreMap[c.Id])
                 .ThenBy(c => candidates.IndexOf(c))
                 .ToList();
 
