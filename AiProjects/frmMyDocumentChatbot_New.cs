@@ -1647,13 +1647,13 @@ namespace AiProjects
 
                 Button btnResarch = CreateResearchButton(message, source);
                 toolTip.SetToolTip(btnResarch, "ارسال دوباره");
-                btnResarch.Location = new Point(10 + btnCopy.Width, messagePanel.ClientSize.Height - btnResarch.Height - 5);
+                btnResarch.Location = new Point(10 + btnCopy.Width + 4, messagePanel.ClientSize.Height - btnResarch.Height - 5);
                 messagePanel.Controls.Add(btnResarch);
                 btnResarch.BringToFront();
 
                 Button btnEdit = CreateEditButton(message);
                 toolTip.SetToolTip(btnEdit, "ویرایش");
-                btnEdit.Location = new Point(10 + btnCopy.Width + btnResarch.Width, messagePanel.ClientSize.Height - btnEdit.Height - 5);
+                btnEdit.Location = new Point(10 + btnCopy.Width + btnResarch.Width + 8, messagePanel.ClientSize.Height - btnEdit.Height - 5);
                 messagePanel.Controls.Add(btnEdit);
                 btnEdit.BringToFront();
 
@@ -1708,6 +1708,7 @@ namespace AiProjects
                 }
             };
 
+            StyleActionButton(btnCopy, "کپی متن");
             return btnCopy;
         }
 
@@ -1761,6 +1762,7 @@ namespace AiProjects
                 }
             };
 
+            StyleActionButton(btnResarch, "جستجوی دوباره و جایگزینی پاسخ");
             return btnResarch;
         }
 
@@ -1803,6 +1805,7 @@ namespace AiProjects
                 }
             };
 
+            StyleActionButton(btnResarch, "ویرایش پیام در کادر ورودی");
             return btnResarch;
         }
         // =========================================
@@ -2330,7 +2333,9 @@ namespace AiProjects
                     Cursor = Cursors.Hand
                 };
 
-                btnExpand.FlatAppearance.BorderSize = 0;
+                StyleActionButton(btnExpand, "نمایش یا پنهان‌کردن منابع");
+                btnExpand.ForeColor = ThemeAccentText;
+                btnExpand.Font = new Font("Tahoma", 9, FontStyle.Bold);
 
                 // پنل فرزند منابع
                 Panel sourcePanel = new Panel
@@ -2339,8 +2344,9 @@ namespace AiProjects
                     BackColor = ThemeSources,
                     Visible = false,
                     Margin = Padding.Empty,
-                    Padding = new Padding(10)
+                    Padding = new Padding(14, 10, 14, 10)
                 };
+                StyleCard(sourcePanel, ThemeUserBar);
 
                 // ریچ تکست باکس منابع
                 RichTextBox sourceBox = new RichTextBox
@@ -2353,7 +2359,7 @@ namespace AiProjects
                     BackColor = ThemeSources,
                     ForeColor = ThemeText,
                     RightToLeft = RightToLeft.Yes,
-                    Font = new Font("Tahoma", 9),
+                    Font = new Font("Tahoma", 9.5F),
                     Dock = DockStyle.Fill,
                 };
 
@@ -2362,14 +2368,18 @@ namespace AiProjects
                 // نمونه منابع
                 // در آینده منابع واقعی را اینجا اضافه کن
                 var sources = source.Split(',').Distinct();
+                int sourceLines = 0;
                 foreach (var src in sources)
                 {
-                    sourceBox.AppendText(src.Trim());
+                    if (string.IsNullOrWhiteSpace(src)) continue;
+                    sourceBox.AppendText("📄  " + src.Trim());
                     sourceBox.AppendText(Environment.NewLine);
+                    sourceLines++;
                 }
 
                 // اندازه پنل فرزند
-                sourcePanel.Height = 100;
+                sourcePanel.Height = Math.Min(220, 28 + Math.Max(1, sourceLines) * 24);
+                if (28 + sourceLines * 24 > 220) sourceBox.ScrollBars = RichTextBoxScrollBars.Vertical;
 
                 // تنظیم ارتفاع پنل والد
                 messagePanel.Height =
@@ -2649,123 +2659,52 @@ namespace AiProjects
             if (e.Index < 0)
                 return;
 
-
             ConversationInfo info = lstChats.Items[e.Index] as ConversationInfo;
-
 
             if (info == null)
                 return;
 
-
             bool selected = (e.State & DrawItemState.Selected) == DrawItemState.Selected;
 
-
-            // =====================================
-            // BACKGROUND
-            // =====================================
-
-            Color backgroundColor;
-
-
-            if (selected)
-            {
-                backgroundColor = ThemeSelected;
-            }
-            else
-            {
-                backgroundColor = ThemeSidebar;
-            }
-
-            using (SolidBrush background = new SolidBrush(backgroundColor))
-            {
+            using (SolidBrush background = new SolidBrush(selected ? ThemeSelected : ThemeSidebar))
                 e.Graphics.FillRectangle(background, e.Bounds);
-            }
 
-            // =====================================
-            // BLUE INDICATOR
-            // =====================================
-
+            // Selection bar on the right edge (like the Qdrant collection list).
             if (selected)
             {
-                using (SolidBrush indicator = new SolidBrush(Color.FromArgb(0, 120, 215)))
-                {
-                    e.Graphics.FillRectangle(indicator, e.Bounds.X, e.Bounds.Y, 4, e.Bounds.Height);
-                }
+                using (SolidBrush bar = new SolidBrush(ThemeAccentText))
+                    e.Graphics.FillRectangle(bar, e.Bounds.Right - 4, e.Bounds.Y, 4, e.Bounds.Height);
             }
 
-            // =====================================
-            // CHAT ICON
-            // =====================================
+            using (Pen line = new Pen(ThemeSideLine))
+                e.Graphics.DrawLine(line, e.Bounds.X + 12, e.Bounds.Bottom - 1, e.Bounds.Right - 12, e.Bounds.Bottom - 1);
 
-            string icon = "💬";
+            using (Font iconFont = new Font("Segoe UI Emoji", 13F))
+            using (SolidBrush iconBrush = new SolidBrush(selected ? ThemeAccentText : ThemeSideSub))
+                e.Graphics.DrawString("💬", iconFont, iconBrush, e.Bounds.X + 12, e.Bounds.Y + 14);
 
-            using (Font iconFont = new Font("Segoe UI Emoji", 14F))
+            string title = string.IsNullOrWhiteSpace(info.Title) ? "گفتگوی جدید" : info.Title;
+
+            DateTime stamp = info.UpdatedAt != default(DateTime) ? info.UpdatedAt : info.CreatedAt;
+            string sub = stamp == default(DateTime)
+                ? string.Empty
+                : stamp.ToString("yyyy-MM-dd   HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+
+            Rectangle titleRect = new Rectangle(e.Bounds.X + 46, e.Bounds.Y + 8, e.Bounds.Width - 64, 24);
+            Rectangle subRect = new Rectangle(e.Bounds.X + 46, e.Bounds.Y + 32, e.Bounds.Width - 64, 18);
+
+            const TextFormatFlags flags =
+                TextFormatFlags.Right | TextFormatFlags.RightToLeft |
+                TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine;
+
+            using (Font titleFont = new Font("Tahoma", 9.75F, FontStyle.Bold))
+                TextRenderer.DrawText(e.Graphics, title, titleFont, titleRect, ThemeSideText, flags);
+
+            if (sub.Length > 0)
             {
-                e.Graphics.DrawString(icon, iconFont, Brushes.Gray, e.Bounds.X + 12, e.Bounds.Y + 14);
+                using (Font subFont = new Font("Tahoma", 8.25F))
+                    TextRenderer.DrawText(e.Graphics, sub, subFont, subRect, ThemeSideSub, flags);
             }
-
-            // =====================================
-            // TITLE
-            // =====================================
-
-            string title = info.Title;
-
-            if (
-                string.IsNullOrWhiteSpace(title))
-            {
-                title = "گفتگوی جدید";
-            }
-
-            Rectangle textRectangle =
-                new Rectangle(e.Bounds.X + 48, e.Bounds.Y + 8, e.Bounds.Width - 58, 35);
-
-
-            Color textColor;
-
-
-            if (selected)
-            {
-                textColor = ThemeSelectedText;
-            }
-            else
-            {
-                textColor = ThemeText;
-            }
-
-
-            using (Font titleFont = new Font("Tahoma", 9.5F, FontStyle.Bold))
-            using (SolidBrush textBrush = new SolidBrush(textColor))
-            {
-                e.Graphics.DrawString(
-                    title,
-                    titleFont,
-                    textBrush,
-                    textRectangle);
-            }
-
-
-            // =====================================
-            // SEPARATOR
-            // =====================================
-
-            using (
-                Pen separator =
-                    new Pen(ThemeBorder))
-            {
-                e.Graphics.DrawLine(
-                    separator,
-                    e.Bounds.X + 10,
-                    e.Bounds.Bottom - 1,
-                    e.Bounds.Right - 10,
-                    e.Bounds.Bottom - 1);
-            }
-
-
-            // =====================================
-            // FOCUS
-            // =====================================
-
-            e.DrawFocusRectangle();
         }
 
 

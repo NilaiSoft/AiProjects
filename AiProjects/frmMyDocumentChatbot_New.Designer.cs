@@ -38,6 +38,12 @@ namespace AiProjects
         internal static Color ThemeSources;
         internal static Color ThemeBotAccent;
         internal static Color ThemeText;
+        internal static Color ThemeSideText;
+        internal static Color ThemeSideSub;
+        internal static Color ThemeSideLine;
+        internal static Color ThemeSideButton;
+        internal static Color ThemeSideButtonBorder;
+        internal static Color ThemeSideButtonHover;
         internal static Color ThemeUserBar;
         internal static Color ThemeBotBar;
         internal static Color ThemeMuted;
@@ -128,7 +134,7 @@ namespace AiProjects
             this.pnlSidebar.Controls.Add(this.panel1);
             this.pnlSidebar.Controls.Add(this.BtnRebuildVectors);
             this.pnlSidebar.Controls.Add(this.btnDeleteChat);
-            this.pnlSidebar.Dock = System.Windows.Forms.DockStyle.Left;
+            this.pnlSidebar.Dock = System.Windows.Forms.DockStyle.Right;
             this.pnlSidebar.Location = new System.Drawing.Point(0, 80);
             this.pnlSidebar.Margin = new System.Windows.Forms.Padding(4);
             this.pnlSidebar.Name = "pnlSidebar";
@@ -166,8 +172,8 @@ namespace AiProjects
             this.lstChats.Font = new System.Drawing.Font(ThemeFontName, 9.5F);
             this.lstChats.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(45)))), ((int)(((byte)(45)))), ((int)(((byte)(48)))));
             this.lstChats.IntegralHeight = false;
-            this.lstChats.ItemHeight = 52;
-            this.lstChats.Location = new System.Drawing.Point(0, 82);
+            this.lstChats.ItemHeight = 56;
+            this.lstChats.Location = new System.Drawing.Point(0, 112);
             this.lstChats.Margin = new System.Windows.Forms.Padding(4);
             this.lstChats.Name = "lstChats";
             this.lstChats.Size = new System.Drawing.Size(333, 571);
@@ -184,8 +190,8 @@ namespace AiProjects
             this.panel1.Location = new System.Drawing.Point(0, 0);
             this.panel1.Margin = new System.Windows.Forms.Padding(4);
             this.panel1.Name = "panel1";
-            this.panel1.Padding = new System.Windows.Forms.Padding(0, 12, 0, 10);
-            this.panel1.Size = new System.Drawing.Size(333, 82);
+            this.panel1.Padding = new System.Windows.Forms.Padding(0, 16, 0, 14);
+            this.panel1.Size = new System.Drawing.Size(333, 112);
             this.panel1.TabIndex = 2;
             // 
             // lblChats
@@ -194,7 +200,7 @@ namespace AiProjects
             this.lblChats.Dock = System.Windows.Forms.DockStyle.Top;
             this.lblChats.Font = new System.Drawing.Font(ThemeFontName, 11F, System.Drawing.FontStyle.Bold);
             this.lblChats.ForeColor = ThemeText;
-            this.lblChats.Padding = new System.Windows.Forms.Padding(2, 0, 2, 4);
+            this.lblChats.Padding = new System.Windows.Forms.Padding(2, 0, 2, 0);
             this.lblChats.Location = new System.Drawing.Point(0, 0);
             this.lblChats.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.lblChats.Name = "lblChats";
@@ -393,13 +399,20 @@ namespace AiProjects
             ThemeAccent = Color.FromArgb(0, 120, 215);
             ThemeAccentHover = Color.FromArgb(0, 99, 177);
 
+            ThemeSideText = Color.White;
+            ThemeSideSub = Color.FromArgb(150, 160, 185);
+            ThemeSideLine = dark ? Color.FromArgb(26, 36, 64) : Color.FromArgb(30, 42, 72);
+            ThemeSideButton = dark ? Color.FromArgb(22, 31, 56) : Color.FromArgb(28, 39, 68);
+            ThemeSideButtonBorder = Color.FromArgb(45, 58, 95);
+            ThemeSideButtonHover = Color.FromArgb(38, 54, 98);
+
             if (dark)
             {
                 ThemePage = Color.FromArgb(24, 25, 28);
                 ThemeSurface = Color.FromArgb(37, 38, 42);
-                ThemeSidebar = Color.FromArgb(30, 31, 35);
-                ThemeSelected = Color.FromArgb(46, 62, 84);
-                ThemeSelectedText = Color.FromArgb(150, 200, 255);
+                ThemeSidebar = Color.FromArgb(16, 23, 43);
+                ThemeSelected = Color.FromArgb(30, 42, 75);
+                ThemeSelectedText = Color.White;
                 ThemeHover = Color.FromArgb(58, 60, 66);
                 ThemeBorder = Color.FromArgb(62, 64, 70);
                 ThemeAccentText = Color.FromArgb(110, 175, 255);
@@ -416,9 +429,9 @@ namespace AiProjects
             {
                 ThemePage = Color.FromArgb(243, 245, 249);
                 ThemeSurface = Color.White;
-                ThemeSidebar = Color.FromArgb(245, 246, 248);
-                ThemeSelected = Color.FromArgb(225, 238, 252);
-                ThemeSelectedText = Color.FromArgb(0, 80, 150);
+                ThemeSidebar = Color.FromArgb(20, 29, 53);
+                ThemeSelected = Color.FromArgb(38, 54, 98);
+                ThemeSelectedText = Color.White;
                 ThemeHover = Color.FromArgb(230, 240, 250);
                 ThemeBorder = Color.FromArgb(225, 229, 238);
                 ThemeAccentText = Color.FromArgb(0, 120, 215);
@@ -446,18 +459,19 @@ namespace AiProjects
             pnlSidebar.BackColor = ThemeSidebar;
             panel1.BackColor = ThemeSidebar;
             lstChats.BackColor = ThemeSidebar;
-            lstChats.ForeColor = ThemeText;
-            lblChats.ForeColor = ThemeText;
+            lstChats.ForeColor = ThemeSideText;
+            lblChats.ForeColor = ThemeSideText;
 
             foreach (Button b in new[] { btnLlmSettings, BtnRebuildVectors, btnDeleteChat })
             {
-                b.BackColor = ThemeSurface;
-                b.FlatAppearance.BorderColor = ThemeBorder;
-                b.FlatAppearance.MouseOverBackColor = ThemeHover;
+                b.BackColor = ThemeSideButton;
+                b.FlatAppearance.BorderColor = ThemeSideButtonBorder;
+                b.FlatAppearance.MouseOverBackColor = ThemeSideButtonHover;
             }
 
-            btnLlmSettings.ForeColor = ThemeText;
-            BtnRebuildVectors.ForeColor = ThemeBotAccent;
+            btnLlmSettings.ForeColor = Color.FromArgb(226, 232, 245);
+            BtnRebuildVectors.ForeColor = Color.FromArgb(74, 222, 128);
+            btnDeleteChat.ForeColor = Color.FromArgb(251, 113, 133);
 
             pnlComposer.Invalidate();
             lstChats.Invalidate();
@@ -474,6 +488,25 @@ namespace AiProjects
             btnNewChat.SizeChanged += (s, e) => RoundControl(btnNewChat, 8);
             RoundControl(btnSend, 10);
             RoundControl(btnNewChat, 8);
+        }
+
+        private ToolTip _actionTip;
+
+        /// <summary>Small bordered, rounded, hover-aware button used under each message.</summary>
+        private void StyleActionButton(Button b, string tip)
+        {
+            if (_actionTip == null) _actionTip = new ToolTip();
+
+            b.FlatStyle = FlatStyle.Flat;
+            b.UseVisualStyleBackColor = false;
+            b.Cursor = Cursors.Hand;
+            b.FlatAppearance.BorderSize = 1;
+            b.FlatAppearance.BorderColor = ThemeBorder;
+            b.FlatAppearance.MouseOverBackColor = ThemeHover;
+            b.FlatAppearance.MouseDownBackColor = ThemeHover;
+            b.SizeChanged += (s, e) => RoundControl(b, 6);
+            RoundControl(b, 6);
+            _actionTip.SetToolTip(b, tip);
         }
 
         private const int CardBarWidth = 4;
