@@ -59,9 +59,7 @@ namespace AiProjects
         public frmMyDocumentChatbot_New()
         {
             InitializeComponent();
-            LlmSettings uiSettings = LlmSettings.Load();
-            ApplyTheme(uiSettings.DarkTheme);
-            ApplySidebarMode(uiSettings.SidebarPinned, uiSettings.SidebarLeft);
+            ApplyTheme(LlmSettings.Load().DarkTheme);
             InitializeRagServices();
             flowLayoutPanel1.AutoScroll = true;
             _chatWheelFilter = new ChatWheelMessageFilter(flowLayoutPanel1);
@@ -3571,9 +3569,7 @@ namespace AiProjects
 
             if (settingsResult == DialogResult.OK)
             {
-                LlmSettings savedUi = LlmSettings.Load();
-                bool dark = savedUi.DarkTheme;
-                ApplySidebarMode(savedUi.SidebarPinned, savedUi.SidebarLeft);
+                bool dark = LlmSettings.Load().DarkTheme;
 
                 if (dark != ThemeIsDark)
                 {

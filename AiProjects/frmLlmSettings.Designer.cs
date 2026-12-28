@@ -45,8 +45,6 @@
             this.chkShowKey = new System.Windows.Forms.CheckBox();
             this.chkStreamAnswer = new System.Windows.Forms.CheckBox();
             this.chkDarkTheme = new System.Windows.Forms.CheckBox();
-            this.chkSidebarLeft = new System.Windows.Forms.CheckBox();
-            this.chkSidebarPinned = new System.Windows.Forms.CheckBox();
             this.lblKind = new System.Windows.Forms.Label();
             this.lblStatus = new System.Windows.Forms.Label();
             this.lblNote = new System.Windows.Forms.Label();
@@ -212,24 +210,6 @@
             this.chkDarkTheme.Text = "تم تیره (Dark) برای پنجرهٔ گفتگو";
             this.chkDarkTheme.UseVisualStyleBackColor = true;
             // 
-            // chkSidebarLeft
-            // 
-            this.chkSidebarLeft.Location = new System.Drawing.Point(20, 522);
-            this.chkSidebarLeft.Name = "chkSidebarLeft";
-            this.chkSidebarLeft.Size = new System.Drawing.Size(370, 24);
-            this.chkSidebarLeft.TabIndex = 23;
-            this.chkSidebarLeft.Text = "پنل گفتگوها در سمت چپ باشد (پیش‌فرض: راست)";
-            this.chkSidebarLeft.UseVisualStyleBackColor = true;
-            // 
-            // chkSidebarPinned
-            // 
-            this.chkSidebarPinned.Location = new System.Drawing.Point(20, 552);
-            this.chkSidebarPinned.Name = "chkSidebarPinned";
-            this.chkSidebarPinned.Size = new System.Drawing.Size(720, 24);
-            this.chkSidebarPinned.TabIndex = 24;
-            this.chkSidebarPinned.Text = "پنل گفتگوها پین باشد (اگر خاموش باشد، کنار صفحه مخفی می‌شود و با رفتن موس روی لبه نمایش داده می‌شود)";
-            this.chkSidebarPinned.UseVisualStyleBackColor = true;
-            // 
             // lblKind
             // 
             this.lblKind.ForeColor = System.Drawing.SystemColors.GrayText;
@@ -256,7 +236,7 @@
             // 
             // btnSave
             // 
-            this.btnSave.Location = new System.Drawing.Point(640, 548);
+            this.btnSave.Location = new System.Drawing.Point(640, 488);
             this.btnSave.Name = "btnSave";
             this.btnSave.Size = new System.Drawing.Size(110, 30);
             this.btnSave.TabIndex = 18;
@@ -266,7 +246,7 @@
             // 
             // btnTest
             // 
-            this.btnTest.Location = new System.Drawing.Point(500, 548);
+            this.btnTest.Location = new System.Drawing.Point(500, 488);
             this.btnTest.Name = "btnTest";
             this.btnTest.Size = new System.Drawing.Size(130, 30);
             this.btnTest.TabIndex = 19;
@@ -277,7 +257,7 @@
             // btnClose
             // 
             this.btnClose.DialogResult = System.Windows.Forms.DialogResult.Cancel;
-            this.btnClose.Location = new System.Drawing.Point(400, 548);
+            this.btnClose.Location = new System.Drawing.Point(400, 488);
             this.btnClose.Name = "btnClose";
             this.btnClose.Size = new System.Drawing.Size(90, 30);
             this.btnClose.TabIndex = 20;
@@ -289,7 +269,7 @@
             this.AcceptButton = this.btnSave;
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.None;
             this.CancelButton = this.btnClose;
-            this.ClientSize = new System.Drawing.Size(760, 590);
+            this.ClientSize = new System.Drawing.Size(760, 530);
             this.Controls.Add(this.lblList);
             this.Controls.Add(this.lstModels);
             this.Controls.Add(this.btnAdd);
@@ -310,8 +290,6 @@
             this.Controls.Add(this.lblNote);
             this.Controls.Add(this.chkStreamAnswer);
             this.Controls.Add(this.chkDarkTheme);
-            this.Controls.Add(this.chkSidebarLeft);
-            this.Controls.Add(this.chkSidebarPinned);
             this.Controls.Add(this.btnSave);
             this.Controls.Add(this.btnTest);
             this.Controls.Add(this.btnClose);
@@ -348,8 +326,6 @@
         private System.Windows.Forms.CheckBox chkShowKey;
         private System.Windows.Forms.CheckBox chkStreamAnswer;
         private System.Windows.Forms.CheckBox chkDarkTheme;
-        private System.Windows.Forms.CheckBox chkSidebarLeft;
-        private System.Windows.Forms.CheckBox chkSidebarPinned;
         private System.Windows.Forms.Label lblKind;
         private System.Windows.Forms.Label lblStatus;
         private System.Windows.Forms.Label lblNote;

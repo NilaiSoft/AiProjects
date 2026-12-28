@@ -28,8 +28,6 @@ namespace AiProjects
 
             chkStreamAnswer.Checked = _settings.StreamAnswer;
             chkDarkTheme.Checked = _settings.DarkTheme;
-            chkSidebarPinned.Checked = _settings.SidebarPinned;
-            chkSidebarLeft.Checked = _settings.SidebarLeft;
 
             RefreshList();
 
@@ -324,8 +322,6 @@ namespace AiProjects
 
             _settings.StreamAnswer = chkStreamAnswer.Checked;
             _settings.DarkTheme = chkDarkTheme.Checked;
-            _settings.SidebarPinned = chkSidebarPinned.Checked;
-            _settings.SidebarLeft = chkSidebarLeft.Checked;
 
             try
             {
