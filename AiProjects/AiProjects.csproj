@@ -462,6 +462,9 @@
     <EmbeddedResource Include="frmMonitoring.resx">
       <DependentUpon>frmMonitoring.cs</DependentUpon>
     </EmbeddedResource>
+    <EmbeddedResource Include="frmQdrantBrowser.resx">
+      <DependentUpon>frmQdrantBrowser.cs</DependentUpon>
+    </EmbeddedResource>
     <EmbeddedResource Include="frmRounder.resx">
       <DependentUpon>frmRounder.cs</DependentUpon>
     </EmbeddedResource>
