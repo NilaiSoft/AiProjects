@@ -59,7 +59,9 @@ namespace AiProjects
         public frmMyDocumentChatbot_New()
         {
             InitializeComponent();
-            ApplyTheme(LlmSettings.Load().DarkTheme);
+            LlmSettings uiSettings = LlmSettings.Load();
+            ApplyTheme(uiSettings.DarkTheme);
+            ApplySidebarMode(uiSettings.SidebarPinned, uiSettings.SidebarLeft);
             InitializeRagServices();
             flowLayoutPanel1.AutoScroll = true;
             _chatWheelFilter = new ChatWheelMessageFilter(flowLayoutPanel1);
@@ -2445,7 +2447,16 @@ namespace AiProjects
                             container.Height = messagePanel.Height;
                         }
 
-                        ScrollChatToBottom();
+                        // Standard behaviour: keep the reader's place; only scroll as much as needed
+                        // so the opened sources are visible (no jump to the end of the chat).
+                        if (sourcePanel.Visible)
+                        {
+                            flowLayoutPanel1.BeginInvoke(new Action(() =>
+                            {
+                                if (!flowLayoutPanel1.IsDisposed)
+                                    flowLayoutPanel1.ScrollControlIntoView(sourcePanel);
+                            }));
+                        }
                     }
                     finally
                     {
@@ -3560,7 +3571,9 @@ namespace AiProjects
 
             if (settingsResult == DialogResult.OK)
             {
-                bool dark = LlmSettings.Load().DarkTheme;
+                LlmSettings savedUi = LlmSettings.Load();
+                bool dark = savedUi.DarkTheme;
+                ApplySidebarMode(savedUi.SidebarPinned, savedUi.SidebarLeft);
 
                 if (dark != ThemeIsDark)
                 {

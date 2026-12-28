@@ -1,4 +1,5 @@
-﻿using System.Drawing;
+﻿using System;
+using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 
@@ -21,6 +22,8 @@ namespace AiProjects
         private System.Windows.Forms.TextBox txtMessage;
         private System.Windows.Forms.Button btnSend;
         private System.Windows.Forms.Panel pnlComposer;
+        private System.Windows.Forms.Panel pnlEdge;
+        private System.Windows.Forms.Button btnPinSidebar;
 
         // ---- Theme palette (visual only; used by the Designer and bubble creation) ----
         internal static Color ThemePage;
@@ -79,6 +82,8 @@ namespace AiProjects
             this.flowLayoutPanel1 = new System.Windows.Forms.FlowLayoutPanel();
             this.pnlBottom = new System.Windows.Forms.Panel();
             this.pnlComposer = new System.Windows.Forms.Panel();
+            this.pnlEdge = new System.Windows.Forms.Panel();
+            this.btnPinSidebar = new System.Windows.Forms.Button();
             this.txtMessage = new System.Windows.Forms.TextBox();
             this.btnSend = new System.Windows.Forms.Button();
             this.pnlHeader.SuspendLayout();
@@ -186,6 +191,7 @@ namespace AiProjects
             // 
             this.panel1.Controls.Add(this.lblChats);
             this.panel1.Controls.Add(this.btnNewChat);
+            this.panel1.Controls.Add(this.btnPinSidebar);
             this.panel1.Dock = System.Windows.Forms.DockStyle.Top;
             this.panel1.Location = new System.Drawing.Point(0, 0);
             this.panel1.Margin = new System.Windows.Forms.Padding(4);
@@ -357,6 +363,7 @@ namespace AiProjects
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(1467, 862);
             this.Controls.Add(this.pnlChat);
+            this.Controls.Add(this.pnlEdge);
             this.Controls.Add(this.pnlSidebar);
             this.Controls.Add(this.pnlHeader);
             this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
@@ -461,6 +468,9 @@ namespace AiProjects
             lstChats.BackColor = ThemeSidebar;
             lstChats.ForeColor = ThemeSideText;
             lblChats.ForeColor = ThemeSideText;
+            pnlEdge.BackColor = ThemeSidebar;
+            pnlEdge.Invalidate();
+            UpdatePinButton();
 
             foreach (Button b in new[] { btnLlmSettings, BtnRebuildVectors, btnDeleteChat })
             {
@@ -478,6 +488,7 @@ namespace AiProjects
         }
         private void ApplyVisualPolish()
         {
+            InitSidebarBehaviour();
             EnableDoubleBuffer(flowLayoutPanel1);
             EnableDoubleBuffer(pnlChat);
             EnableDoubleBuffer(pnlBottom);
@@ -488,6 +499,171 @@ namespace AiProjects
             btnNewChat.SizeChanged += (s, e) => RoundControl(btnNewChat, 8);
             RoundControl(btnSend, 10);
             RoundControl(btnNewChat, 8);
+        }
+
+        // ---- Chat list panel: side (left/right) and pin / auto-hide ----
+        private const int SidebarWidth = 333;
+        private const int EdgeWidth = 12;
+        private bool _sidebarPinned = true;
+        private bool _sidebarLeft;
+        private bool _sidebarShown;
+        private int _sidebarOutTicks;
+        private Timer _sidebarTimer;
+
+        private void InitSidebarBehaviour()
+        {
+            pnlEdge.Name = "pnlEdge";
+            pnlEdge.Width = EdgeWidth;
+            pnlEdge.Visible = false;
+            pnlEdge.Cursor = Cursors.Hand;
+            EnableDoubleBuffer(pnlEdge);
+            pnlEdge.Paint += PnlEdge_Paint;
+            pnlEdge.MouseEnter += (s, e) => ShowSidebarOverlay();
+
+            btnPinSidebar.Name = "btnPinSidebar";
+            btnPinSidebar.Size = new Size(32, 28);
+            btnPinSidebar.Location = new Point(4, 14);
+            btnPinSidebar.FlatStyle = FlatStyle.Flat;
+            btnPinSidebar.FlatAppearance.BorderSize = 0;
+            btnPinSidebar.FlatAppearance.MouseOverBackColor = Color.FromArgb(38, 54, 98);
+            btnPinSidebar.Font = new Font("Segoe UI Emoji", 11F);
+            btnPinSidebar.Cursor = Cursors.Hand;
+            btnPinSidebar.TabStop = false;
+            btnPinSidebar.Text = "📌";
+            btnPinSidebar.Click += BtnPinSidebar_Click;
+            btnPinSidebar.BringToFront();
+
+            _sidebarTimer = new Timer { Interval = 120 };
+            _sidebarTimer.Tick += SidebarTimer_Tick;
+        }
+
+        /// <summary>Puts the chat list panel on the chosen side, pinned (always shown) or auto-hiding.</summary>
+        internal void ApplySidebarMode(bool pinned, bool left)
+        {
+            _sidebarPinned = pinned;
+            _sidebarLeft = left;
+
+            this.SuspendLayout();
+
+            DockStyle side = left ? DockStyle.Left : DockStyle.Right;
+
+            pnlEdge.Dock = side;
+            pnlEdge.Width = EdgeWidth;
+            pnlSidebar.Width = SidebarWidth;
+
+            if (pinned)
+            {
+                _sidebarTimer.Stop();
+                _sidebarShown = false;
+                pnlEdge.Visible = false;
+                pnlSidebar.Dock = side;
+                pnlSidebar.Visible = true;
+
+                // Docking is processed back to front: header first, then sides, the chat (Fill) last.
+                pnlHeader.BringToFront();
+                pnlSidebar.BringToFront();
+                pnlEdge.BringToFront();
+                pnlChat.BringToFront();
+            }
+            else
+            {
+                pnlEdge.Visible = true;
+                HideSidebarOverlay();
+                pnlHeader.BringToFront();
+                pnlEdge.BringToFront();
+                pnlChat.BringToFront();
+                _sidebarTimer.Start();
+            }
+
+            UpdatePinButton();
+            this.ResumeLayout(true);
+            pnlEdge.Invalidate();
+        }
+
+        private void UpdatePinButton()
+        {
+            btnPinSidebar.BackColor = ThemeSidebar;
+            btnPinSidebar.ForeColor = _sidebarPinned ? Color.White : ThemeSideSub;
+            btnPinSidebar.Text = _sidebarPinned ? "📌" : "📍";
+
+            if (_actionTip == null) _actionTip = new ToolTip();
+            _actionTip.SetToolTip(btnPinSidebar,
+                _sidebarPinned ? "پنل ثابت است؛ برای مخفی‌شدن خودکار کلیک کنید" : "پنل پین نیست؛ برای ثابت‌کردن کلیک کنید");
+        }
+
+        private void BtnPinSidebar_Click(object sender, EventArgs e)
+        {
+            bool pinned = !_sidebarPinned;
+
+            try { LlmSettings.SaveGeneralFlag("SidebarPinned", pinned); }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("SaveGeneralFlag failed: " + ex.Message); }
+
+            ApplySidebarMode(pinned, _sidebarLeft);
+        }
+
+        private void ShowSidebarOverlay()
+        {
+            if (_sidebarPinned || _sidebarShown) return;
+
+            pnlSidebar.Dock = DockStyle.None;
+            pnlSidebar.Anchor = AnchorStyles.Top | AnchorStyles.Bottom |
+                                (_sidebarLeft ? AnchorStyles.Left : AnchorStyles.Right);
+
+            int top = pnlHeader.Bottom;
+            pnlSidebar.Bounds = new Rectangle(
+                _sidebarLeft ? 0 : this.ClientSize.Width - SidebarWidth,
+                top, SidebarWidth, this.ClientSize.Height - top);
+
+            pnlSidebar.Visible = true;
+            pnlSidebar.BringToFront();
+            _sidebarShown = true;
+            _sidebarOutTicks = 0;
+        }
+
+        private void HideSidebarOverlay()
+        {
+            pnlSidebar.Visible = false;
+            pnlSidebar.Dock = DockStyle.None;
+            _sidebarShown = false;
+            _sidebarOutTicks = 0;
+        }
+
+        private void SidebarTimer_Tick(object sender, EventArgs e)
+        {
+            if (_sidebarPinned || this.IsDisposed || Form.ActiveForm != this) return;
+            if (Control.MouseButtons != MouseButtons.None) return;
+
+            Point mouse = Control.MousePosition;
+            Rectangle edge = pnlEdge.RectangleToScreen(pnlEdge.ClientRectangle);
+
+            if (!_sidebarShown)
+            {
+                if (edge.Contains(mouse)) ShowSidebarOverlay();
+                return;
+            }
+
+            Rectangle side = pnlSidebar.RectangleToScreen(pnlSidebar.ClientRectangle);
+
+            if (side.Contains(mouse) || edge.Contains(mouse))
+            {
+                _sidebarOutTicks = 0;
+            }
+            else if (++_sidebarOutTicks >= 3)
+            {
+                HideSidebarOverlay();
+            }
+        }
+
+        private void PnlEdge_Paint(object sender, PaintEventArgs e)
+        {
+            var p = (Panel)sender;
+            using (var brush = new SolidBrush(ThemeSideSub))
+            {
+                int x = p.Width / 2 - 2;
+                int y = p.Height / 2 - 14;
+                for (int i = 0; i < 3; i++)
+                    e.Graphics.FillEllipse(brush, x, y + i * 12, 4, 4);
+            }
         }
 
         private ToolTip _actionTip;

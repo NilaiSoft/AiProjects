@@ -128,12 +128,20 @@ namespace AiProjects
         /// <summary>Dark colour theme for the chat window (default: off).</summary>
         public bool DarkTheme { get; set; }
 
+        /// <summary>Chat list panel stays visible (true) or hides at the edge until the mouse comes (false).</summary>
+        public bool SidebarPinned { get; set; }
+
+        /// <summary>Chat list panel on the left (true) or on the right (false) of the window.</summary>
+        public bool SidebarLeft { get; set; }
+
         public LlmSettings()
         {
             Models = new List<LlmModelEntry>();
             ActiveId = string.Empty;
             StreamAnswer = true;
             DarkTheme = false;
+            SidebarPinned = true;
+            SidebarLeft = false;
         }
 
         /// <summary>The model chosen to answer, or null when none is chosen.</summary>
@@ -193,6 +201,35 @@ namespace AiProjects
             return connection;
         }
 
+        private static bool ReadFlag(string key, bool defaultValue)
+        {
+            using (SQLiteConnection connection = OpenConnection())
+            using (var command = new SQLiteCommand(
+                "SELECT SettingValue FROM LlmGeneralSettings WHERE SettingKey = @key;", connection))
+            {
+                command.Parameters.AddWithValue("@key", key);
+                object value = command.ExecuteScalar();
+
+                if (value == null) return defaultValue;
+
+                return Convert.ToString(value) == "1";
+            }
+        }
+
+        /// <summary>Saves one on/off general switch without touching the model list.</summary>
+        public static void SaveGeneralFlag(string key, bool value)
+        {
+            using (SQLiteConnection connection = OpenConnection())
+            using (var command = new SQLiteCommand(@"
+                INSERT OR REPLACE INTO LlmGeneralSettings (SettingKey, SettingValue)
+                VALUES (@key, @value);", connection))
+            {
+                command.Parameters.AddWithValue("@key", key);
+                command.Parameters.AddWithValue("@value", value ? "1" : "0");
+                command.ExecuteNonQuery();
+            }
+        }
+
         /// <summary>Loads the saved models; a missing table or unreadable database gives an empty list.</summary>
         public static LlmSettings Load()
         {
@@ -247,6 +284,9 @@ namespace AiProjects
                     // Missing = off; only an explicit "1" switches it on.
                     settings.DarkTheme = value != null && Convert.ToString(value) == "1";
                 }
+
+                settings.SidebarPinned = ReadFlag("SidebarPinned", true);
+                settings.SidebarLeft = ReadFlag("SidebarLeft", false);
             }
             catch (Exception ex)
             {
@@ -305,6 +345,22 @@ namespace AiProjects
                 {
                     upsert.Parameters.AddWithValue("@value", DarkTheme ? "1" : "0");
                     upsert.ExecuteNonQuery();
+                }
+
+                foreach (KeyValuePair<string, bool> flag in new[]
+                {
+                    new KeyValuePair<string, bool>("SidebarPinned", SidebarPinned),
+                    new KeyValuePair<string, bool>("SidebarLeft", SidebarLeft)
+                })
+                {
+                    using (var upsert = new SQLiteCommand(@"
+                        INSERT OR REPLACE INTO LlmGeneralSettings (SettingKey, SettingValue)
+                        VALUES (@key, @value);", connection, transaction))
+                    {
+                        upsert.Parameters.AddWithValue("@key", flag.Key);
+                        upsert.Parameters.AddWithValue("@value", flag.Value ? "1" : "0");
+                        upsert.ExecuteNonQuery();
+                    }
                 }
 
                 transaction.Commit();
