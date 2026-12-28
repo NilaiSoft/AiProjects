@@ -63,7 +63,6 @@ namespace AiProjects
         private void InitializeComponent()
         {
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(frmMyDocumentChatbot_New));
-            SetPalette(false);
             this.pnlHeader = new System.Windows.Forms.Panel();
             this.lblTitle = new System.Windows.Forms.Label();
             this.lblStatus = new System.Windows.Forms.Label();
@@ -105,7 +104,7 @@ namespace AiProjects
             // lblTitle
             // 
             this.lblTitle.AutoSize = true;
-            this.lblTitle.Font = new System.Drawing.Font(ThemeFontName, 14F, System.Drawing.FontStyle.Bold);
+            this.lblTitle.Font = new System.Drawing.Font("Segoe UI", 14F, System.Drawing.FontStyle.Bold);
             this.lblTitle.ForeColor = System.Drawing.Color.White;
             this.lblTitle.Location = new System.Drawing.Point(27, 12);
             this.lblTitle.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
@@ -117,7 +116,7 @@ namespace AiProjects
             // lblStatus
             // 
             this.lblStatus.AutoSize = true;
-            this.lblStatus.Font = new System.Drawing.Font(ThemeFontName, 9F);
+            this.lblStatus.Font = new System.Drawing.Font("Segoe UI", 9F);
             this.lblStatus.ForeColor = System.Drawing.Color.LightGreen;
             this.lblStatus.Location = new System.Drawing.Point(29, 49);
             this.lblStatus.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
@@ -128,7 +127,7 @@ namespace AiProjects
             // 
             // pnlSidebar
             // 
-            this.pnlSidebar.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(245)))), ((int)(((byte)(246)))), ((int)(((byte)(248)))));
+            this.pnlSidebar.BackColor = System.Drawing.Color.FromArgb(20, 29, 53);
             this.pnlSidebar.Controls.Add(this.lstChats);
             this.pnlSidebar.Controls.Add(this.btnLlmSettings);
             this.pnlSidebar.Controls.Add(this.panel1);
@@ -144,15 +143,15 @@ namespace AiProjects
             // 
             // btnLlmSettings
             // 
-            this.btnLlmSettings.BackColor = ThemeSurface;
+            this.btnLlmSettings.BackColor = System.Drawing.Color.FromArgb(28, 39, 68);
             this.btnLlmSettings.Dock = System.Windows.Forms.DockStyle.Bottom;
             this.btnLlmSettings.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnLlmSettings.ForeColor = ThemeText;
+            this.btnLlmSettings.ForeColor = System.Drawing.Color.FromArgb(226, 232, 245);
             this.btnLlmSettings.FlatAppearance.BorderSize = 1;
-            this.btnLlmSettings.FlatAppearance.BorderColor = ThemeBorder;
-            this.btnLlmSettings.FlatAppearance.MouseOverBackColor = ThemePage;
+            this.btnLlmSettings.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(45, 58, 95);
+            this.btnLlmSettings.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(38, 54, 98);
             this.btnLlmSettings.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.btnLlmSettings.Font = new System.Drawing.Font(ThemeFontName, 9.5F);
+            this.btnLlmSettings.Font = new System.Drawing.Font("Segoe UI", 9.5F);
             this.btnLlmSettings.Location = new System.Drawing.Point(0, 653);
             this.btnLlmSettings.Margin = new System.Windows.Forms.Padding(4);
             this.btnLlmSettings.Name = "btnLlmSettings";
@@ -164,13 +163,13 @@ namespace AiProjects
             // 
             // lstChats
             // 
-            this.lstChats.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(245)))), ((int)(((byte)(246)))), ((int)(((byte)(248)))));
+            this.lstChats.BackColor = System.Drawing.Color.FromArgb(20, 29, 53);
             this.lstChats.BorderStyle = System.Windows.Forms.BorderStyle.None;
             this.lstChats.DisplayMember = "Title";
             this.lstChats.Dock = System.Windows.Forms.DockStyle.Fill;
             this.lstChats.DrawMode = System.Windows.Forms.DrawMode.OwnerDrawFixed;
-            this.lstChats.Font = new System.Drawing.Font(ThemeFontName, 9.5F);
-            this.lstChats.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(45)))), ((int)(((byte)(45)))), ((int)(((byte)(48)))));
+            this.lstChats.Font = new System.Drawing.Font("Segoe UI", 9.5F);
+            this.lstChats.ForeColor = System.Drawing.Color.White;
             this.lstChats.IntegralHeight = false;
             this.lstChats.ItemHeight = 56;
             this.lstChats.Location = new System.Drawing.Point(0, 112);
@@ -198,8 +197,8 @@ namespace AiProjects
             // 
             this.lblChats.AutoSize = true;
             this.lblChats.Dock = System.Windows.Forms.DockStyle.Top;
-            this.lblChats.Font = new System.Drawing.Font(ThemeFontName, 11F, System.Drawing.FontStyle.Bold);
-            this.lblChats.ForeColor = ThemeText;
+            this.lblChats.Font = new System.Drawing.Font("Segoe UI", 11F, System.Drawing.FontStyle.Bold);
+            this.lblChats.ForeColor = System.Drawing.Color.White;
             this.lblChats.Padding = new System.Windows.Forms.Padding(2, 0, 2, 0);
             this.lblChats.Location = new System.Drawing.Point(0, 0);
             this.lblChats.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
@@ -210,11 +209,11 @@ namespace AiProjects
             // 
             // btnNewChat
             // 
-            this.btnNewChat.BackColor = ThemeAccent;
+            this.btnNewChat.BackColor = System.Drawing.Color.FromArgb(0, 120, 215);
             this.btnNewChat.Cursor = System.Windows.Forms.Cursors.Hand;
             this.btnNewChat.FlatAppearance.BorderSize = 0;
-            this.btnNewChat.FlatAppearance.MouseOverBackColor = ThemeAccentHover;
-            this.btnNewChat.Font = new System.Drawing.Font(ThemeFontName, 10F, System.Drawing.FontStyle.Bold);
+            this.btnNewChat.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(0, 99, 177);
+            this.btnNewChat.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
             this.btnNewChat.Dock = System.Windows.Forms.DockStyle.Bottom;
             this.btnNewChat.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnNewChat.ForeColor = System.Drawing.Color.White;
@@ -229,15 +228,15 @@ namespace AiProjects
             // 
             // BtnRebuildVectors
             // 
-            this.BtnRebuildVectors.BackColor = ThemeSurface;
+            this.BtnRebuildVectors.BackColor = System.Drawing.Color.FromArgb(28, 39, 68);
             this.BtnRebuildVectors.Dock = System.Windows.Forms.DockStyle.Bottom;
             this.BtnRebuildVectors.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.BtnRebuildVectors.ForeColor = ThemeBotAccent;
+            this.BtnRebuildVectors.ForeColor = System.Drawing.Color.FromArgb(74, 222, 128);
             this.BtnRebuildVectors.FlatAppearance.BorderSize = 1;
-            this.BtnRebuildVectors.FlatAppearance.BorderColor = ThemeBorder;
-            this.BtnRebuildVectors.FlatAppearance.MouseOverBackColor = ThemePage;
+            this.BtnRebuildVectors.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(45, 58, 95);
+            this.BtnRebuildVectors.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(38, 54, 98);
             this.BtnRebuildVectors.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.BtnRebuildVectors.Font = new System.Drawing.Font(ThemeFontName, 9.5F);
+            this.BtnRebuildVectors.Font = new System.Drawing.Font("Segoe UI", 9.5F);
             this.BtnRebuildVectors.Location = new System.Drawing.Point(0, 696);
             this.BtnRebuildVectors.Margin = new System.Windows.Forms.Padding(4);
             this.BtnRebuildVectors.Name = "BtnRebuildVectors";
@@ -249,15 +248,15 @@ namespace AiProjects
             // 
             // btnDeleteChat
             // 
-            this.btnDeleteChat.BackColor = ThemeSurface;
+            this.btnDeleteChat.BackColor = System.Drawing.Color.FromArgb(28, 39, 68);
             this.btnDeleteChat.Dock = System.Windows.Forms.DockStyle.Bottom;
             this.btnDeleteChat.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnDeleteChat.ForeColor = System.Drawing.Color.FromArgb(200, 40, 55);
+            this.btnDeleteChat.ForeColor = System.Drawing.Color.FromArgb(251, 113, 133);
             this.btnDeleteChat.FlatAppearance.BorderSize = 1;
-            this.btnDeleteChat.FlatAppearance.BorderColor = ThemeBorder;
+            this.btnDeleteChat.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(45, 58, 95);
             this.btnDeleteChat.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(253, 236, 238);
             this.btnDeleteChat.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.btnDeleteChat.Font = new System.Drawing.Font(ThemeFontName, 9.5F);
+            this.btnDeleteChat.Font = new System.Drawing.Font("Segoe UI", 9.5F);
             this.btnDeleteChat.Location = new System.Drawing.Point(0, 739);
             this.btnDeleteChat.Margin = new System.Windows.Forms.Padding(4);
             this.btnDeleteChat.Name = "btnDeleteChat";
@@ -269,7 +268,7 @@ namespace AiProjects
             // 
             // pnlChat
             // 
-            this.pnlChat.BackColor = ThemePage;
+            this.pnlChat.BackColor = System.Drawing.Color.FromArgb(243, 245, 249);
             this.pnlChat.Controls.Add(this.flowLayoutPanel1);
             this.pnlChat.Controls.Add(this.pnlBottom);
             this.pnlChat.Dock = System.Windows.Forms.DockStyle.Fill;
@@ -282,7 +281,7 @@ namespace AiProjects
             // flowLayoutPanel1
             // 
             this.flowLayoutPanel1.AutoScroll = true;
-            this.flowLayoutPanel1.BackColor = ThemePage;
+            this.flowLayoutPanel1.BackColor = System.Drawing.Color.FromArgb(243, 245, 249);
             this.flowLayoutPanel1.Padding = new System.Windows.Forms.Padding(8, 12, 8, 12);
             this.flowLayoutPanel1.Dock = System.Windows.Forms.DockStyle.Fill;
             this.flowLayoutPanel1.FlowDirection = System.Windows.Forms.FlowDirection.TopDown;
@@ -295,7 +294,7 @@ namespace AiProjects
             // 
             // pnlBottom
             // 
-            this.pnlBottom.BackColor = ThemePage;
+            this.pnlBottom.BackColor = System.Drawing.Color.FromArgb(243, 245, 249);
             this.pnlBottom.Controls.Add(this.pnlComposer);
             this.pnlBottom.Padding = new System.Windows.Forms.Padding(16, 8, 16, 14);
             this.pnlBottom.Dock = System.Windows.Forms.DockStyle.Bottom;
@@ -307,7 +306,7 @@ namespace AiProjects
             // 
             // pnlComposer
             // 
-            this.pnlComposer.BackColor = ThemePage;
+            this.pnlComposer.BackColor = System.Drawing.Color.FromArgb(243, 245, 249);
             this.pnlComposer.Controls.Add(this.txtMessage);
             this.pnlComposer.Controls.Add(this.btnSend);
             this.pnlComposer.Dock = System.Windows.Forms.DockStyle.Fill;
@@ -319,10 +318,10 @@ namespace AiProjects
             // txtMessage
             // 
             this.txtMessage.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.txtMessage.BackColor = ThemeSurface;
+            this.txtMessage.BackColor = System.Drawing.Color.White;
             this.txtMessage.BorderStyle = System.Windows.Forms.BorderStyle.None;
-            this.txtMessage.ForeColor = ThemeText;
-            this.txtMessage.Font = new System.Drawing.Font(ThemeFontName, 10.5F);
+            this.txtMessage.ForeColor = System.Drawing.Color.FromArgb(31, 41, 55);
+            this.txtMessage.Font = new System.Drawing.Font("Segoe UI", 10.5F);
             this.txtMessage.Location = new System.Drawing.Point(0, 0);
             this.txtMessage.Margin = new System.Windows.Forms.Padding(4);
             this.txtMessage.Multiline = true;
@@ -334,11 +333,11 @@ namespace AiProjects
             // 
             // btnSend
             // 
-            this.btnSend.BackColor = ThemeAccent;
+            this.btnSend.BackColor = System.Drawing.Color.FromArgb(0, 120, 215);
             this.btnSend.Cursor = System.Windows.Forms.Cursors.Hand;
             this.btnSend.FlatAppearance.BorderSize = 0;
-            this.btnSend.FlatAppearance.MouseOverBackColor = ThemeAccentHover;
-            this.btnSend.Font = new System.Drawing.Font(ThemeFontName, 10F, System.Drawing.FontStyle.Bold);
+            this.btnSend.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(0, 99, 177);
+            this.btnSend.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
             this.btnSend.Dock = System.Windows.Forms.DockStyle.Right;
             this.btnSend.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnSend.ForeColor = System.Drawing.Color.White;
@@ -378,8 +377,7 @@ namespace AiProjects
             this.pnlBottom.PerformLayout();
             this.ResumeLayout(false);
 
-            ApplyThemeToControls();
-            ApplyVisualPolish();
+
 
         }
 

@@ -59,6 +59,7 @@ namespace AiProjects
         public frmMyDocumentChatbot_New()
         {
             InitializeComponent();
+            ApplyVisualPolish();   // visual helpers live in the Designer partial (kept out of InitializeComponent)
             ApplyTheme(LlmSettings.Load().DarkTheme);
             InitializeRagServices();
             flowLayoutPanel1.AutoScroll = true;
