@@ -46,9 +46,15 @@ namespace AiProjects
         private TextChunker _chunker;
         private KnowledgeIndexer _indexer;
 
+        private ChatWheelMessageFilter _wheelFilter;
+
         public frmQdrantBrowser()
         {
             InitializeComponent();
+
+            // Mouse wheel scrolls the chunk list even when a card child has the focus.
+            _wheelFilter = new ChatWheelMessageFilter(flowChunks);
+            Application.AddMessageFilter(_wheelFilter);
 
             txtQdrantUrl.Text = QdrantSettings.LoadUrl();
             cmbPageSize.SelectedIndex = 1; // 20
@@ -82,6 +88,12 @@ namespace AiProjects
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
             _loadVersion++;
+
+            if (_wheelFilter != null)
+            {
+                Application.RemoveMessageFilter(_wheelFilter);
+                _wheelFilter = null;
+            }
 
             DisposeClient();
 
