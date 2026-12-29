@@ -34,8 +34,8 @@ namespace AiProjects
             this.lblPageInfo = new System.Windows.Forms.Label();
             this.btnPrev = new System.Windows.Forms.Button();
             this.btnNext = new System.Windows.Forms.Button();
-            this.lblStatus = new System.Windows.Forms.Label();
             this.pnlToolbar = new System.Windows.Forms.Panel();
+            this.BtnRebuildVectors = new System.Windows.Forms.Button();
             this.txtSearch = new System.Windows.Forms.TextBox();
             this.btnSearch = new System.Windows.Forms.Button();
             this.btnClearSearch = new System.Windows.Forms.Button();
@@ -61,11 +61,12 @@ namespace AiProjects
             this.lblBrandSub = new System.Windows.Forms.Label();
             this.lblBrand = new System.Windows.Forms.Label();
             this.pnlBrandAccent = new System.Windows.Forms.Panel();
-            this.BtnRebuildVectors = new System.Windows.Forms.Button();
+            this.lblStatus = new System.Windows.Forms.Label();
             this.pnlMain.SuspendLayout();
             this.pnlPager.SuspendLayout();
             this.pnlToolbar.SuspendLayout();
             this.pnlTitle.SuspendLayout();
+            this.pnlChips.SuspendLayout();
             this.pnlSidebar.SuspendLayout();
             this.pnlConnection.SuspendLayout();
             this.pnlBrand.SuspendLayout();
@@ -77,7 +78,6 @@ namespace AiProjects
             this.pnlMain.Controls.Add(this.lblEmpty);
             this.pnlMain.Controls.Add(this.flowChunks);
             this.pnlMain.Controls.Add(this.pnlPager);
-            this.pnlMain.Controls.Add(this.lblStatus);
             this.pnlMain.Controls.Add(this.pnlToolbar);
             this.pnlMain.Controls.Add(this.pnlTitle);
             this.pnlMain.Dock = System.Windows.Forms.DockStyle.Fill;
@@ -93,7 +93,7 @@ namespace AiProjects
             this.lblEmpty.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(107)))), ((int)(((byte)(114)))), ((int)(((byte)(128)))));
             this.lblEmpty.Location = new System.Drawing.Point(0, 196);
             this.lblEmpty.Name = "lblEmpty";
-            this.lblEmpty.Size = new System.Drawing.Size(960, 480);
+            this.lblEmpty.Size = new System.Drawing.Size(960, 506);
             this.lblEmpty.TabIndex = 5;
             this.lblEmpty.Text = "در حال اتصال به Qdrant...";
             this.lblEmpty.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -107,7 +107,7 @@ namespace AiProjects
             this.flowChunks.Location = new System.Drawing.Point(0, 196);
             this.flowChunks.Name = "flowChunks";
             this.flowChunks.Padding = new System.Windows.Forms.Padding(20, 16, 20, 8);
-            this.flowChunks.Size = new System.Drawing.Size(960, 480);
+            this.flowChunks.Size = new System.Drawing.Size(960, 506);
             this.flowChunks.TabIndex = 4;
             this.flowChunks.Visible = false;
             this.flowChunks.WrapContents = false;
@@ -120,7 +120,7 @@ namespace AiProjects
             this.pnlPager.Controls.Add(this.btnPrev);
             this.pnlPager.Controls.Add(this.btnNext);
             this.pnlPager.Dock = System.Windows.Forms.DockStyle.Bottom;
-            this.pnlPager.Location = new System.Drawing.Point(0, 676);
+            this.pnlPager.Location = new System.Drawing.Point(0, 702);
             this.pnlPager.Name = "pnlPager";
             this.pnlPager.Padding = new System.Windows.Forms.Padding(14, 9, 14, 9);
             this.pnlPager.Size = new System.Drawing.Size(960, 58);
@@ -162,18 +162,6 @@ namespace AiProjects
             this.btnNext.UseVisualStyleBackColor = true;
             this.btnNext.Click += new System.EventHandler(this.btnNext_Click);
             // 
-            // lblStatus
-            // 
-            this.lblStatus.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(243)))), ((int)(((byte)(245)))), ((int)(((byte)(249)))));
-            this.lblStatus.Dock = System.Windows.Forms.DockStyle.Bottom;
-            this.lblStatus.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(107)))), ((int)(((byte)(114)))), ((int)(((byte)(128)))));
-            this.lblStatus.Location = new System.Drawing.Point(0, 734);
-            this.lblStatus.Name = "lblStatus";
-            this.lblStatus.Padding = new System.Windows.Forms.Padding(20, 0, 20, 0);
-            this.lblStatus.Size = new System.Drawing.Size(960, 26);
-            this.lblStatus.TabIndex = 2;
-            this.lblStatus.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            // 
             // pnlToolbar
             // 
             this.pnlToolbar.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(243)))), ((int)(((byte)(245)))), ((int)(((byte)(249)))));
@@ -192,6 +180,23 @@ namespace AiProjects
             this.pnlToolbar.Name = "pnlToolbar";
             this.pnlToolbar.Size = new System.Drawing.Size(960, 100);
             this.pnlToolbar.TabIndex = 1;
+            // 
+            // BtnRebuildVectors
+            // 
+            this.BtnRebuildVectors.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.BtnRebuildVectors.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(220)))), ((int)(((byte)(36)))), ((int)(((byte)(76)))));
+            this.BtnRebuildVectors.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.BtnRebuildVectors.FlatAppearance.BorderSize = 0;
+            this.BtnRebuildVectors.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.BtnRebuildVectors.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
+            this.BtnRebuildVectors.ForeColor = System.Drawing.Color.White;
+            this.BtnRebuildVectors.Location = new System.Drawing.Point(800, 56);
+            this.BtnRebuildVectors.Name = "BtnRebuildVectors";
+            this.BtnRebuildVectors.Size = new System.Drawing.Size(140, 34);
+            this.BtnRebuildVectors.TabIndex = 9;
+            this.BtnRebuildVectors.Text = "افزودن فایل";
+            this.BtnRebuildVectors.UseVisualStyleBackColor = false;
+            this.BtnRebuildVectors.Click += new System.EventHandler(this.btnIndexDocument_Click);
             // 
             // txtSearch
             // 
@@ -343,6 +348,7 @@ namespace AiProjects
             // 
             // pnlChips
             // 
+            this.pnlChips.Controls.Add(this.lblStatus);
             this.pnlChips.Dock = System.Windows.Forms.DockStyle.Bottom;
             this.pnlChips.Location = new System.Drawing.Point(0, 54);
             this.pnlChips.Name = "pnlChips";
@@ -506,22 +512,14 @@ namespace AiProjects
             this.pnlBrandAccent.Size = new System.Drawing.Size(280, 3);
             this.pnlBrandAccent.TabIndex = 2;
             // 
-            // BtnRebuildVectors
+            // lblStatus
             // 
-            this.BtnRebuildVectors.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.BtnRebuildVectors.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(220)))), ((int)(((byte)(36)))), ((int)(((byte)(76)))));
-            this.BtnRebuildVectors.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.BtnRebuildVectors.FlatAppearance.BorderSize = 0;
-            this.BtnRebuildVectors.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.BtnRebuildVectors.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
-            this.BtnRebuildVectors.ForeColor = System.Drawing.Color.White;
-            this.BtnRebuildVectors.Location = new System.Drawing.Point(800, 56);
-            this.BtnRebuildVectors.Name = "BtnRebuildVectors";
-            this.BtnRebuildVectors.Size = new System.Drawing.Size(140, 34);
-            this.BtnRebuildVectors.TabIndex = 9;
-            this.BtnRebuildVectors.Text = "افزودن فایل";
-            this.BtnRebuildVectors.UseVisualStyleBackColor = false;
-            this.BtnRebuildVectors.Click += new System.EventHandler(this.btnIndexDocument_Click);
+            this.lblStatus.AutoSize = true;
+            this.lblStatus.Location = new System.Drawing.Point(14, 10);
+            this.lblStatus.Name = "lblStatus";
+            this.lblStatus.Size = new System.Drawing.Size(44, 18);
+            this.lblStatus.TabIndex = 3;
+            this.lblStatus.Text = "label1";
             // 
             // frmQdrantBrowser
             // 
@@ -541,6 +539,8 @@ namespace AiProjects
             this.pnlToolbar.ResumeLayout(false);
             this.pnlToolbar.PerformLayout();
             this.pnlTitle.ResumeLayout(false);
+            this.pnlChips.ResumeLayout(false);
+            this.pnlChips.PerformLayout();
             this.pnlSidebar.ResumeLayout(false);
             this.pnlConnection.ResumeLayout(false);
             this.pnlConnection.PerformLayout();
@@ -558,7 +558,6 @@ namespace AiProjects
         private System.Windows.Forms.Label lblPageInfo;
         private System.Windows.Forms.Button btnPrev;
         private System.Windows.Forms.Button btnNext;
-        private System.Windows.Forms.Label lblStatus;
         private System.Windows.Forms.Panel pnlToolbar;
         private System.Windows.Forms.TextBox txtSearch;
         private System.Windows.Forms.Button btnSearch;
@@ -586,5 +585,6 @@ namespace AiProjects
         private System.Windows.Forms.Label lblBrandSub;
         private System.Windows.Forms.Panel pnlBrandAccent;
         private System.Windows.Forms.Button BtnRebuildVectors;
+        private System.Windows.Forms.Label lblStatus;
     }
 }
