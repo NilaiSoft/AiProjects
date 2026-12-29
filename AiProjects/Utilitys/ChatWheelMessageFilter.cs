@@ -29,12 +29,6 @@ namespace AiProjects
                 return false;
             }
 
-            // Only the active window handles the wheel (several forms can each own a filter).
-            Form owner = _panel.FindForm();
-
-            if (owner == null || owner != Form.ActiveForm)
-                return false;
-
             Point mousePosition = Control.MousePosition;
 
             Rectangle panelBounds =
