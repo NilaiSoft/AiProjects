@@ -164,10 +164,65 @@ namespace AiProjects
             OllamaBaseUrl = "http://127.0.0.1:11434";
         }
 
+        /// <summary>
+        /// "List" questions ("برنامه‌های شبکه یک", "همهٔ شرایط ...") have their answer spread over many
+        /// chunks. When true, such questions get a bigger budget (more chunks, neighbours).
+        /// The chunks themselves are never changed.
+        /// </summary>
+        public bool ListBoost { get; set; } = true;
+
+        /// <summary>
+        /// Returns the options to use for this question: a copy with a bigger budget when the
+        /// question asks for a list / several items, otherwise this same instance.
+        /// </summary>
+        public RetrievalOptions ForQuestion(string question)
+        {
+            if (!ListBoost || !IsListQuestion(question))
+                return this;
+
+            var o = (RetrievalOptions)MemberwiseClone();
+
+            o.MaxChunks = Math.Max(MaxChunks, 16);
+            o.MaxContextChunks = Math.Max(MaxContextChunks, 24);
+            o.NeighborChunks = Math.Max(NeighborChunks, 1);
+            o.NeighborMaxHits = Math.Max(NeighborMaxHits, 6);
+            o.ExpandMaxChunks = Math.Max(ExpandMaxChunks, 3);
+
+            return o;
+        }
+
+        private static readonly string[] ListWords =
+        {
+            "لیست", "فهرست", "همه", "تمام", "تمامی", "موارد", "مراحل", "انواع", "اسامی",
+            "برنامه", "شرایط", "ویژگی", "مزایا", "معایب", "کدام", "چه چیزهایی", "چند",
+            "list", "all", "which", "what are"
+        };
+
+        /// <summary>True when the question probably needs several items (plural words or list words).</summary>
+        public static bool IsListQuestion(string question)
+        {
+            if (string.IsNullOrWhiteSpace(question)) return false;
+
+            string q = question.ToLowerInvariant().Replace('\u200c', ' ');
+
+            foreach (string word in ListWords)
+                if (q.Contains(word)) return true;
+
+            foreach (string token in q.Split(new[] { ' ', '\t', '\r', '\n', '،', '؟', '?', '.', ',' },
+                         StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (token == "ها" || token == "های") return true;
+                if (token.Length >= 5 && (token.EndsWith("ها") || token.EndsWith("های"))) return true;
+            }
+
+            return false;
+        }
+
         public static RetrievalOptions FromConfig()
         {
             var o = new RetrievalOptions();
 
+            o.ListBoost = ReadBool("Retrieval.ListBoost", o.ListBoost);
             o.MaxChunks = ReadInt("Retrieval.MaxChunks", o.MaxChunks, 1, 50);
             o.MaxContextChunks = ReadInt("Retrieval.MaxContextChunks", o.MaxContextChunks, 1, 60);
             o.RerankEnabled = ReadBool("Retrieval.RerankEnabled", o.RerankEnabled);

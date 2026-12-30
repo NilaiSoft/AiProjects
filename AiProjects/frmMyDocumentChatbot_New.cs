@@ -894,7 +894,7 @@ namespace AiProjects
             // 2. Search in Qdrant. The question is also translated (Persian <-> English)
             //    and embedded, so documents written in the other language can match too.
             Action<string> ragLog = msg => System.Diagnostics.Debug.WriteLine(msg);
-            RetrievalOptions retrievalOptions = RetrievalOptions.FromConfig();
+            RetrievalOptions retrievalOptions = RetrievalOptions.FromConfig().ForQuestion(searchQuestion);
             var translatedVectors = new List<float[]>();
 
             if (retrievalOptions.CrossLingual)
