@@ -873,9 +873,12 @@ namespace AiProjects
                 return SimpleBotResponse("لطفاً سؤال خود را وارد کنید.");
             }
 
+            var ragTimer = new RagTimer();
+
             // 0. Follow-up questions ("explain option 2") are rewritten into a standalone
             //    question for the SEARCH only; the model still gets the original question + history.
             string searchQuestion = await BuildStandaloneQuestionAsync(question);
+            ragTimer.Mark("rewrite");
 
             // 1. Create question embedding
             float[] queryEmbedding =
@@ -885,6 +888,8 @@ namespace AiProjects
             {
                 throw new Exception("ساخت Embedding برای سؤال ناموفق بود.");
             }
+
+            ragTimer.Mark("embed-query");
 
             // 2. Search in Qdrant. The question is also translated (Persian <-> English)
             //    and embedded, so documents written in the other language can match too.
@@ -922,6 +927,8 @@ namespace AiProjects
                     options: retrievalOptions,
                     log: ragLog,
                     extraVectors: translatedVectors);
+
+            ragTimer.Mark("search");
 
             // 3. Validate results
             List<KnowledgeChunk> relevantResults =
@@ -1009,12 +1016,34 @@ namespace AiProjects
             //    finalContext,
             //    systemPrompt);
 
+            ragTimer.Mark("prepare");
+
+            bool firstTokenSeen = false;
+            Action<string> timedAnswerCallback = onAnswerText == null
+                ? (Action<string>)null
+                : text =>
+                {
+                    if (!firstTokenSeen && !string.IsNullOrEmpty(text))
+                    {
+                        firstTokenSeen = true;
+                        ragTimer.Mark("first-token");
+                    }
+
+                    onAnswerText(text);
+                };
+
             BotResponse answer = await AskOllamaWithRagAsync(
                 question,
                 searchQuestion,
                 finalContext,
                 systemPrompt,
-                onAnswerText);
+                timedAnswerCallback);
+
+            ragTimer.Mark("answer");
+            ragTimer.Write(
+                "context=" + (finalContext ?? string.Empty).Length + " chars, " +
+                "stream=" + (onAnswerText != null) + ", " +
+                "model=" + (LlmSettings.Load().GetActive() != null ? LlmSettings.Load().GetActive().Model : "default"));
 
             // 8. Validate response
             if (answer == null ||

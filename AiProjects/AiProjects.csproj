@@ -401,6 +401,7 @@
     <Compile Include="UserControls\QdrantChunkCard.cs" />
     <Compile Include="UserControls\QdrantSettings.cs" />
     <Compile Include="Utilitys\ChatWheelMessageFilter.cs" />
+    <Compile Include="Utilitys\RagTimer.cs" />
     <Compile Include="Utilitys\TextNormalizer.cs" />
     <Compile Include="Utilitys\ControlHelper.cs" />
     <Compile Include="Utilitys\Utilitys.cs" />
