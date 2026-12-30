@@ -792,6 +792,20 @@ namespace AiProjects
                 if (history.Count == 0)
                     return question;
 
+                // A long question that names its own subject needs no rewrite: this saves one model
+                // call per question (switch: Retrieval.SkipRewriteForStandalone, default true).
+                string skipRaw = System.Configuration.ConfigurationManager.AppSettings["Retrieval.SkipRewriteForStandalone"];
+                bool skipStandalone = !string.Equals(skipRaw, "false", StringComparison.OrdinalIgnoreCase);
+
+                if (skipStandalone &&
+                    !IsFollowUpLike(question) &&
+                    question.Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Length >= 6)
+                {
+                    System.Diagnostics.Debug.WriteLine("[REWRITE] skipped: question is standalone");
+
+                    return question;
+                }
+
                 var transcript = new StringBuilder();
 
                 foreach (ChatMessage m in history)
@@ -1040,10 +1054,13 @@ namespace AiProjects
                 timedAnswerCallback);
 
             ragTimer.Mark("answer");
+
+            LlmModelEntry loggedModel = LlmSettings.Load().GetActive();
+
             ragTimer.Write(
                 "context=" + (finalContext ?? string.Empty).Length + " chars, " +
                 "stream=" + (onAnswerText != null) + ", " +
-                "model=" + (LlmSettings.Load().GetActive() != null ? LlmSettings.Load().GetActive().Model : "default"));
+                "model=" + (loggedModel != null ? loggedModel.Model : "default"));
 
             // 8. Validate response
             if (answer == null ||
@@ -1293,13 +1310,14 @@ namespace AiProjects
                     messages = messages,
                     stream = streamAnswer,
                     format = "json",
+                    keep_alive = LlmChatClient.OllamaKeepAlive,
                     options = new OllamaOptions
                     {
                         temperature = 0.0,
                         top_p = 0.8,
                         top_k = 40,
                         num_predict = 4096,
-                        num_ctx = 16384
+                        num_ctx = LlmChatClient.OllamaNumCtx
                     }
                 };
 

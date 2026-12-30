@@ -238,11 +238,36 @@ namespace AiProjects
             return new LlmStreamResult { Text = text.ToString(), DoneReason = reason };
         }
 
+        /// <summary>
+        /// Context size sent to Ollama. EVERY Ollama call must use the same value: when it changes
+        /// between two calls (rewrite vs. answer) Ollama reloads the model, which is very slow.
+        /// App.config "Llm.OllamaNumCtx" (default 16384).
+        /// </summary>
+        public static int OllamaNumCtx
+        {
+            get
+            {
+                int value;
+                string raw = System.Configuration.ConfigurationManager.AppSettings["Llm.OllamaNumCtx"];
+                return int.TryParse(raw, out value) && value >= 1024 ? value : 16384;
+            }
+        }
+
+        /// <summary>Keeps the Ollama model loaded between questions. App.config "Llm.OllamaKeepAlive" (default 30m).</summary>
+        public static string OllamaKeepAlive
+        {
+            get
+            {
+                string raw = System.Configuration.ConfigurationManager.AppSettings["Llm.OllamaKeepAlive"];
+                return string.IsNullOrWhiteSpace(raw) ? "30m" : raw.Trim();
+            }
+        }
+
         private static int ReadMaxOutputTokens()
         {
             int value;
             string raw = System.Configuration.ConfigurationManager.AppSettings["Llm.MaxOutputTokens"];
-            return int.TryParse(raw, out value) ? value : 2048;
+            return int.TryParse(raw, out value) ? value : 4096;
         }
 
         private static HttpRequestMessage BuildRequest(
@@ -269,9 +294,20 @@ namespace AiProjects
                     body["response_format"] = new Dictionary<string, object> { { "type", "json_object" } };
             }
 
+            // Ollama: same context size and keep-alive as the answer call, so the model is not reloaded.
+            if (model.IsOllamaChatEndpoint)
+            {
+                body["keep_alive"] = OllamaKeepAlive;
+                body["options"] = new Dictionary<string, object>
+                {
+                    { "temperature", 0 },
+                    { "num_ctx", OllamaNumCtx }
+                };
+            }
+
             // Cap the answer length for OpenAI-style APIs. Without it OpenRouter reserves the model's
             // full maximum output against the credits and can reject the call with 402.
-            // App.config "Llm.MaxOutputTokens" (default 2048, 0 = do not send).
+            // App.config "Llm.MaxOutputTokens" (default 4096, 0 = do not send).
             if (!model.IsOllamaChatEndpoint)
             {
                 int maxOut = ReadMaxOutputTokens();
