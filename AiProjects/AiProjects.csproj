@@ -279,6 +279,7 @@
     <Compile Include="ChatbotRepository\RagRepository\RagService.cs" />
     <Compile Include="ChatbotRepository\RagRepository\OllamaChat.cs" />
     <Compile Include="ChatbotRepository\RagRepository\KnowledgeIndexer.cs" />
+    <Compile Include="ChatbotRepository\RagRepository\IndexStateStore.cs" />
     <Compile Include="ChatbotRepository\RagRepository\SemanticSearch.cs" />
     <Compile Include="ChatbotRepository\RagRepository\LocalVectorStore.cs" />
     <Compile Include="ChatbotRepository\RagRepository\TextChunker.cs" />

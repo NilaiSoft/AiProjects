@@ -28,6 +28,7 @@ namespace AiProjects
 
             chkStreamAnswer.Checked = _settings.StreamAnswer;
             chkDarkTheme.Checked = _settings.DarkTheme;
+            chkIndexChangedOnly.Checked = _settings.IndexChangedChunksOnly;
 
             RefreshList();
 
@@ -322,6 +323,7 @@ namespace AiProjects
 
             _settings.StreamAnswer = chkStreamAnswer.Checked;
             _settings.DarkTheme = chkDarkTheme.Checked;
+            _settings.IndexChangedChunksOnly = chkIndexChangedOnly.Checked;
 
             try
             {

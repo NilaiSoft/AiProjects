@@ -29,6 +29,15 @@ namespace AiProjects
         }
 
 
+        /// <summary>
+        /// Identifies the chunking settings. Bump the trailing version if the splitting algorithm
+        /// itself changes, so stored indexes are rebuilt on purpose and never silently mixed.
+        /// </summary>
+        public string Signature
+        {
+            get { return "size" + _chunkSize + "-overlap" + _overlap + "-v1"; }
+        }
+
         public List<string> Split(
             string text)
         {

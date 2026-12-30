@@ -786,6 +786,10 @@ namespace AiProjects
                     return;
                 }
 
+                // Unchanged files are skipped; hold Shift while clicking to index them anyway.
+                bool forceIndex = (Control.ModifierKeys & Keys.Shift) == Keys.Shift;
+                _indexer.ResetStats();
+
                 BtnRebuildVectors.Enabled = false;
                 int processedFiles = 0;
                 try
@@ -804,7 +808,7 @@ namespace AiProjects
 
                         lblStatus.Refresh();
 
-                        int count = await _indexer.IndexFileAsync(file);
+                        int count = await _indexer.IndexFileAsync(file, forceIndex);
 
                         processedFiles++;
                         lblStatus.Text = "● در حال Index کردن: "
@@ -821,7 +825,13 @@ namespace AiProjects
                     MessageBox.Show(Owner == null ? this : Owner,
                         "ایندکس با موفقیت انجام شد.\n\n" +
                         "تعداد فایل‌ها: " + dialog.FileNames.Length + "\n" +
-                        "تعداد قطعات ذخیره‌شده: " + totalChunks,
+                        "فایل‌های بدون تغییر (رد شد): " + _indexer.SkippedFiles + "\n" +
+                        "قطعات جدید امبد‌شده: " + _indexer.EmbeddedChunks +
+                        (_indexer.ReusedChunks > 0 ? "  |  قطعات بازاستفاده‌شده: " + _indexer.ReusedChunks : "") + "\n" +
+                        "تعداد قطعات ذخیره‌شده: " + totalChunks +
+                        (_indexer.SkippedFiles == dialog.FileNames.Length
+                            ? "\n\nهمهٔ فایل‌ها بدون تغییر بودند. برای ایندکس اجباری هنگام کلیک Shift را نگه دارید."
+                            : string.Empty),
                         "Index Completed",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Information);

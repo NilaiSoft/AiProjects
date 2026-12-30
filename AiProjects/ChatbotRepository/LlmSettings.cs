@@ -128,12 +128,20 @@ namespace AiProjects
         /// <summary>Dark colour theme for the chat window (default: off).</summary>
         public bool DarkTheme { get; set; }
 
+        /// <summary>
+        /// Indexing of a changed file: false = the whole file is indexed again,
+        /// true = only the chunks whose text changed are embedded again.
+        /// (Unchanged files are always skipped.)
+        /// </summary>
+        public bool IndexChangedChunksOnly { get; set; }
+
         public LlmSettings()
         {
             Models = new List<LlmModelEntry>();
             ActiveId = string.Empty;
             StreamAnswer = true;
             DarkTheme = false;
+            IndexChangedChunksOnly = false;
         }
 
         /// <summary>The model chosen to answer, or null when none is chosen.</summary>
@@ -193,6 +201,22 @@ namespace AiProjects
             return connection;
         }
 
+        /// <summary>Reads one on/off general switch (missing = the default).</summary>
+        public static bool ReadGeneralFlag(string key, bool defaultValue)
+        {
+            using (SQLiteConnection connection = OpenConnection())
+            using (var command = new SQLiteCommand(
+                "SELECT SettingValue FROM LlmGeneralSettings WHERE SettingKey = @key;", connection))
+            {
+                command.Parameters.AddWithValue("@key", key);
+                object value = command.ExecuteScalar();
+
+                if (value == null) return defaultValue;
+
+                return Convert.ToString(value) == "1";
+            }
+        }
+
         /// <summary>Loads the saved models; a missing table or unreadable database gives an empty list.</summary>
         public static LlmSettings Load()
         {
@@ -247,6 +271,8 @@ namespace AiProjects
                     // Missing = off; only an explicit "1" switches it on.
                     settings.DarkTheme = value != null && Convert.ToString(value) == "1";
                 }
+
+                settings.IndexChangedChunksOnly = ReadGeneralFlag("IndexChangedChunksOnly", false);
             }
             catch (Exception ex)
             {
@@ -304,6 +330,14 @@ namespace AiProjects
                     VALUES ('DarkTheme', @value);", connection, transaction))
                 {
                     upsert.Parameters.AddWithValue("@value", DarkTheme ? "1" : "0");
+                    upsert.ExecuteNonQuery();
+                }
+
+                using (var upsert = new SQLiteCommand(@"
+                    INSERT OR REPLACE INTO LlmGeneralSettings (SettingKey, SettingValue)
+                    VALUES ('IndexChangedChunksOnly', @value);", connection, transaction))
+                {
+                    upsert.Parameters.AddWithValue("@value", IndexChangedChunksOnly ? "1" : "0");
                     upsert.ExecuteNonQuery();
                 }
 

@@ -679,6 +679,56 @@ namespace AiProjects
                 chunks);
         }
 
+        /// <summary>Number of points stored for one file (batch).</summary>
+        public async Task<int> CountByBatchAsync(string batchId)
+        {
+            var body = new
+            {
+                exact = true,
+                filter = new
+                {
+                    must = new[]
+                    {
+                        new { key = "batch_id", match = new { value = batchId } }
+                    }
+                }
+            };
+
+            string text = await SendJsonAsync(
+                HttpMethod.Post,
+                "/collections/" + CollectionName + "/points/count",
+                body);
+
+            var root = _serializer.DeserializeObject(text) as Dictionary<string, object>;
+            var result = root != null && root.ContainsKey("result") ? root["result"] as Dictionary<string, object> : null;
+
+            if (result == null || !result.ContainsKey("count")) return -1;
+
+            return Convert.ToInt32(result["count"], CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>Changes the chunk_index payload of existing points (their text and vector stay).</summary>
+        public async Task SetChunkIndexAsync(List<string> pointIds, int chunkIndex)
+        {
+            if (pointIds == null || pointIds.Count == 0) return;
+
+            await SendJsonAsync(
+                HttpMethod.Post,
+                "/collections/" + CollectionName + "/points/payload?wait=true",
+                new { payload = new { chunk_index = chunkIndex }, points = pointIds });
+        }
+
+        /// <summary>Deletes every point of the file except the ones in keepIds (leftovers and orphans).</summary>
+        public async Task DeleteBatchExceptAsync(string batchId, List<string> keepIds)
+        {
+            var keep = new List<KnowledgeChunk>();
+
+            foreach (string id in keepIds)
+                keep.Add(new KnowledgeChunk { Id = id });
+
+            await DeleteStaleBatchChunksAsync(batchId, keep);
+        }
+
         private async Task DeleteStaleBatchChunksAsync(string batchId, List<KnowledgeChunk> newChunks)
         {
             var ids = new List<string>();
