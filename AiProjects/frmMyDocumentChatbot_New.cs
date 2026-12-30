@@ -61,6 +61,7 @@ namespace AiProjects
             InitializeComponent();
             ApplyVisualPolish();   // visual helpers live in the Designer partial (kept out of InitializeComponent)
             ApplyTheme(LlmSettings.Load().DarkTheme);
+            LoadModelSwitcher();
             InitializeRagServices();
             flowLayoutPanel1.AutoScroll = true;
             _chatWheelFilter = new ChatWheelMessageFilter(flowLayoutPanel1);
@@ -877,6 +878,78 @@ namespace AiProjects
                 System.Diagnostics.Debug.WriteLine("[REWRITE] skipped: " + ex.Message);
 
                 return question;
+            }
+        }
+
+        // =========================================
+        // QUICK MODEL SWITCH (header): Ollama <-> OpenRouter, any saved model
+        // =========================================
+        private bool _loadingModels;
+
+        private void LoadModelSwitcher()
+        {
+            _loadingModels = true;
+
+            try
+            {
+                LlmSettings saved = LlmSettings.Load();
+                LlmModelEntry active = saved.GetActive();
+
+                cmbActiveModel.Items.Clear();
+
+                foreach (LlmModelEntry entry in saved.Models)
+                    cmbActiveModel.Items.Add(entry);
+
+                if (cmbActiveModel.Items.Count == 0)
+                {
+                    cmbActiveModel.Items.Add("Ollama (پیش‌فرض)");
+                    cmbActiveModel.SelectedIndex = 0;
+                    cmbActiveModel.Enabled = false;
+                }
+                else
+                {
+                    cmbActiveModel.Enabled = true;
+
+                    int index = 0;
+
+                    for (int i = 0; i < saved.Models.Count; i++)
+                    {
+                        if (active != null && saved.Models[i].Id == active.Id)
+                        {
+                            index = i;
+                            break;
+                        }
+                    }
+
+                    cmbActiveModel.SelectedIndex = index;
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("LoadModelSwitcher failed: " + ex.Message);
+            }
+            finally
+            {
+                _loadingModels = false;
+            }
+        }
+
+        private void CmbActiveModel_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            if (_loadingModels) return;
+
+            LlmModelEntry chosen = cmbActiveModel.SelectedItem as LlmModelEntry;
+
+            if (chosen == null) return;
+
+            try
+            {
+                // The next question uses this model (a question already running keeps its own).
+                LlmSettings.SaveActiveId(chosen.Id);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "تغییر مدل", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
 
@@ -3624,6 +3697,8 @@ namespace AiProjects
 
             using (var f = new frmLlmSettings())
                 settingsResult = f.ShowDialog(this);
+
+            LoadModelSwitcher();
 
             if (settingsResult == DialogResult.OK)
             {

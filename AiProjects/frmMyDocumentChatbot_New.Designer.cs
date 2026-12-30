@@ -21,6 +21,7 @@ namespace AiProjects
         private System.Windows.Forms.TextBox txtMessage;
         private System.Windows.Forms.Button btnSend;
         private System.Windows.Forms.Panel pnlComposer;
+        private System.Windows.Forms.ComboBox cmbActiveModel;
 
         // ---- Theme palette (visual only; used by the Designer and bubble creation) ----
         internal static Color ThemePage;
@@ -78,6 +79,7 @@ namespace AiProjects
             this.flowLayoutPanel1 = new System.Windows.Forms.FlowLayoutPanel();
             this.pnlBottom = new System.Windows.Forms.Panel();
             this.pnlComposer = new System.Windows.Forms.Panel();
+            this.cmbActiveModel = new System.Windows.Forms.ComboBox();
             this.txtMessage = new System.Windows.Forms.TextBox();
             this.btnSend = new System.Windows.Forms.Button();
             this.pnlHeader.SuspendLayout();
@@ -91,6 +93,7 @@ namespace AiProjects
             // pnlHeader
             // 
             this.pnlHeader.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(32)))), ((int)(((byte)(33)))), ((int)(((byte)(36)))));
+            this.pnlHeader.Controls.Add(this.cmbActiveModel);
             this.pnlHeader.Controls.Add(this.lblTitle);
             this.pnlHeader.Controls.Add(this.lblStatus);
             this.pnlHeader.Dock = System.Windows.Forms.DockStyle.Top;
@@ -100,6 +103,22 @@ namespace AiProjects
             this.pnlHeader.Padding = new System.Windows.Forms.Padding(0, 0, 0, 2);
             this.pnlHeader.Size = new System.Drawing.Size(1467, 80);
             this.pnlHeader.TabIndex = 2;
+            // 
+            // cmbActiveModel
+            // 
+            this.cmbActiveModel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.cmbActiveModel.BackColor = System.Drawing.Color.FromArgb(48, 51, 58);
+            this.cmbActiveModel.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cmbActiveModel.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.cmbActiveModel.Font = new System.Drawing.Font("Segoe UI", 10F);
+            this.cmbActiveModel.ForeColor = System.Drawing.Color.White;
+            this.cmbActiveModel.FormattingEnabled = true;
+            this.cmbActiveModel.Location = new System.Drawing.Point(1120, 22);
+            this.cmbActiveModel.Name = "cmbActiveModel";
+            this.cmbActiveModel.RightToLeft = System.Windows.Forms.RightToLeft.No;
+            this.cmbActiveModel.Size = new System.Drawing.Size(320, 25);
+            this.cmbActiveModel.TabIndex = 5;
+            this.cmbActiveModel.SelectedIndexChanged += new System.EventHandler(this.CmbActiveModel_SelectedIndexChanged);
             // 
             // lblTitle
             // 

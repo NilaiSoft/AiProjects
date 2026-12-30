@@ -201,6 +201,18 @@ namespace AiProjects
             return connection;
         }
 
+        /// <summary>Makes one saved model the active one (quick switch; other settings stay as they are).</summary>
+        public static void SaveActiveId(string id)
+        {
+            using (SQLiteConnection connection = OpenConnection())
+            using (var command = new SQLiteCommand(
+                "UPDATE LlmModelSettings SET IsActive = CASE WHEN Id = @id THEN 1 ELSE 0 END;", connection))
+            {
+                command.Parameters.AddWithValue("@id", id ?? string.Empty);
+                command.ExecuteNonQuery();
+            }
+        }
+
         /// <summary>Reads one on/off general switch (missing = the default).</summary>
         public static bool ReadGeneralFlag(string key, bool defaultValue)
         {
