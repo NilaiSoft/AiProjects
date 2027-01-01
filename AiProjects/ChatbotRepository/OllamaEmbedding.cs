@@ -17,6 +17,9 @@ namespace AiProjects
         //=> User variables for 494250 => New => Variable name = OLLAMA_HOST , Variable value = 127.0.0.1:11434
 
         private const string Model = "bge-m3:latest";
+
+        /// <summary>Embedding model name (part of the index signature: changing it invalidates stored vectors).</summary>
+        public static string ModelName { get { return Model; } }
         //"nomic-embed:latest";
 
 

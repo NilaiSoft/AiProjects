@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -40,6 +41,11 @@ namespace AiProjects
         private readonly Font _listNameFont = new Font("Tahoma", 10.5F, FontStyle.Bold);
         private readonly Font _listSubFont = new Font("Tahoma", 8.75F);
 
+        private QdrantService _qdrant;
+        private OllamaEmbedding _embedding;
+        private TextChunker _chunker;
+        private KnowledgeIndexer _indexer;
+
         public frmQdrantBrowser()
         {
             InitializeComponent();
@@ -49,6 +55,17 @@ namespace AiProjects
 
             UpdateSelectionUi();
             ApplyEnabledState();
+
+            _qdrant = new QdrantService();
+
+            _embedding = new OllamaEmbedding();
+
+            _chunker = new TextChunker(1000, 150);
+
+            _indexer = new KnowledgeIndexer(
+    _chunker,
+    _embedding,
+    _qdrant);
         }
 
         // ------------------------------------------------------------------
@@ -744,8 +761,98 @@ namespace AiProjects
             btnDeleteSelected.Enabled = selected > 0 && !_busy;
 
             _updatingSelectAll = true;
-            chkSelectAll.Checked = _cards.Count > 0 && selected == _cards.Count;
+            //chkSelectAll.Checked = _cards.Count > 0 && selected == _cards.Count;
             _updatingSelectAll = false;
+        }
+
+        private async Task btnIndexDocument_Click()
+        {
+            using (OpenFileDialog dialog = new OpenFileDialog())
+            {
+                dialog.Filter = "Documents|*.txt;*.docx";
+                dialog.Multiselect = true;
+                dialog.Title = "انتخاب اسناد برای ایندکس";
+
+                if (dialog.ShowDialog() != DialogResult.OK)
+                    return;
+
+                DialogResult result = MessageBox.Show("برای بازسازی اطلاعات اطمینان دارید؟", "بازسازی اطلاعات"
+                    , MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+
+                if (
+                    result !=
+                    DialogResult.Yes)
+                {
+                    return;
+                }
+
+                // Unchanged files are skipped; hold Shift while clicking to index them anyway.
+                bool forceIndex = (Control.ModifierKeys & Keys.Shift) == Keys.Shift;
+                _indexer.ResetStats();
+
+                BtnRebuildVectors.Enabled = false;
+                int processedFiles = 0;
+                try
+                {
+                    int totalChunks = 0;
+
+                    foreach (string file in dialog.FileNames)
+                    {
+                        string fileName = Path.GetFileName(file);
+
+                        lblStatus.Text = "● در حال Index کردن: "
+                            + fileName + "\r\n"
+                            + processedFiles
+                            + " از "
+                            + dialog.FileNames.Length;
+
+                        lblStatus.Refresh();
+
+                        int count = await _indexer.IndexFileAsync(file, forceIndex);
+
+                        processedFiles++;
+                        lblStatus.Text = "● در حال Index کردن: "
+                            + fileName + "\r\n"
+                            + processedFiles
+                            + " از "
+                            + dialog.FileNames.Length;
+
+                        lblStatus.Refresh();
+
+                        totalChunks += count;
+                    }
+
+                    MessageBox.Show(Owner == null ? this : Owner,
+                        "ایندکس با موفقیت انجام شد.\n\n" +
+                        "تعداد فایل‌ها: " + dialog.FileNames.Length + "\n" +
+                        "فایل‌های بدون تغییر (رد شد): " + _indexer.SkippedFiles + "\n" +
+                        "قطعات جدید امبد‌شده: " + _indexer.EmbeddedChunks +
+                        (_indexer.ReusedChunks > 0 ? "  |  قطعات بازاستفاده‌شده: " + _indexer.ReusedChunks : "") + "\n" +
+                        "تعداد قطعات ذخیره‌شده: " + totalChunks +
+                        (_indexer.SkippedFiles == dialog.FileNames.Length
+                            ? "\n\nهمهٔ فایل‌ها بدون تغییر بودند. برای ایندکس اجباری هنگام کلیک Shift را نگه دارید."
+                            : string.Empty),
+                        "Index Completed",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(
+                        ex.ToString(),
+                        "Index Error",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Error);
+                }
+                finally
+                {
+                    await RefreshInfoAsync();
+
+                    if (!IsDisposed) await LoadPageAsync(string.Empty);
+
+                    BtnRebuildVectors.Enabled = true;
+                }
+            }
         }
 
         private void SetBusy(bool busy, string message)
@@ -846,6 +953,11 @@ namespace AiProjects
         {
             MessageBox.Show(this, text, "Qdrant", MessageBoxButtons.OK, MessageBoxIcon.Error,
                 MessageBoxDefaultButton.Button1, MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign);
+        }
+
+        private async void btnIndexDocument_Click(object sender, EventArgs e)
+        {
+            await btnIndexDocument_Click();
         }
     }
 }

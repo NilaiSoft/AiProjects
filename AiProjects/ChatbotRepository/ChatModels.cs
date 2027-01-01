@@ -63,6 +63,9 @@ namespace AiProjects
         public string format { get; set; }
 
         public OllamaOptions options { get; set; }
+
+        /// <summary>How long Ollama keeps the model in memory after the call (e.g. "30m").</summary>
+        public string keep_alive { get; set; }
     }
 
     public class OllamaOptions

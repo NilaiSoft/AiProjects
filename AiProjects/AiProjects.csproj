@@ -279,10 +279,13 @@
     <Compile Include="ChatbotRepository\RagRepository\RagService.cs" />
     <Compile Include="ChatbotRepository\RagRepository\OllamaChat.cs" />
     <Compile Include="ChatbotRepository\RagRepository\KnowledgeIndexer.cs" />
+    <Compile Include="ChatbotRepository\RagRepository\IndexStateStore.cs" />
     <Compile Include="ChatbotRepository\RagRepository\SemanticSearch.cs" />
     <Compile Include="ChatbotRepository\RagRepository\LocalVectorStore.cs" />
     <Compile Include="ChatbotRepository\RagRepository\TextChunker.cs" />
     <Compile Include="ChatbotRepository\RagRepository\Bm25Ranker.cs" />
+    <Compile Include="ChatbotRepository\RagRepository\RetrievalRefiner.cs" />
+    <Compile Include="ChatbotRepository\RagRepository\RagPromptRules.cs" />
     <Compile Include="ChatbotRepository\RagRepository\RetrievalOptions.cs" />
     <Compile Include="ChatbotRepository\RagRepository\QueryTranslator.cs" />
     <Compile Include="Database\Models\QuestionAnalysis.cs" />
@@ -398,6 +401,7 @@
     <Compile Include="UserControls\QdrantChunkCard.cs" />
     <Compile Include="UserControls\QdrantSettings.cs" />
     <Compile Include="Utilitys\ChatWheelMessageFilter.cs" />
+    <Compile Include="Utilitys\RagTimer.cs" />
     <Compile Include="Utilitys\TextNormalizer.cs" />
     <Compile Include="Utilitys\ControlHelper.cs" />
     <Compile Include="Utilitys\Utilitys.cs" />
@@ -460,6 +464,9 @@
     <EmbeddedResource Include="frmMonitoring.resx">
       <DependentUpon>frmMonitoring.cs</DependentUpon>
     </EmbeddedResource>
+    <EmbeddedResource Include="frmQdrantBrowser.resx">
+      <DependentUpon>frmQdrantBrowser.cs</DependentUpon>
+    </EmbeddedResource>
     <EmbeddedResource Include="frmRounder.resx">
       <DependentUpon>frmRounder.cs</DependentUpon>
     </EmbeddedResource>
@@ -508,6 +515,7 @@
     <Content Include="ReadMe\AnalyzePrompt.txt" />
     <Content Include="ReadMe\ClaudePrompt.txt" />
     <Content Include="ReadMe\Prompts.txt" />
+    <Content Include="ReadMe\frmQdrantBrowser.txt" />
     <None Include="Resources\copy.jpg" />
     <None Include="Resources\cut.jpg" />
     <None Include="Resources\paste.jpg" />

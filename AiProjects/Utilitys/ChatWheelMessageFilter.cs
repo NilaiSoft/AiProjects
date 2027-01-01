@@ -46,10 +46,12 @@ namespace AiProjects
             if (direction == 0)
                 return true;
 
+            // Real scroll range (what the scroll bar itself allows), so the wheel reaches the very end
+            // even with margins/padding around the last message.
             int maxScroll = Math.Max(
                 0,
-                _panel.DisplayRectangle.Height -
-                _panel.ClientSize.Height);
+                _panel.VerticalScroll.Maximum -
+                _panel.VerticalScroll.LargeChange + 1);
 
             int currentScroll = -_panel.AutoScrollPosition.Y;
 

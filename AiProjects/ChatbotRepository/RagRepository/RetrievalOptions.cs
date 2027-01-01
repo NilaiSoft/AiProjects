@@ -78,8 +78,76 @@ namespace AiProjects
         /// <summary>Weight of the BM25 ranker in the RRF fusion.</summary>
         public double KeywordWeight { get; set; }
 
+        // ---- The steps after the first ranking (see RetrievalRefiner) ----
+
+        /// <summary>
+        /// Most chunks chosen by the search (before neighbours). It replaces the fixed "limit" argument when it
+        /// is larger: the number of chunks follows the relevance, and this is only the ceiling.
+        /// </summary>
+        public int MaxChunks { get; set; }
+
+        /// <summary>Most chunks in the final context, neighbours and expansions included.</summary>
+        public int MaxContextChunks { get; set; }
+
+        /// <summary>Order by semantic score + keyword coverage together (not by RRF alone).</summary>
+        public bool RerankEnabled { get; set; }
+
+        /// <summary>Two chunks whose word sets are this similar (Jaccard, 0..1) are duplicates. 0 = off.</summary>
+        public double DuplicateSimilarity { get; set; }
+
+        /// <summary>MMR: 1 = only relevance, lower = more variety, when there are more candidates than MaxChunks.</summary>
+        public double MmrLambda { get; set; }
+
+        /// <summary>Look up a meaningful question word that no chosen chunk contains.</summary>
+        public bool ExpandMissingTerms { get; set; }
+
+        /// <summary>At most this many chunks are added that way.</summary>
+        public int ExpandMaxChunks { get; set; }
+
+        /// <summary>A missing word counts only when it holds at least this share of the question's total IDF weight.</summary>
+        public double ExpandMinTermShare { get; set; }
+
+        /// <summary>Neighbour chunks are added only for the best N chunks. 0 = for all (old behaviour).</summary>
+        public int NeighborMaxHits { get; set; }
+
+        /// <summary>
+        /// Cut long runs of sentences with no question word from long chunks. Only chunks that the keyword
+        /// ranking accepted are trimmed (a chunk found only by meaning is never cut).
+        /// </summary>
+        public bool ChunkTrimEnabled { get; set; }
+
+        /// <summary>Only chunks at least this long (characters) are trimmed.</summary>
+        public int ChunkTrimMinChars { get; set; }
+
+        /// <summary>Sentences kept before and after every sentence that has a question word.</summary>
+        public int ChunkTrimContextSentences { get; set; }
+
+        /// <summary>Cut the text that the chunker repeated between two adjacent chunks.</summary>
+        public bool MergeOverlap { get; set; }
+
+        /// <summary>
+        /// Add the "answer only from the documents, as completely as possible" rules to the end of the system
+        /// prompt (the prompt stored in the database is not changed).
+        /// </summary>
+        public bool GroundingRules { get; set; }
+
         public RetrievalOptions()
         {
+            MaxChunks = 10;
+            MaxContextChunks = 14;
+            RerankEnabled = true;
+            DuplicateSimilarity = 0.80;
+            MmrLambda = 0.70;
+            ExpandMissingTerms = true;
+            ExpandMaxChunks = 2;
+            ExpandMinTermShare = 0.15;
+            NeighborMaxHits = 4;
+            ChunkTrimEnabled = true;
+            ChunkTrimMinChars = 700;
+            ChunkTrimContextSentences = 1;
+            MergeOverlap = true;
+            GroundingRules = true;
+
             CandidateCount = 30;
             MinSemanticScore = 0.55;
             SemanticMargin = 0.12;
@@ -96,10 +164,79 @@ namespace AiProjects
             OllamaBaseUrl = "http://127.0.0.1:11434";
         }
 
+        /// <summary>
+        /// "List" questions ("برنامه‌های شبکه یک", "همهٔ شرایط ...") have their answer spread over many
+        /// chunks. When true, such questions get a bigger budget (more chunks, neighbours).
+        /// The chunks themselves are never changed.
+        /// </summary>
+        public bool ListBoost { get; set; } = true;
+
+        /// <summary>
+        /// Returns the options to use for this question: a copy with a bigger budget when the
+        /// question asks for a list / several items, otherwise this same instance.
+        /// </summary>
+        public RetrievalOptions ForQuestion(string question)
+        {
+            if (!ListBoost || !IsListQuestion(question))
+                return this;
+
+            var o = (RetrievalOptions)MemberwiseClone();
+
+            o.MaxChunks = Math.Max(MaxChunks, 16);
+            o.MaxContextChunks = Math.Max(MaxContextChunks, 24);
+            o.NeighborChunks = Math.Max(NeighborChunks, 1);
+            o.NeighborMaxHits = Math.Max(NeighborMaxHits, 6);
+            o.ExpandMaxChunks = Math.Max(ExpandMaxChunks, 3);
+
+            return o;
+        }
+
+        private static readonly string[] ListWords =
+        {
+            "لیست", "فهرست", "همه", "تمام", "تمامی", "موارد", "مراحل", "انواع", "اسامی",
+            "برنامه", "شرایط", "ویژگی", "مزایا", "معایب", "کدام", "چه چیزهایی", "چند",
+            "list", "all", "which", "what are"
+        };
+
+        /// <summary>True when the question probably needs several items (plural words or list words).</summary>
+        public static bool IsListQuestion(string question)
+        {
+            if (string.IsNullOrWhiteSpace(question)) return false;
+
+            string q = question.ToLowerInvariant().Replace('\u200c', ' ');
+
+            foreach (string word in ListWords)
+                if (q.Contains(word)) return true;
+
+            foreach (string token in q.Split(new[] { ' ', '\t', '\r', '\n', '،', '؟', '?', '.', ',' },
+                         StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (token == "ها" || token == "های") return true;
+                if (token.Length >= 5 && (token.EndsWith("ها") || token.EndsWith("های"))) return true;
+            }
+
+            return false;
+        }
+
         public static RetrievalOptions FromConfig()
         {
             var o = new RetrievalOptions();
 
+            o.ListBoost = ReadBool("Retrieval.ListBoost", o.ListBoost);
+            o.MaxChunks = ReadInt("Retrieval.MaxChunks", o.MaxChunks, 1, 50);
+            o.MaxContextChunks = ReadInt("Retrieval.MaxContextChunks", o.MaxContextChunks, 1, 60);
+            o.RerankEnabled = ReadBool("Retrieval.RerankEnabled", o.RerankEnabled);
+            o.DuplicateSimilarity = ReadDouble("Retrieval.DuplicateSimilarity", o.DuplicateSimilarity);
+            o.MmrLambda = ReadDouble("Retrieval.MmrLambda", o.MmrLambda);
+            o.ExpandMissingTerms = ReadBool("Retrieval.ExpandMissingTerms", o.ExpandMissingTerms);
+            o.ExpandMaxChunks = ReadInt("Retrieval.ExpandMaxChunks", o.ExpandMaxChunks, 0, 10);
+            o.ExpandMinTermShare = ReadDouble("Retrieval.ExpandMinTermShare", o.ExpandMinTermShare);
+            o.NeighborMaxHits = ReadInt("Retrieval.NeighborMaxHits", o.NeighborMaxHits, 0, 50);
+            o.ChunkTrimEnabled = ReadBool("Retrieval.ChunkTrimEnabled", o.ChunkTrimEnabled);
+            o.ChunkTrimMinChars = ReadInt("Retrieval.ChunkTrimMinChars", o.ChunkTrimMinChars, 100, 100000);
+            o.ChunkTrimContextSentences = ReadInt("Retrieval.ChunkTrimContextSentences", o.ChunkTrimContextSentences, 0, 10);
+            o.MergeOverlap = ReadBool("Retrieval.MergeOverlap", o.MergeOverlap);
+            o.GroundingRules = ReadBool("Retrieval.GroundingRules", o.GroundingRules);
             o.CandidateCount = ReadInt("Retrieval.CandidateCount", o.CandidateCount, 1, 1000);
             o.MinSemanticScore = ReadDouble("Retrieval.MinSemanticScore", o.MinSemanticScore);
             o.SemanticMargin = ReadDouble("Retrieval.SemanticMargin", o.SemanticMargin);

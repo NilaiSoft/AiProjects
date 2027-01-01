@@ -125,11 +125,23 @@ namespace AiProjects
         /// <summary>Show the answer piece by piece while the model writes it (default: on).</summary>
         public bool StreamAnswer { get; set; }
 
+        /// <summary>Dark colour theme for the chat window (default: off).</summary>
+        public bool DarkTheme { get; set; }
+
+        /// <summary>
+        /// Indexing of a changed file: false = the whole file is indexed again,
+        /// true = only the chunks whose text changed are embedded again.
+        /// (Unchanged files are always skipped.)
+        /// </summary>
+        public bool IndexChangedChunksOnly { get; set; }
+
         public LlmSettings()
         {
             Models = new List<LlmModelEntry>();
             ActiveId = string.Empty;
             StreamAnswer = true;
+            DarkTheme = false;
+            IndexChangedChunksOnly = false;
         }
 
         /// <summary>The model chosen to answer, or null when none is chosen.</summary>
@@ -189,6 +201,34 @@ namespace AiProjects
             return connection;
         }
 
+        /// <summary>Makes one saved model the active one (quick switch; other settings stay as they are).</summary>
+        public static void SaveActiveId(string id)
+        {
+            using (SQLiteConnection connection = OpenConnection())
+            using (var command = new SQLiteCommand(
+                "UPDATE LlmModelSettings SET IsActive = CASE WHEN Id = @id THEN 1 ELSE 0 END;", connection))
+            {
+                command.Parameters.AddWithValue("@id", id ?? string.Empty);
+                command.ExecuteNonQuery();
+            }
+        }
+
+        /// <summary>Reads one on/off general switch (missing = the default).</summary>
+        public static bool ReadGeneralFlag(string key, bool defaultValue)
+        {
+            using (SQLiteConnection connection = OpenConnection())
+            using (var command = new SQLiteCommand(
+                "SELECT SettingValue FROM LlmGeneralSettings WHERE SettingKey = @key;", connection))
+            {
+                command.Parameters.AddWithValue("@key", key);
+                object value = command.ExecuteScalar();
+
+                if (value == null) return defaultValue;
+
+                return Convert.ToString(value) == "1";
+            }
+        }
+
         /// <summary>Loads the saved models; a missing table or unreadable database gives an empty list.</summary>
         public static LlmSettings Load()
         {
@@ -232,6 +272,19 @@ namespace AiProjects
                     // Missing = on; only an explicit "0" switches it off.
                     settings.StreamAnswer = value == null || Convert.ToString(value) != "0";
                 }
+
+                using (SQLiteConnection connection = OpenConnection())
+                using (var command = new SQLiteCommand(
+                    "SELECT SettingValue FROM LlmGeneralSettings WHERE SettingKey = 'DarkTheme';",
+                    connection))
+                {
+                    object value = command.ExecuteScalar();
+
+                    // Missing = off; only an explicit "1" switches it on.
+                    settings.DarkTheme = value != null && Convert.ToString(value) == "1";
+                }
+
+                settings.IndexChangedChunksOnly = ReadGeneralFlag("IndexChangedChunksOnly", false);
             }
             catch (Exception ex)
             {
@@ -281,6 +334,22 @@ namespace AiProjects
                     VALUES ('StreamAnswer', @value);", connection, transaction))
                 {
                     upsert.Parameters.AddWithValue("@value", StreamAnswer ? "1" : "0");
+                    upsert.ExecuteNonQuery();
+                }
+
+                using (var upsert = new SQLiteCommand(@"
+                    INSERT OR REPLACE INTO LlmGeneralSettings (SettingKey, SettingValue)
+                    VALUES ('DarkTheme', @value);", connection, transaction))
+                {
+                    upsert.Parameters.AddWithValue("@value", DarkTheme ? "1" : "0");
+                    upsert.ExecuteNonQuery();
+                }
+
+                using (var upsert = new SQLiteCommand(@"
+                    INSERT OR REPLACE INTO LlmGeneralSettings (SettingKey, SettingValue)
+                    VALUES ('IndexChangedChunksOnly', @value);", connection, transaction))
+                {
+                    upsert.Parameters.AddWithValue("@value", IndexChangedChunksOnly ? "1" : "0");
                     upsert.ExecuteNonQuery();
                 }
 

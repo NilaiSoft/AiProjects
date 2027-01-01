@@ -59,6 +59,9 @@ namespace AiProjects
         public frmMyDocumentChatbot_New()
         {
             InitializeComponent();
+            ApplyVisualPolish();   // visual helpers live in the Designer partial (kept out of InitializeComponent)
+            ApplyTheme(LlmSettings.Load().DarkTheme);
+            LoadModelSwitcher();
             InitializeRagServices();
             flowLayoutPanel1.AutoScroll = true;
             _chatWheelFilter = new ChatWheelMessageFilter(flowLayoutPanel1);
@@ -790,6 +793,20 @@ namespace AiProjects
                 if (history.Count == 0)
                     return question;
 
+                // A long question that names its own subject needs no rewrite: this saves one model
+                // call per question (switch: Retrieval.SkipRewriteForStandalone, default true).
+                string skipRaw = System.Configuration.ConfigurationManager.AppSettings["Retrieval.SkipRewriteForStandalone"];
+                bool skipStandalone = !string.Equals(skipRaw, "false", StringComparison.OrdinalIgnoreCase);
+
+                if (skipStandalone &&
+                    !IsFollowUpLike(question) &&
+                    question.Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Length >= 6)
+                {
+                    System.Diagnostics.Debug.WriteLine("[REWRITE] skipped: question is standalone");
+
+                    return question;
+                }
+
                 var transcript = new StringBuilder();
 
                 foreach (ChatMessage m in history)
@@ -864,6 +881,78 @@ namespace AiProjects
             }
         }
 
+        // =========================================
+        // QUICK MODEL SWITCH (header): Ollama <-> OpenRouter, any saved model
+        // =========================================
+        private bool _loadingModels;
+
+        private void LoadModelSwitcher()
+        {
+            _loadingModels = true;
+
+            try
+            {
+                LlmSettings saved = LlmSettings.Load();
+                LlmModelEntry active = saved.GetActive();
+
+                cmbActiveModel.Items.Clear();
+
+                foreach (LlmModelEntry entry in saved.Models)
+                    cmbActiveModel.Items.Add(entry);
+
+                if (cmbActiveModel.Items.Count == 0)
+                {
+                    cmbActiveModel.Items.Add("Ollama (پیش‌فرض)");
+                    cmbActiveModel.SelectedIndex = 0;
+                    cmbActiveModel.Enabled = false;
+                }
+                else
+                {
+                    cmbActiveModel.Enabled = true;
+
+                    int index = 0;
+
+                    for (int i = 0; i < saved.Models.Count; i++)
+                    {
+                        if (active != null && saved.Models[i].Id == active.Id)
+                        {
+                            index = i;
+                            break;
+                        }
+                    }
+
+                    cmbActiveModel.SelectedIndex = index;
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("LoadModelSwitcher failed: " + ex.Message);
+            }
+            finally
+            {
+                _loadingModels = false;
+            }
+        }
+
+        private void CmbActiveModel_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            if (_loadingModels) return;
+
+            LlmModelEntry chosen = cmbActiveModel.SelectedItem as LlmModelEntry;
+
+            if (chosen == null) return;
+
+            try
+            {
+                // The next question uses this model (a question already running keeps its own).
+                LlmSettings.SaveActiveId(chosen.Id);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "تغییر مدل", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
         private async Task<BotResponse> AskRagWithSourceAsync(string question, Action<string> onAnswerText = null)
         {
             if (string.IsNullOrWhiteSpace(question))
@@ -871,9 +960,12 @@ namespace AiProjects
                 return SimpleBotResponse("لطفاً سؤال خود را وارد کنید.");
             }
 
+            var ragTimer = new RagTimer();
+
             // 0. Follow-up questions ("explain option 2") are rewritten into a standalone
             //    question for the SEARCH only; the model still gets the original question + history.
             string searchQuestion = await BuildStandaloneQuestionAsync(question);
+            ragTimer.Mark("rewrite");
 
             // 1. Create question embedding
             float[] queryEmbedding =
@@ -884,10 +976,12 @@ namespace AiProjects
                 throw new Exception("ساخت Embedding برای سؤال ناموفق بود.");
             }
 
+            ragTimer.Mark("embed-query");
+
             // 2. Search in Qdrant. The question is also translated (Persian <-> English)
             //    and embedded, so documents written in the other language can match too.
             Action<string> ragLog = msg => System.Diagnostics.Debug.WriteLine(msg);
-            RetrievalOptions retrievalOptions = RetrievalOptions.FromConfig();
+            RetrievalOptions retrievalOptions = RetrievalOptions.FromConfig().ForQuestion(searchQuestion);
             var translatedVectors = new List<float[]>();
 
             if (retrievalOptions.CrossLingual)
@@ -920,6 +1014,8 @@ namespace AiProjects
                     options: retrievalOptions,
                     log: ragLog,
                     extraVectors: translatedVectors);
+
+            ragTimer.Mark("search");
 
             // 3. Validate results
             List<KnowledgeChunk> relevantResults =
@@ -996,18 +1092,48 @@ namespace AiProjects
                 throw new Exception("System Prompt خالی است.");
             }
 
+            // The rules "only from the documents, as completely as possible" are added at the END of the
+            // prompt (the stored prompt itself is not changed; switch: Retrieval.GroundingRules).
+            if (retrievalOptions.GroundingRules)
+                systemPrompt = RagPromptRules.Append(systemPrompt);
+
             // 7. Ask Ollama
             //BotResponse answer = await AskOllamaWithRagAsync(
             //    question,
             //    finalContext,
             //    systemPrompt);
 
+            ragTimer.Mark("prepare");
+
+            bool firstTokenSeen = false;
+            Action<string> timedAnswerCallback = onAnswerText == null
+                ? (Action<string>)null
+                : text =>
+                {
+                    if (!firstTokenSeen && !string.IsNullOrEmpty(text))
+                    {
+                        firstTokenSeen = true;
+                        ragTimer.Mark("first-token");
+                    }
+
+                    onAnswerText(text);
+                };
+
             BotResponse answer = await AskOllamaWithRagAsync(
                 question,
                 searchQuestion,
                 finalContext,
                 systemPrompt,
-                onAnswerText);
+                timedAnswerCallback);
+
+            ragTimer.Mark("answer");
+
+            LlmModelEntry loggedModel = LlmSettings.Load().GetActive();
+
+            ragTimer.Write(
+                "context=" + (finalContext ?? string.Empty).Length + " chars, " +
+                "stream=" + (onAnswerText != null) + ", " +
+                "model=" + (loggedModel != null ? loggedModel.Model : "default"));
 
             // 8. Validate response
             if (answer == null ||
@@ -1257,13 +1383,14 @@ namespace AiProjects
                     messages = messages,
                     stream = streamAnswer,
                     format = "json",
+                    keep_alive = LlmChatClient.OllamaKeepAlive,
                     options = new OllamaOptions
                     {
                         temperature = 0.0,
                         top_p = 0.8,
                         top_k = 40,
                         num_predict = 4096,
-                        num_ctx = 16384
+                        num_ctx = LlmChatClient.OllamaNumCtx
                     }
                 };
 
@@ -1586,11 +1713,12 @@ namespace AiProjects
                 {
                     Width = panelWidth,
                     AutoSize = false,
-                    BackColor = Color.AliceBlue,
+                    BackColor = ThemeUserBubble,
                     Margin = new Padding(5, 5, 5, 10),
                     Padding = new Padding(10),
                     Tag = source // lets the "send again" button find its own message
                 };
+                StyleCard(messagePanel, ThemeUserBar);
 
                 RichTextBox messageBox = new RichTextBox
                 {
@@ -1606,12 +1734,12 @@ namespace AiProjects
                     Width = panelWidth - 20
                 };
 
-                messageBox.SelectionColor = Color.DodgerBlue;
+                messageBox.SelectionColor = ThemeAccentText;
                 messageBox.SelectionFont = new Font("Tahoma", 10, FontStyle.Bold);
 
                 messageBox.AppendText("شما:\r\n");
 
-                messageBox.SelectionColor = Color.Black;
+                messageBox.SelectionColor = ThemeText;
                 messageBox.SelectionFont = new Font("Tahoma", 10);
 
                 messageBox.AppendText(message);
@@ -1640,13 +1768,13 @@ namespace AiProjects
 
                 Button btnResarch = CreateResearchButton(message, source);
                 toolTip.SetToolTip(btnResarch, "ارسال دوباره");
-                btnResarch.Location = new Point(10 + btnCopy.Width, messagePanel.ClientSize.Height - btnResarch.Height - 5);
+                btnResarch.Location = new Point(10 + btnCopy.Width + 4, messagePanel.ClientSize.Height - btnResarch.Height - 5);
                 messagePanel.Controls.Add(btnResarch);
                 btnResarch.BringToFront();
 
                 Button btnEdit = CreateEditButton(message);
                 toolTip.SetToolTip(btnEdit, "ویرایش");
-                btnEdit.Location = new Point(10 + btnCopy.Width + btnResarch.Width, messagePanel.ClientSize.Height - btnEdit.Height - 5);
+                btnEdit.Location = new Point(10 + btnCopy.Width + btnResarch.Width + 8, messagePanel.ClientSize.Height - btnEdit.Height - 5);
                 messagePanel.Controls.Add(btnEdit);
                 btnEdit.BringToFront();
 
@@ -1671,8 +1799,8 @@ namespace AiProjects
                 Width = 35,
                 Height = 30,
                 FlatStyle = FlatStyle.Flat,
-                BackColor = Color.White,
-                ForeColor = Color.DimGray,
+                BackColor = ThemeSurface,
+                ForeColor = ThemeMuted,
                 Font = new Font("Segoe UI Emoji", 11),
                 Cursor = Cursors.Hand,
                 TabStop = false,
@@ -1680,7 +1808,7 @@ namespace AiProjects
             };
 
             btnCopy.FlatAppearance.BorderSize = 0;
-            btnCopy.FlatAppearance.MouseOverBackColor = Color.FromArgb(230, 240, 250);
+            btnCopy.FlatAppearance.MouseOverBackColor = ThemeHover;
 
             btnCopy.Click += (sender, e) =>
             {
@@ -1701,6 +1829,7 @@ namespace AiProjects
                 }
             };
 
+            StyleActionButton(btnCopy, "کپی متن");
             return btnCopy;
         }
 
@@ -1712,8 +1841,8 @@ namespace AiProjects
                 Width = 35,
                 Height = 30,
                 FlatStyle = FlatStyle.Flat,
-                BackColor = Color.White,
-                ForeColor = Color.DimGray,
+                BackColor = ThemeSurface,
+                ForeColor = ThemeMuted,
                 Font = new Font("Segoe UI Emoji", 11),
                 Cursor = Cursors.Hand,
                 TabStop = false,
@@ -1722,7 +1851,7 @@ namespace AiProjects
 
             btnResarch.FlatAppearance.BorderSize = 0;
             btnResarch.FlatAppearance.MouseOverBackColor =
-                Color.FromArgb(230, 240, 250);
+                ThemeHover;
 
             btnResarch.Click += async (sender, e) =>
             {
@@ -1754,6 +1883,7 @@ namespace AiProjects
                 }
             };
 
+            StyleActionButton(btnResarch, "جستجوی دوباره و جایگزینی پاسخ");
             return btnResarch;
         }
 
@@ -1765,8 +1895,8 @@ namespace AiProjects
                 Width = 35,
                 Height = 30,
                 FlatStyle = FlatStyle.Flat,
-                BackColor = Color.White,
-                ForeColor = Color.DimGray,
+                BackColor = ThemeSurface,
+                ForeColor = ThemeMuted,
                 Font = new Font("Segoe UI Emoji", 11),
                 Cursor = Cursors.Hand,
                 TabStop = false,
@@ -1775,7 +1905,7 @@ namespace AiProjects
 
             btnResarch.FlatAppearance.BorderSize = 0;
             btnResarch.FlatAppearance.MouseOverBackColor =
-                Color.FromArgb(230, 240, 250);
+                ThemeHover;
 
             btnResarch.Click += async (sender, e) =>
             {
@@ -1796,6 +1926,7 @@ namespace AiProjects
                 }
             };
 
+            StyleActionButton(btnResarch, "ویرایش پیام در کادر ورودی");
             return btnResarch;
         }
         // =========================================
@@ -1886,10 +2017,11 @@ namespace AiProjects
             {
                 Width = panelWidth,
                 Height = 56,
-                BackColor = Color.Honeydew,
+                BackColor = ThemeBotBubble,
                 Margin = new Padding(5, 5, 5, 10),
                 Padding = new Padding(10)
             };
+            StyleCard(_pendingPanel, ThemeBotBar);
 
             Label label = new Label
             {
@@ -2155,10 +2287,10 @@ namespace AiProjects
             {
                 // The text changed earlier than what is shown (rare): redraw it.
                 _liveAnswerBox.Clear();
-                _liveAnswerBox.SelectionColor = Color.ForestGreen;
+                _liveAnswerBox.SelectionColor = ThemeBotAccent;
                 _liveAnswerBox.SelectionFont = new Font("Tahoma", 10, FontStyle.Bold);
                 _liveAnswerBox.AppendText("🤖 AI:\r\n");
-                _liveAnswerBox.SelectionColor = Color.Black;
+                _liveAnswerBox.SelectionColor = ThemeText;
                 _liveAnswerBox.SelectionFont = new Font("Tahoma", 10);
                 _liveAnswerBox.AppendText(fullText);
             }
@@ -2189,10 +2321,11 @@ namespace AiProjects
                 Width = panelWidth,
                 Height = 108,
                 AutoSize = false,
-                BackColor = Color.Honeydew,
+                BackColor = ThemeBotBubble,
                 Margin = new Padding(5, 5, 5, 10),
                 Padding = new Padding(10)
             };
+            StyleCard(_liveAnswerPanel, ThemeBotBar);
 
             _liveAnswerBox = new RichTextBox
             {
@@ -2208,10 +2341,10 @@ namespace AiProjects
                 Height = 40
             };
 
-            _liveAnswerBox.SelectionColor = Color.ForestGreen;
+            _liveAnswerBox.SelectionColor = ThemeBotAccent;
             _liveAnswerBox.SelectionFont = new Font("Tahoma", 10, FontStyle.Bold);
             _liveAnswerBox.AppendText("🤖 AI:\r\n");
-            _liveAnswerBox.SelectionColor = Color.Black;
+            _liveAnswerBox.SelectionColor = ThemeText;
             _liveAnswerBox.SelectionFont = new Font("Tahoma", 10);
 
             _liveAnswerPanel.Controls.Add(_liveAnswerBox);
@@ -2265,10 +2398,11 @@ namespace AiProjects
                 {
                     Width = panelWidth,
                     AutoSize = false,
-                    BackColor = Color.Honeydew,
+                    BackColor = ThemeBotBubble,
                     Margin = new Padding(5, 5, 5, 0),
                     Padding = new Padding(10)
                 };
+                StyleCard(messagePanel, ThemeBotBar);
 
                 // متن پیام
                 RichTextBox messageBox = new RichTextBox
@@ -2285,13 +2419,13 @@ namespace AiProjects
                     Width = panelWidth - 20
                 };
 
-                messageBox.SelectionColor = Color.ForestGreen;
+                messageBox.SelectionColor = ThemeBotAccent;
                 messageBox.SelectionFont =
                     new Font("Tahoma", 10, FontStyle.Bold);
 
                 messageBox.AppendText("🤖 AI:\r\n");
 
-                messageBox.SelectionColor = Color.Black;
+                messageBox.SelectionColor = ThemeText;
                 messageBox.SelectionFont = new Font("Tahoma", 10);
 
                 messageBox.AppendText(message);
@@ -2314,22 +2448,26 @@ namespace AiProjects
                     Width = 90,
                     Height = 28,
                     FlatStyle = FlatStyle.Flat,
-                    BackColor = Color.Honeydew,
+                    BackColor = ThemeBotBubble,
+                    ForeColor = ThemeText,
                     Font = new Font("Tahoma", 9),
                     Cursor = Cursors.Hand
                 };
 
-                btnExpand.FlatAppearance.BorderSize = 0;
+                StyleActionButton(btnExpand, "نمایش یا پنهان‌کردن منابع");
+                btnExpand.ForeColor = ThemeAccentText;
+                btnExpand.Font = new Font("Tahoma", 9, FontStyle.Bold);
 
                 // پنل فرزند منابع
                 Panel sourcePanel = new Panel
                 {
                     Width = panelWidth,
-                    BackColor = Color.WhiteSmoke,
+                    BackColor = ThemeSources,
                     Visible = false,
                     Margin = Padding.Empty,
-                    Padding = new Padding(10)
+                    Padding = new Padding(14, 10, 14, 10)
                 };
+                StyleCard(sourcePanel, ThemeUserBar);
 
                 // ریچ تکست باکس منابع
                 RichTextBox sourceBox = new RichTextBox
@@ -2339,9 +2477,10 @@ namespace AiProjects
                     DetectUrls = true,
                     WordWrap = true,
                     ScrollBars = RichTextBoxScrollBars.None,
-                    BackColor = Color.WhiteSmoke,
+                    BackColor = ThemeSources,
+                    ForeColor = ThemeText,
                     RightToLeft = RightToLeft.Yes,
-                    Font = new Font("Tahoma", 9),
+                    Font = new Font("Tahoma", 9.5F),
                     Dock = DockStyle.Fill,
                 };
 
@@ -2350,14 +2489,18 @@ namespace AiProjects
                 // نمونه منابع
                 // در آینده منابع واقعی را اینجا اضافه کن
                 var sources = source.Split(',').Distinct();
+                int sourceLines = 0;
                 foreach (var src in sources)
                 {
-                    sourceBox.AppendText(src.Trim());
+                    if (string.IsNullOrWhiteSpace(src)) continue;
+                    sourceBox.AppendText("📄  " + src.Trim());
                     sourceBox.AppendText(Environment.NewLine);
+                    sourceLines++;
                 }
 
                 // اندازه پنل فرزند
-                sourcePanel.Height = 100;
+                sourcePanel.Height = Math.Min(220, 28 + Math.Max(1, sourceLines) * 24);
+                if (28 + sourceLines * 24 > 220) sourceBox.ScrollBars = RichTextBoxScrollBars.Vertical;
 
                 // تنظیم ارتفاع پنل والد
                 messagePanel.Height =
@@ -2423,7 +2566,16 @@ namespace AiProjects
                             container.Height = messagePanel.Height;
                         }
 
-                        ScrollChatToBottom();
+                        // Standard behaviour: keep the reader's place; only scroll as much as needed
+                        // so the opened sources are visible (no jump to the end of the chat).
+                        if (sourcePanel.Visible)
+                        {
+                            flowLayoutPanel1.BeginInvoke(new Action(() =>
+                            {
+                                if (!flowLayoutPanel1.IsDisposed)
+                                    flowLayoutPanel1.ScrollControlIntoView(sourcePanel);
+                            }));
+                        }
                     }
                     finally
                     {
@@ -2637,123 +2789,52 @@ namespace AiProjects
             if (e.Index < 0)
                 return;
 
-
             ConversationInfo info = lstChats.Items[e.Index] as ConversationInfo;
-
 
             if (info == null)
                 return;
 
-
             bool selected = (e.State & DrawItemState.Selected) == DrawItemState.Selected;
 
-
-            // =====================================
-            // BACKGROUND
-            // =====================================
-
-            Color backgroundColor;
-
-
-            if (selected)
-            {
-                backgroundColor = Color.FromArgb(225, 238, 252);
-            }
-            else
-            {
-                backgroundColor = Color.FromArgb(245, 246, 248);
-            }
-
-            using (SolidBrush background = new SolidBrush(backgroundColor))
-            {
+            using (SolidBrush background = new SolidBrush(selected ? ThemeSelected : ThemeSidebar))
                 e.Graphics.FillRectangle(background, e.Bounds);
-            }
 
-            // =====================================
-            // BLUE INDICATOR
-            // =====================================
-
+            // Selection bar on the right edge (like the Qdrant collection list).
             if (selected)
             {
-                using (SolidBrush indicator = new SolidBrush(Color.FromArgb(0, 120, 215)))
-                {
-                    e.Graphics.FillRectangle(indicator, e.Bounds.X, e.Bounds.Y, 4, e.Bounds.Height);
-                }
+                using (SolidBrush bar = new SolidBrush(ThemeAccentText))
+                    e.Graphics.FillRectangle(bar, e.Bounds.Right - 4, e.Bounds.Y, 4, e.Bounds.Height);
             }
 
-            // =====================================
-            // CHAT ICON
-            // =====================================
+            using (Pen line = new Pen(ThemeSideLine))
+                e.Graphics.DrawLine(line, e.Bounds.X + 12, e.Bounds.Bottom - 1, e.Bounds.Right - 12, e.Bounds.Bottom - 1);
 
-            string icon = "💬";
+            using (Font iconFont = new Font("Segoe UI Emoji", 13F))
+            using (SolidBrush iconBrush = new SolidBrush(selected ? ThemeAccentText : ThemeSideSub))
+                e.Graphics.DrawString("💬", iconFont, iconBrush, e.Bounds.X + 12, e.Bounds.Y + 14);
 
-            using (Font iconFont = new Font("Segoe UI Emoji", 14F))
+            string title = string.IsNullOrWhiteSpace(info.Title) ? "گفتگوی جدید" : info.Title;
+
+            DateTime stamp = info.UpdatedAt != default(DateTime) ? info.UpdatedAt : info.CreatedAt;
+            string sub = stamp == default(DateTime)
+                ? string.Empty
+                : stamp.ToString("yyyy-MM-dd   HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+
+            Rectangle titleRect = new Rectangle(e.Bounds.X + 46, e.Bounds.Y + 8, e.Bounds.Width - 64, 24);
+            Rectangle subRect = new Rectangle(e.Bounds.X + 46, e.Bounds.Y + 32, e.Bounds.Width - 64, 18);
+
+            const TextFormatFlags flags =
+                TextFormatFlags.Right | TextFormatFlags.RightToLeft |
+                TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine;
+
+            using (Font titleFont = new Font("Tahoma", 9.75F, FontStyle.Bold))
+                TextRenderer.DrawText(e.Graphics, title, titleFont, titleRect, ThemeSideText, flags);
+
+            if (sub.Length > 0)
             {
-                e.Graphics.DrawString(icon, iconFont, Brushes.Gray, e.Bounds.X + 12, e.Bounds.Y + 14);
+                using (Font subFont = new Font("Tahoma", 8.25F))
+                    TextRenderer.DrawText(e.Graphics, sub, subFont, subRect, ThemeSideSub, flags);
             }
-
-            // =====================================
-            // TITLE
-            // =====================================
-
-            string title = info.Title;
-
-            if (
-                string.IsNullOrWhiteSpace(title))
-            {
-                title = "گفتگوی جدید";
-            }
-
-            Rectangle textRectangle =
-                new Rectangle(e.Bounds.X + 48, e.Bounds.Y + 8, e.Bounds.Width - 58, 35);
-
-
-            Color textColor;
-
-
-            if (selected)
-            {
-                textColor = Color.FromArgb(0, 80, 150);
-            }
-            else
-            {
-                textColor = Color.FromArgb(50, 50, 50);
-            }
-
-
-            using (Font titleFont = new Font("Tahoma", 9.5F, FontStyle.Bold))
-            using (SolidBrush textBrush = new SolidBrush(textColor))
-            {
-                e.Graphics.DrawString(
-                    title,
-                    titleFont,
-                    textBrush,
-                    textRectangle);
-            }
-
-
-            // =====================================
-            // SEPARATOR
-            // =====================================
-
-            using (
-                Pen separator =
-                    new Pen(Color.FromArgb(230, 231, 233)))
-            {
-                e.Graphics.DrawLine(
-                    separator,
-                    e.Bounds.X + 10,
-                    e.Bounds.Bottom - 1,
-                    e.Bounds.Right - 10,
-                    e.Bounds.Bottom - 1);
-            }
-
-
-            // =====================================
-            // FOCUS
-            // =====================================
-
-            e.DrawFocusRectangle();
         }
 
 
@@ -2901,6 +2982,10 @@ namespace AiProjects
                     return;
                 }
 
+                // Unchanged files are skipped; hold Shift while clicking to index them anyway.
+                bool forceIndex = (Control.ModifierKeys & Keys.Shift) == Keys.Shift;
+                _indexer.ResetStats();
+
                 BtnRebuildVectors.Enabled = false;
                 int processedFiles = 0;
                 try
@@ -2919,7 +3004,7 @@ namespace AiProjects
 
                         lblStatus.Refresh();
 
-                        int count = await _indexer.IndexFileAsync(file);
+                        int count = await _indexer.IndexFileAsync(file, forceIndex);
 
                         processedFiles++;
                         lblStatus.Text = "● در حال Index کردن: "
@@ -2936,7 +3021,13 @@ namespace AiProjects
                     MessageBox.Show(Owner == null ? this : Owner,
                         "ایندکس با موفقیت انجام شد.\n\n" +
                         "تعداد فایل‌ها: " + dialog.FileNames.Length + "\n" +
-                        "تعداد قطعات ذخیره‌شده: " + totalChunks,
+                        "فایل‌های بدون تغییر (رد شد): " + _indexer.SkippedFiles + "\n" +
+                        "قطعات جدید امبد‌شده: " + _indexer.EmbeddedChunks +
+                        (_indexer.ReusedChunks > 0 ? "  |  قطعات بازاستفاده‌شده: " + _indexer.ReusedChunks : "") + "\n" +
+                        "تعداد قطعات ذخیره‌شده: " + totalChunks +
+                        (_indexer.SkippedFiles == dialog.FileNames.Length
+                            ? "\n\nهمهٔ فایل‌ها بدون تغییر بودند. برای ایندکس اجباری هنگام کلیک Shift را نگه دارید."
+                            : string.Empty),
                         "Index Completed",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Information);
@@ -3602,8 +3693,26 @@ namespace AiProjects
 
         private void btnLlmSettings_Click(object sender, EventArgs e)
         {
+            DialogResult settingsResult;
+
             using (var f = new frmLlmSettings())
-                f.ShowDialog(this);
+                settingsResult = f.ShowDialog(this);
+
+            LoadModelSwitcher();
+
+            if (settingsResult == DialogResult.OK)
+            {
+                bool dark = LlmSettings.Load().DarkTheme;
+
+                if (dark != ThemeIsDark)
+                {
+                    ApplyTheme(dark);
+
+                    // Rebuild the open chat so its bubbles use the new colours (only when idle).
+                    if (_currentChat != null && btnSend.Enabled)
+                        OpenChat(_currentChat.Id);
+                }
+            }
         }
     }
 }

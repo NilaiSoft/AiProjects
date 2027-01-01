@@ -318,10 +318,8 @@ namespace AiProjects
 
             // 2) Keyword candidates with their own gate
             List<KnowledgeChunk> allChunks = await ScrollAllAsync();
-            List<KnowledgeChunk> keyword = Bm25Ranker
-                .RankDetailed(query, allChunks, options, log)
-                .Select(h => h.Chunk)
-                .ToList();
+            List<Bm25Hit> keywordHits = Bm25Ranker.RankDetailed(query, allChunks, options, log);
+            List<KnowledgeChunk> keyword = keywordHits.Select(h => h.Chunk).ToList();
 
             // 3) Weighted RRF (ordering only)
             const int rrfK = 60;
@@ -349,6 +347,31 @@ namespace AiProjects
                 .Select(x => lookup[x.Key])
                 .ToList();
 
+            int candidateChars = rankedChunks.Sum(c => (c.Content ?? string.Empty).Length);
+            int candidateCount = rankedChunks.Count;
+
+            // 3b) Rerank by evidence, drop near-duplicates, and choose by relevance up to a ceiling
+            //     (the number of chunks is not a fixed top-K; "limit" is only the lower bound of the ceiling).
+            RetrievalRefiner.TermStats termStats = RetrievalRefiner.BuildTermStats(query, allChunks, options);
+
+            var cosineById = new Dictionary<string, double>();
+
+            foreach (KnowledgeChunk c in dense)
+                if (c != null && c.Id != null) cosineById[c.Id] = c.SimilarityScore;
+
+            var keywordById = new Dictionary<string, Bm25Hit>();
+
+            foreach (Bm25Hit h in keywordHits)
+                if (h.Chunk != null && h.Chunk.Id != null) keywordById[h.Chunk.Id] = h;
+
+            int ceiling = Math.Max(limit, options.MaxChunks);
+            Dictionary<string, double> rerankScores;
+
+            rankedChunks = RetrievalRefiner.Rerank(
+                rankedChunks, cosineById, keywordById, termStats, options, ceiling, log, out rerankScores);
+
+            limit = ceiling;
+
             // The best chunk of every file comes first, so one long file cannot crowd the
             // others out of the limit; the rest of the places go by rank.
             var picked = new List<KnowledgeChunk>();
@@ -374,7 +397,7 @@ namespace AiProjects
             //    two chunks. allChunks is already loaded for BM25, so this costs no extra call.
             if (options.NeighborChunks > 0 && final.Count > 0)
             {
-                const int hardCap = 12;
+                int hardCap = Math.Max(options.MaxContextChunks, final.Count);
 
                 var withNeighbors = new List<KnowledgeChunk>();
                 var seen = new HashSet<string>();
@@ -386,7 +409,19 @@ namespace AiProjects
 
                 int added = 0;
 
-                foreach (KnowledgeChunk c in final)
+                // Neighbours only for the strongest hits (NeighborMaxHits, 0 = all): the weaker ones are
+                // less likely to need their surroundings, and each neighbour costs tokens.
+                IEnumerable<KnowledgeChunk> neighborSources = final;
+
+                if (options.NeighborMaxHits > 0)
+                {
+                    neighborSources = final
+                        .OrderByDescending(c => rerankScores.ContainsKey(c.Id) ? rerankScores[c.Id] : 0)
+                        .Take(options.NeighborMaxHits)
+                        .ToList();
+                }
+
+                foreach (KnowledgeChunk c in neighborSources)
                 {
                     for (int delta = -options.NeighborChunks; delta <= options.NeighborChunks; delta++)
                     {
@@ -416,6 +451,75 @@ namespace AiProjects
                     .OrderBy(g => withNeighbors.IndexOf(g.First()))
                     .SelectMany(g => g.OrderBy(x => x.ChunkIndex))
                     .ToList();
+            }
+
+            if (final.Count > 0)
+            {
+                var mainIds = new HashSet<string>(picked.Select(c => c.Id));
+
+                // 5) Completeness: a meaningful question word that no chosen chunk contains.
+                List<KnowledgeChunk> expanded =
+                    RetrievalRefiner.ExpandMissingTerms(final, allChunks, termStats, options, log);
+
+                foreach (KnowledgeChunk c in expanded)
+                {
+                    mainIds.Add(c.Id);
+                    final.Add(c);
+                }
+
+                if (expanded.Count > 0)
+                {
+                    final = final
+                        .GroupBy(x => x.FileName ?? string.Empty)
+                        .OrderBy(g => final.IndexOf(g.First()))
+                        .SelectMany(g => g.OrderBy(x => x.ChunkIndex))
+                        .ToList();
+                }
+
+                int charsBeforeTrim = final.Sum(c => (c.Content ?? string.Empty).Length);
+
+                // 6) Trim the chosen (not neighbour) chunks: long runs of sentences with no question word go.
+                //    Only chunks that the KEYWORD ranking also accepted are trimmed: for them the question's own
+                //    words are really in the text, so "no question word" does mean "not about the question". A chunk
+                //    found only by meaning (different words, same idea) is never cut.
+                //    Chunks are copied, so the stored chunk is never changed.
+                for (int i = 0; i < final.Count; i++)
+                {
+                    if (!mainIds.Contains(final[i].Id) || !keywordById.ContainsKey(final[i].Id)) continue;
+
+                    string trimmed = RetrievalRefiner.TrimToRelevant(final[i].Content, termStats, options);
+
+                    if (!ReferenceEquals(trimmed, final[i].Content) && trimmed != final[i].Content)
+                    {
+                        if (log != null)
+                            log("[REFINE] trim " + final[i].FileName + "#" + final[i].ChunkIndex + ": " +
+                                final[i].Content.Length + " -> " + trimmed.Length + " chars");
+
+                        final[i] = RetrievalRefiner.CopyWithContent(final[i], trimmed);
+                    }
+                }
+
+                // 7) Text repeated between two adjacent chunks is cut once.
+                final = RetrievalRefiner.MergeOverlap(final, options, log);
+
+                int finalChars = final.Sum(c => (c.Content ?? string.Empty).Length);
+
+                if (log != null)
+                {
+                    log("[CONTEXT] candidates " + candidateCount + " chunk(s) / " + candidateChars + " chars" +
+                        " -> final " + final.Count + " chunk(s) / " + finalChars + " chars" +
+                        " (~" + RetrievalRefiner.EstimateTokens(finalChars) + " tokens; before trim/overlap " +
+                        charsBeforeTrim + " chars)");
+
+                    foreach (KnowledgeChunk c in final)
+                    {
+                        double rr;
+                        rerankScores.TryGetValue(c.Id, out rr);
+
+                        log("[CONTEXT]   " + c.FileName + "#" + c.ChunkIndex + " rerank=" +
+                            rr.ToString("0.00", CultureInfo.InvariantCulture) + " chars=" + (c.Content ?? string.Empty).Length);
+                    }
+                }
             }
 
             if (log != null)
@@ -573,6 +677,56 @@ namespace AiProjects
             await DeleteStaleBatchChunksAsync(
                 batchId,
                 chunks);
+        }
+
+        /// <summary>Number of points stored for one file (batch).</summary>
+        public async Task<int> CountByBatchAsync(string batchId)
+        {
+            var body = new
+            {
+                exact = true,
+                filter = new
+                {
+                    must = new[]
+                    {
+                        new { key = "batch_id", match = new { value = batchId } }
+                    }
+                }
+            };
+
+            string text = await SendJsonAsync(
+                HttpMethod.Post,
+                "/collections/" + CollectionName + "/points/count",
+                body);
+
+            var root = _serializer.DeserializeObject(text) as Dictionary<string, object>;
+            var result = root != null && root.ContainsKey("result") ? root["result"] as Dictionary<string, object> : null;
+
+            if (result == null || !result.ContainsKey("count")) return -1;
+
+            return Convert.ToInt32(result["count"], CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>Changes the chunk_index payload of existing points (their text and vector stay).</summary>
+        public async Task SetChunkIndexAsync(List<string> pointIds, int chunkIndex)
+        {
+            if (pointIds == null || pointIds.Count == 0) return;
+
+            await SendJsonAsync(
+                HttpMethod.Post,
+                "/collections/" + CollectionName + "/points/payload?wait=true",
+                new { payload = new { chunk_index = chunkIndex }, points = pointIds });
+        }
+
+        /// <summary>Deletes every point of the file except the ones in keepIds (leftovers and orphans).</summary>
+        public async Task DeleteBatchExceptAsync(string batchId, List<string> keepIds)
+        {
+            var keep = new List<KnowledgeChunk>();
+
+            foreach (string id in keepIds)
+                keep.Add(new KnowledgeChunk { Id = id });
+
+            await DeleteStaleBatchChunksAsync(batchId, keep);
         }
 
         private async Task DeleteStaleBatchChunksAsync(string batchId, List<KnowledgeChunk> newChunks)
