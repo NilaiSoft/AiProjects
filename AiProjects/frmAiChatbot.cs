@@ -291,15 +291,24 @@ namespace AiProjects
         }
 
 
-        private async void TxtMessage_KeyDown(
-            object sender,
-            KeyEventArgs e)
+        private async void TxtMessage_KeyDown(object sender, KeyEventArgs e)
         {
-            if (e.KeyCode == Keys.Enter)
+            if (e.Shift && e.KeyCode == Keys.Enter)
+            {
+                // اضافه کردن خط جدید در محل کرسر
+                int selectionIndex = txtMessage.SelectionStart;
+                txtMessage.Text = txtMessage.Text.Insert(selectionIndex, Environment.NewLine);
+                txtMessage.SelectionStart = selectionIndex + Environment.NewLine.Length;
+
+                // جلوگیری از صدای بوق و پردازش پیش‌فرض دکمه Enter
+                e.SuppressKeyPress = true;
+            }
+            else if (e.KeyCode == Keys.Enter)
             {
                 e.SuppressKeyPress = true;
-
-                await SendMessageAsync();
+                //string text = txtMessage.Text.Trim();
+                //await SendMessageAsync(text);
+                BtnSend_Click(e, null);
             }
         }
 
@@ -639,7 +648,7 @@ namespace AiProjects
 
             rtbChat.AppendText(
                 "🤖 Ai:\r\n");
-                //"🤖 Ollama:\r\n");
+            //"🤖 Ollama:\r\n");
 
 
             rtbChat.SelectionColor =
