@@ -722,7 +722,7 @@ namespace AiProjects
             // The box reports the real height of its wrapped text.
             box.ContentsResized += (s, e) =>
             {
-                box.Height = Math.Max(30, e.NewRectangle.Height + 6);
+                //box.Height = Math.Max(30, e.NewRectangle.Height + 6);
                 card.Height = box.Height + 52;
             };
 

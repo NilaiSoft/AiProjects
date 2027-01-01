@@ -285,6 +285,12 @@ namespace AiProjects.Database
                     MenuIds = 24,
                     UserId = 1,
                     IsAllowed=true
+                },new UserMenuModel()
+                {
+                    Id = 25,
+                    MenuIds = 25,
+                    UserId = 1,
+                    IsAllowed=true
                 }
             });
 

@@ -69,11 +69,12 @@ namespace AiProjects
         {
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(frmRoleAssistant));
             this.pnlHeader = new System.Windows.Forms.Panel();
+            this.cmbActiveModel = new System.Windows.Forms.ComboBox();
             this.lblTitle = new System.Windows.Forms.Label();
             this.lblStatus = new System.Windows.Forms.Label();
             this.pnlSidebar = new System.Windows.Forms.Panel();
-            this.btnLlmSettings = new System.Windows.Forms.Button();
             this.lstChats = new System.Windows.Forms.ListBox();
+            this.btnLlmSettings = new System.Windows.Forms.Button();
             this.panel1 = new System.Windows.Forms.Panel();
             this.lblChats = new System.Windows.Forms.Label();
             this.btnNewChat = new System.Windows.Forms.Button();
@@ -81,20 +82,19 @@ namespace AiProjects
             this.btnDeleteChat = new System.Windows.Forms.Button();
             this.pnlChat = new System.Windows.Forms.Panel();
             this.flowLayoutPanel1 = new System.Windows.Forms.FlowLayoutPanel();
+            this.pnlRole = new System.Windows.Forms.Panel();
+            this.lblRoleHint = new System.Windows.Forms.Label();
+            this.cmbRole = new System.Windows.Forms.ComboBox();
+            this.lblRole = new System.Windows.Forms.Label();
             this.pnlBottom = new System.Windows.Forms.Panel();
             this.pnlComposer = new System.Windows.Forms.Panel();
-            this.cmbActiveModel = new System.Windows.Forms.ComboBox();
             this.txtMessage = new System.Windows.Forms.TextBox();
             this.btnSend = new System.Windows.Forms.Button();
-            this.pnlRole = new System.Windows.Forms.Panel();
-            this.lblRole = new System.Windows.Forms.Label();
-            this.cmbRole = new System.Windows.Forms.ComboBox();
-            this.lblRoleHint = new System.Windows.Forms.Label();
-            this.pnlRole.SuspendLayout();
             this.pnlHeader.SuspendLayout();
             this.pnlSidebar.SuspendLayout();
             this.panel1.SuspendLayout();
             this.pnlChat.SuspendLayout();
+            this.pnlRole.SuspendLayout();
             this.pnlBottom.SuspendLayout();
             this.pnlComposer.SuspendLayout();
             this.SuspendLayout();
@@ -116,7 +116,7 @@ namespace AiProjects
             // cmbActiveModel
             // 
             this.cmbActiveModel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.cmbActiveModel.BackColor = System.Drawing.Color.FromArgb(48, 51, 58);
+            this.cmbActiveModel.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(48)))), ((int)(((byte)(51)))), ((int)(((byte)(58)))));
             this.cmbActiveModel.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.cmbActiveModel.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.cmbActiveModel.Font = new System.Drawing.Font("Segoe UI", 10F);
@@ -125,7 +125,7 @@ namespace AiProjects
             this.cmbActiveModel.Location = new System.Drawing.Point(1120, 22);
             this.cmbActiveModel.Name = "cmbActiveModel";
             this.cmbActiveModel.RightToLeft = System.Windows.Forms.RightToLeft.No;
-            this.cmbActiveModel.Size = new System.Drawing.Size(320, 25);
+            this.cmbActiveModel.Size = new System.Drawing.Size(320, 31);
             this.cmbActiveModel.TabIndex = 5;
             this.cmbActiveModel.SelectedIndexChanged += new System.EventHandler(this.CmbActiveModel_SelectedIndexChanged);
             // 
@@ -137,7 +137,7 @@ namespace AiProjects
             this.lblTitle.Location = new System.Drawing.Point(27, 12);
             this.lblTitle.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.lblTitle.Name = "lblTitle";
-            this.lblTitle.Size = new System.Drawing.Size(144, 29);
+            this.lblTitle.Size = new System.Drawing.Size(188, 32);
             this.lblTitle.TabIndex = 0;
             this.lblTitle.Text = "دستیار نقش‌آفرین";
             // 
@@ -149,49 +149,29 @@ namespace AiProjects
             this.lblStatus.Location = new System.Drawing.Point(29, 49);
             this.lblStatus.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.lblStatus.Name = "lblStatus";
-            this.lblStatus.Size = new System.Drawing.Size(28, 17);
+            this.lblStatus.Size = new System.Drawing.Size(42, 20);
             this.lblStatus.TabIndex = 1;
             this.lblStatus.Text = "آماده";
             // 
             // pnlSidebar
             // 
-            this.pnlSidebar.BackColor = System.Drawing.Color.FromArgb(20, 29, 53);
+            this.pnlSidebar.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(20)))), ((int)(((byte)(29)))), ((int)(((byte)(53)))));
             this.pnlSidebar.Controls.Add(this.lstChats);
             this.pnlSidebar.Controls.Add(this.btnLlmSettings);
             this.pnlSidebar.Controls.Add(this.panel1);
             this.pnlSidebar.Controls.Add(this.btnManageRoles);
             this.pnlSidebar.Controls.Add(this.btnDeleteChat);
             this.pnlSidebar.Dock = System.Windows.Forms.DockStyle.Right;
-            this.pnlSidebar.Location = new System.Drawing.Point(0, 80);
+            this.pnlSidebar.Location = new System.Drawing.Point(1134, 80);
             this.pnlSidebar.Margin = new System.Windows.Forms.Padding(4);
             this.pnlSidebar.Name = "pnlSidebar";
             this.pnlSidebar.Padding = new System.Windows.Forms.Padding(10, 0, 10, 10);
             this.pnlSidebar.Size = new System.Drawing.Size(333, 782);
             this.pnlSidebar.TabIndex = 1;
             // 
-            // btnLlmSettings
-            // 
-            this.btnLlmSettings.BackColor = System.Drawing.Color.FromArgb(28, 39, 68);
-            this.btnLlmSettings.Dock = System.Windows.Forms.DockStyle.Bottom;
-            this.btnLlmSettings.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnLlmSettings.ForeColor = System.Drawing.Color.FromArgb(226, 232, 245);
-            this.btnLlmSettings.FlatAppearance.BorderSize = 1;
-            this.btnLlmSettings.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(45, 58, 95);
-            this.btnLlmSettings.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(38, 54, 98);
-            this.btnLlmSettings.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.btnLlmSettings.Font = new System.Drawing.Font("Segoe UI", 9.5F);
-            this.btnLlmSettings.Location = new System.Drawing.Point(0, 653);
-            this.btnLlmSettings.Margin = new System.Windows.Forms.Padding(4);
-            this.btnLlmSettings.Name = "btnLlmSettings";
-            this.btnLlmSettings.Size = new System.Drawing.Size(333, 43);
-            this.btnLlmSettings.TabIndex = 5;
-            this.btnLlmSettings.Text = "تنظیم مدل زبانی";
-            this.btnLlmSettings.UseVisualStyleBackColor = false;
-            this.btnLlmSettings.Click += new System.EventHandler(this.btnLlmSettings_Click);
-            // 
             // lstChats
             // 
-            this.lstChats.BackColor = System.Drawing.Color.FromArgb(20, 29, 53);
+            this.lstChats.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(20)))), ((int)(((byte)(29)))), ((int)(((byte)(53)))));
             this.lstChats.BorderStyle = System.Windows.Forms.BorderStyle.None;
             this.lstChats.DisplayMember = "Title";
             this.lstChats.Dock = System.Windows.Forms.DockStyle.Fill;
@@ -200,25 +180,44 @@ namespace AiProjects
             this.lstChats.ForeColor = System.Drawing.Color.White;
             this.lstChats.IntegralHeight = false;
             this.lstChats.ItemHeight = 56;
-            this.lstChats.Location = new System.Drawing.Point(0, 112);
+            this.lstChats.Location = new System.Drawing.Point(10, 112);
             this.lstChats.Margin = new System.Windows.Forms.Padding(4);
             this.lstChats.Name = "lstChats";
-            this.lstChats.Size = new System.Drawing.Size(333, 571);
+            this.lstChats.Size = new System.Drawing.Size(313, 531);
             this.lstChats.TabIndex = 2;
             this.lstChats.DrawItem += new System.Windows.Forms.DrawItemEventHandler(this.LstChats_DrawItem);
             this.lstChats.SelectedIndexChanged += new System.EventHandler(this.LstChats_SelectedIndexChanged);
             this.lstChats.DoubleClick += new System.EventHandler(this.LstChats_DoubleClick);
+            // 
+            // btnLlmSettings
+            // 
+            this.btnLlmSettings.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(39)))), ((int)(((byte)(68)))));
+            this.btnLlmSettings.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnLlmSettings.Dock = System.Windows.Forms.DockStyle.Bottom;
+            this.btnLlmSettings.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(45)))), ((int)(((byte)(58)))), ((int)(((byte)(95)))));
+            this.btnLlmSettings.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(38)))), ((int)(((byte)(54)))), ((int)(((byte)(98)))));
+            this.btnLlmSettings.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnLlmSettings.Font = new System.Drawing.Font("Segoe UI", 9.5F);
+            this.btnLlmSettings.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(226)))), ((int)(((byte)(232)))), ((int)(((byte)(245)))));
+            this.btnLlmSettings.Location = new System.Drawing.Point(10, 643);
+            this.btnLlmSettings.Margin = new System.Windows.Forms.Padding(4);
+            this.btnLlmSettings.Name = "btnLlmSettings";
+            this.btnLlmSettings.Size = new System.Drawing.Size(313, 43);
+            this.btnLlmSettings.TabIndex = 5;
+            this.btnLlmSettings.Text = "تنظیم مدل زبانی";
+            this.btnLlmSettings.UseVisualStyleBackColor = false;
+            this.btnLlmSettings.Click += new System.EventHandler(this.btnLlmSettings_Click);
             // 
             // panel1
             // 
             this.panel1.Controls.Add(this.lblChats);
             this.panel1.Controls.Add(this.btnNewChat);
             this.panel1.Dock = System.Windows.Forms.DockStyle.Top;
-            this.panel1.Location = new System.Drawing.Point(0, 0);
+            this.panel1.Location = new System.Drawing.Point(10, 0);
             this.panel1.Margin = new System.Windows.Forms.Padding(4);
             this.panel1.Name = "panel1";
             this.panel1.Padding = new System.Windows.Forms.Padding(0, 16, 0, 14);
-            this.panel1.Size = new System.Drawing.Size(333, 112);
+            this.panel1.Size = new System.Drawing.Size(313, 112);
             this.panel1.TabIndex = 2;
             // 
             // lblChats
@@ -227,28 +226,28 @@ namespace AiProjects
             this.lblChats.Dock = System.Windows.Forms.DockStyle.Top;
             this.lblChats.Font = new System.Drawing.Font("Segoe UI", 11F, System.Drawing.FontStyle.Bold);
             this.lblChats.ForeColor = System.Drawing.Color.White;
-            this.lblChats.Padding = new System.Windows.Forms.Padding(2, 0, 2, 0);
-            this.lblChats.Location = new System.Drawing.Point(0, 0);
+            this.lblChats.Location = new System.Drawing.Point(0, 16);
             this.lblChats.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.lblChats.Name = "lblChats";
-            this.lblChats.Size = new System.Drawing.Size(82, 23);
+            this.lblChats.Padding = new System.Windows.Forms.Padding(2, 0, 2, 0);
+            this.lblChats.Size = new System.Drawing.Size(80, 25);
             this.lblChats.TabIndex = 0;
             this.lblChats.Text = "گفتگوها";
             // 
             // btnNewChat
             // 
-            this.btnNewChat.BackColor = System.Drawing.Color.FromArgb(0, 120, 215);
+            this.btnNewChat.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(120)))), ((int)(((byte)(215)))));
             this.btnNewChat.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.btnNewChat.FlatAppearance.BorderSize = 0;
-            this.btnNewChat.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(0, 99, 177);
-            this.btnNewChat.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
             this.btnNewChat.Dock = System.Windows.Forms.DockStyle.Bottom;
+            this.btnNewChat.FlatAppearance.BorderSize = 0;
+            this.btnNewChat.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(99)))), ((int)(((byte)(177)))));
             this.btnNewChat.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnNewChat.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
             this.btnNewChat.ForeColor = System.Drawing.Color.White;
-            this.btnNewChat.Location = new System.Drawing.Point(0, 33);
+            this.btnNewChat.Location = new System.Drawing.Point(0, 59);
             this.btnNewChat.Margin = new System.Windows.Forms.Padding(4);
             this.btnNewChat.Name = "btnNewChat";
-            this.btnNewChat.Size = new System.Drawing.Size(333, 39);
+            this.btnNewChat.Size = new System.Drawing.Size(313, 39);
             this.btnNewChat.TabIndex = 1;
             this.btnNewChat.Text = "+ گفتگوی جدید";
             this.btnNewChat.UseVisualStyleBackColor = false;
@@ -256,19 +255,18 @@ namespace AiProjects
             // 
             // btnManageRoles
             // 
-            this.btnManageRoles.BackColor = System.Drawing.Color.FromArgb(28, 39, 68);
-            this.btnManageRoles.Dock = System.Windows.Forms.DockStyle.Bottom;
-            this.btnManageRoles.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnManageRoles.ForeColor = System.Drawing.Color.FromArgb(74, 222, 128);
-            this.btnManageRoles.FlatAppearance.BorderSize = 1;
-            this.btnManageRoles.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(45, 58, 95);
-            this.btnManageRoles.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(38, 54, 98);
+            this.btnManageRoles.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(39)))), ((int)(((byte)(68)))));
             this.btnManageRoles.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnManageRoles.Dock = System.Windows.Forms.DockStyle.Bottom;
+            this.btnManageRoles.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(45)))), ((int)(((byte)(58)))), ((int)(((byte)(95)))));
+            this.btnManageRoles.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(38)))), ((int)(((byte)(54)))), ((int)(((byte)(98)))));
+            this.btnManageRoles.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnManageRoles.Font = new System.Drawing.Font("Segoe UI", 9.5F);
-            this.btnManageRoles.Location = new System.Drawing.Point(0, 696);
+            this.btnManageRoles.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(74)))), ((int)(((byte)(222)))), ((int)(((byte)(128)))));
+            this.btnManageRoles.Location = new System.Drawing.Point(10, 686);
             this.btnManageRoles.Margin = new System.Windows.Forms.Padding(4);
             this.btnManageRoles.Name = "btnManageRoles";
-            this.btnManageRoles.Size = new System.Drawing.Size(333, 43);
+            this.btnManageRoles.Size = new System.Drawing.Size(313, 43);
             this.btnManageRoles.TabIndex = 4;
             this.btnManageRoles.Text = "مدیریت نقش‌ها";
             this.btnManageRoles.UseVisualStyleBackColor = false;
@@ -276,19 +274,18 @@ namespace AiProjects
             // 
             // btnDeleteChat
             // 
-            this.btnDeleteChat.BackColor = System.Drawing.Color.FromArgb(28, 39, 68);
-            this.btnDeleteChat.Dock = System.Windows.Forms.DockStyle.Bottom;
-            this.btnDeleteChat.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnDeleteChat.ForeColor = System.Drawing.Color.FromArgb(251, 113, 133);
-            this.btnDeleteChat.FlatAppearance.BorderSize = 1;
-            this.btnDeleteChat.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(45, 58, 95);
-            this.btnDeleteChat.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(253, 236, 238);
+            this.btnDeleteChat.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(28)))), ((int)(((byte)(39)))), ((int)(((byte)(68)))));
             this.btnDeleteChat.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnDeleteChat.Dock = System.Windows.Forms.DockStyle.Bottom;
+            this.btnDeleteChat.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(45)))), ((int)(((byte)(58)))), ((int)(((byte)(95)))));
+            this.btnDeleteChat.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(253)))), ((int)(((byte)(236)))), ((int)(((byte)(238)))));
+            this.btnDeleteChat.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnDeleteChat.Font = new System.Drawing.Font("Segoe UI", 9.5F);
-            this.btnDeleteChat.Location = new System.Drawing.Point(0, 739);
+            this.btnDeleteChat.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(251)))), ((int)(((byte)(113)))), ((int)(((byte)(133)))));
+            this.btnDeleteChat.Location = new System.Drawing.Point(10, 729);
             this.btnDeleteChat.Margin = new System.Windows.Forms.Padding(4);
             this.btnDeleteChat.Name = "btnDeleteChat";
-            this.btnDeleteChat.Size = new System.Drawing.Size(333, 43);
+            this.btnDeleteChat.Size = new System.Drawing.Size(313, 43);
             this.btnDeleteChat.TabIndex = 3;
             this.btnDeleteChat.Text = "حذف گفتگو";
             this.btnDeleteChat.UseVisualStyleBackColor = false;
@@ -296,12 +293,12 @@ namespace AiProjects
             // 
             // pnlChat
             // 
-            this.pnlChat.BackColor = System.Drawing.Color.FromArgb(243, 245, 249);
+            this.pnlChat.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(243)))), ((int)(((byte)(245)))), ((int)(((byte)(249)))));
             this.pnlChat.Controls.Add(this.flowLayoutPanel1);
             this.pnlChat.Controls.Add(this.pnlRole);
             this.pnlChat.Controls.Add(this.pnlBottom);
             this.pnlChat.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.pnlChat.Location = new System.Drawing.Point(333, 80);
+            this.pnlChat.Location = new System.Drawing.Point(0, 80);
             this.pnlChat.Margin = new System.Windows.Forms.Padding(4);
             this.pnlChat.Name = "pnlChat";
             this.pnlChat.Size = new System.Drawing.Size(1134, 782);
@@ -310,37 +307,39 @@ namespace AiProjects
             // flowLayoutPanel1
             // 
             this.flowLayoutPanel1.AutoScroll = true;
-            this.flowLayoutPanel1.BackColor = System.Drawing.Color.FromArgb(243, 245, 249);
-            this.flowLayoutPanel1.Padding = new System.Windows.Forms.Padding(8, 12, 8, 12);
+            this.flowLayoutPanel1.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(243)))), ((int)(((byte)(245)))), ((int)(((byte)(249)))));
             this.flowLayoutPanel1.Dock = System.Windows.Forms.DockStyle.Fill;
             this.flowLayoutPanel1.FlowDirection = System.Windows.Forms.FlowDirection.TopDown;
             this.flowLayoutPanel1.Location = new System.Drawing.Point(0, 0);
             this.flowLayoutPanel1.Margin = new System.Windows.Forms.Padding(4);
             this.flowLayoutPanel1.Name = "flowLayoutPanel1";
-            this.flowLayoutPanel1.Size = new System.Drawing.Size(1134, 678);
+            this.flowLayoutPanel1.Padding = new System.Windows.Forms.Padding(8, 12, 8, 12);
+            this.flowLayoutPanel1.Size = new System.Drawing.Size(1134, 636);
             this.flowLayoutPanel1.TabIndex = 2;
             this.flowLayoutPanel1.WrapContents = false;
             // 
-            // pnlRole (role of the bot, always visible above the message box)
+            // pnlRole
             // 
             this.pnlRole.Controls.Add(this.lblRoleHint);
             this.pnlRole.Controls.Add(this.cmbRole);
             this.pnlRole.Controls.Add(this.lblRole);
             this.pnlRole.Dock = System.Windows.Forms.DockStyle.Bottom;
+            this.pnlRole.Location = new System.Drawing.Point(0, 636);
             this.pnlRole.Name = "pnlRole";
             this.pnlRole.Padding = new System.Windows.Forms.Padding(16, 8, 16, 2);
             this.pnlRole.Size = new System.Drawing.Size(1134, 42);
             this.pnlRole.TabIndex = 3;
             // 
-            // lblRole
+            // lblRoleHint
             // 
-            this.lblRole.Dock = System.Windows.Forms.DockStyle.Right;
-            this.lblRole.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
-            this.lblRole.Name = "lblRole";
-            this.lblRole.Size = new System.Drawing.Size(90, 32);
-            this.lblRole.TabIndex = 0;
-            this.lblRole.Text = "نقش ربات:";
-            this.lblRole.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.lblRoleHint.AutoEllipsis = true;
+            this.lblRoleHint.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblRoleHint.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.lblRoleHint.Location = new System.Drawing.Point(16, 8);
+            this.lblRoleHint.Name = "lblRoleHint";
+            this.lblRoleHint.Size = new System.Drawing.Size(752, 32);
+            this.lblRoleHint.TabIndex = 2;
+            this.lblRoleHint.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
             // cmbRole
             // 
@@ -348,73 +347,78 @@ namespace AiProjects
             this.cmbRole.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.cmbRole.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.cmbRole.Font = new System.Drawing.Font("Segoe UI", 10F);
+            this.cmbRole.Location = new System.Drawing.Point(768, 8);
             this.cmbRole.Name = "cmbRole";
-            this.cmbRole.Size = new System.Drawing.Size(260, 25);
+            this.cmbRole.Size = new System.Drawing.Size(260, 31);
             this.cmbRole.TabIndex = 1;
             this.cmbRole.SelectedIndexChanged += new System.EventHandler(this.CmbRole_SelectedIndexChanged);
             // 
-            // lblRoleHint
+            // lblRole
             // 
-            this.lblRoleHint.AutoEllipsis = true;
-            this.lblRoleHint.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.lblRoleHint.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.lblRoleHint.Name = "lblRoleHint";
-            this.lblRoleHint.TabIndex = 2;
-            this.lblRoleHint.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.lblRole.Dock = System.Windows.Forms.DockStyle.Right;
+            this.lblRole.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
+            this.lblRole.Location = new System.Drawing.Point(1028, 8);
+            this.lblRole.Name = "lblRole";
+            this.lblRole.Size = new System.Drawing.Size(90, 32);
+            this.lblRole.TabIndex = 0;
+            this.lblRole.Text = "نقش ربات:";
+            this.lblRole.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
             // pnlBottom
             // 
-            this.pnlBottom.BackColor = System.Drawing.Color.FromArgb(243, 245, 249);
+            this.pnlBottom.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(243)))), ((int)(((byte)(245)))), ((int)(((byte)(249)))));
             this.pnlBottom.Controls.Add(this.pnlComposer);
-            this.pnlBottom.Padding = new System.Windows.Forms.Padding(16, 8, 16, 14);
             this.pnlBottom.Dock = System.Windows.Forms.DockStyle.Bottom;
             this.pnlBottom.Location = new System.Drawing.Point(0, 678);
             this.pnlBottom.Margin = new System.Windows.Forms.Padding(4);
             this.pnlBottom.Name = "pnlBottom";
+            this.pnlBottom.Padding = new System.Windows.Forms.Padding(16, 8, 16, 14);
             this.pnlBottom.Size = new System.Drawing.Size(1134, 104);
             this.pnlBottom.TabIndex = 1;
             // 
             // pnlComposer
             // 
-            this.pnlComposer.BackColor = System.Drawing.Color.FromArgb(243, 245, 249);
+            this.pnlComposer.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(243)))), ((int)(((byte)(245)))), ((int)(((byte)(249)))));
             this.pnlComposer.Controls.Add(this.txtMessage);
             this.pnlComposer.Controls.Add(this.btnSend);
             this.pnlComposer.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.pnlComposer.Location = new System.Drawing.Point(16, 8);
             this.pnlComposer.Name = "pnlComposer";
             this.pnlComposer.Padding = new System.Windows.Forms.Padding(14, 8, 8, 8);
+            this.pnlComposer.Size = new System.Drawing.Size(1102, 82);
             this.pnlComposer.TabIndex = 0;
             this.pnlComposer.Paint += new System.Windows.Forms.PaintEventHandler(this.PnlComposer_Paint);
             // 
             // txtMessage
             // 
-            this.txtMessage.Dock = System.Windows.Forms.DockStyle.Fill;
             this.txtMessage.BackColor = System.Drawing.Color.White;
             this.txtMessage.BorderStyle = System.Windows.Forms.BorderStyle.None;
-            this.txtMessage.ForeColor = System.Drawing.Color.FromArgb(31, 41, 55);
+            this.txtMessage.Dock = System.Windows.Forms.DockStyle.Fill;
             this.txtMessage.Font = new System.Drawing.Font("Segoe UI", 10.5F);
-            this.txtMessage.Location = new System.Drawing.Point(0, 0);
+            this.txtMessage.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(31)))), ((int)(((byte)(41)))), ((int)(((byte)(55)))));
+            this.txtMessage.Location = new System.Drawing.Point(14, 8);
             this.txtMessage.Margin = new System.Windows.Forms.Padding(4);
             this.txtMessage.Multiline = true;
             this.txtMessage.Name = "txtMessage";
             this.txtMessage.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
-            this.txtMessage.Size = new System.Drawing.Size(1001, 80);
+            this.txtMessage.Size = new System.Drawing.Size(970, 66);
             this.txtMessage.TabIndex = 0;
             this.txtMessage.KeyDown += new System.Windows.Forms.KeyEventHandler(this.TxtMessage_KeyDown);
             // 
             // btnSend
             // 
-            this.btnSend.BackColor = System.Drawing.Color.FromArgb(0, 120, 215);
+            this.btnSend.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(120)))), ((int)(((byte)(215)))));
             this.btnSend.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.btnSend.FlatAppearance.BorderSize = 0;
-            this.btnSend.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(0, 99, 177);
-            this.btnSend.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
             this.btnSend.Dock = System.Windows.Forms.DockStyle.Right;
+            this.btnSend.FlatAppearance.BorderSize = 0;
+            this.btnSend.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(99)))), ((int)(((byte)(177)))));
             this.btnSend.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnSend.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
             this.btnSend.ForeColor = System.Drawing.Color.White;
-            this.btnSend.Location = new System.Drawing.Point(1001, 8);
+            this.btnSend.Location = new System.Drawing.Point(984, 8);
             this.btnSend.Margin = new System.Windows.Forms.Padding(4);
             this.btnSend.Name = "btnSend";
-            this.btnSend.Size = new System.Drawing.Size(110, 80);
+            this.btnSend.Size = new System.Drawing.Size(110, 66);
             this.btnSend.TabIndex = 1;
             this.btnSend.Text = "ارسال";
             this.btnSend.UseVisualStyleBackColor = false;
@@ -435,20 +439,17 @@ namespace AiProjects
             this.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
             this.Text = "دستیار نقش‌آفرین";
-            this.pnlRole.ResumeLayout(false);
             this.pnlHeader.ResumeLayout(false);
             this.pnlHeader.PerformLayout();
             this.pnlSidebar.ResumeLayout(false);
             this.panel1.ResumeLayout(false);
             this.panel1.PerformLayout();
             this.pnlChat.ResumeLayout(false);
+            this.pnlRole.ResumeLayout(false);
             this.pnlBottom.ResumeLayout(false);
             this.pnlComposer.ResumeLayout(false);
             this.pnlComposer.PerformLayout();
-            this.pnlBottom.PerformLayout();
             this.ResumeLayout(false);
-
-
 
         }
 
