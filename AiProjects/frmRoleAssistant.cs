@@ -35,6 +35,9 @@ namespace AiProjects
 
         private bool _busy;
 
+        // While an old question is sent again, the chat stays on its new answer instead of the end.
+        private Control _scrollTarget;
+
         public frmRoleAssistant()
         {
             InitializeComponent();
@@ -272,6 +275,29 @@ namespace AiProjects
             SelectChat(id);
         }
 
+        // Read again from the database, so a prompt edited meanwhile is used as it is now.
+        private RolePrompt ReadSelectedRole()
+        {
+            try
+            {
+                string selected = SelectedRole == null ? null : SelectedRole.Name;
+                RolePrompt role = PromptStore.LoadRoles().FirstOrDefault(r => r.Name == selected);
+
+                if (role == null)
+                {
+                    MessageBox.Show("ابتدا نقش ربات را انتخاب کنید.", "نقش ربات",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+
+                return role;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "نقش ربات", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return null;
+            }
+        }
+
         // =========================================
         // SEND
         // =========================================
@@ -299,26 +325,9 @@ namespace AiProjects
 
             if (text.Length == 0) return;
 
-            RolePrompt role;
+            RolePrompt role = ReadSelectedRole();
 
-            try
-            {
-                // Read again, so a prompt edited meanwhile is used as it is now.
-                string selected = SelectedRole == null ? null : SelectedRole.Name;
-                role = PromptStore.LoadRoles().FirstOrDefault(r => r.Name == selected);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(ex.Message, "نقش ربات", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                return;
-            }
-
-            if (role == null)
-            {
-                MessageBox.Show("ابتدا نقش ربات را انتخاب کنید.", "نقش ربات",
-                    MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return;
-            }
+            if (role == null) return;
 
             ChatConversation chat = _currentChat;
 
@@ -332,9 +341,10 @@ namespace AiProjects
             }
 
             chat.RoleName = role.Name;
-            chat.Messages.Add(new ChatMessage { role = "user", content = text, date = DateTime.Now });
+            var question = new ChatMessage { role = "user", content = text, date = DateTime.Now };
+            chat.Messages.Add(question);
             _storage.SaveConversation(chat);
-            AddCopyButton(AddCard("شما", text, true), text);
+            AddUserCard(question);
 
             SetBusy(true);
             lblStatus.Text = "● در حال پاسخ در نقش «" + role.Name + "»...";
@@ -344,7 +354,7 @@ namespace AiProjects
 
             try
             {
-                string answer = await AskModelAsync(chat, role, card);
+                string answer = await AskModelAsync(chat.Messages, role, card);
 
                 if (IsDisposed) return;
 
@@ -384,6 +394,110 @@ namespace AiProjects
             }
         }
 
+        // The answer of this question is made again and replaces the old one
+        // (like "send again" in frmMyDocumentChatbot_New). The selected role is used.
+        private async Task RegenerateAnswerAsync(ChatMessage question, Panel questionCard)
+        {
+            if (_currentChat == null || _busy) return;
+
+            ChatConversation chat = _currentChat;
+            int messageIndex = chat.Messages.IndexOf(question);
+            int cardIndex = flowLayoutPanel1.Controls.IndexOf(questionCard);
+
+            if (messageIndex < 0 || cardIndex < 0) return;
+
+            RolePrompt role = ReadSelectedRole();
+
+            if (role == null) return;
+
+            // The old answer leaves the screen but is kept until the new one is ready.
+            // Only question cards carry their message in Tag.
+            var oldCards = flowLayoutPanel1.Controls.Cast<Control>()
+                .Skip(cardIndex + 1)
+                .TakeWhile(c => !(c.Tag is ChatMessage))
+                .ToList();
+
+            SetBusy(true);
+            lblStatus.Text = "● در حال دریافت پاسخ جدید در نقش «" + role.Name + "»...";
+            lblStatus.ForeColor = Color.Gold;
+
+            foreach (Control c in oldCards)
+                flowLayoutPanel1.Controls.Remove(c);
+
+            Panel card = AddCard(role.Icon + " " + role.Name, "...", false);
+            flowLayoutPanel1.Controls.SetChildIndex(card, cardIndex + 1);
+            _scrollTarget = card;
+            ScrollChatToBottom();
+
+            try
+            {
+                // The model sees the history only up to this question.
+                string answer = await AskModelAsync(
+                    chat.Messages.GetRange(0, messageIndex + 1), role, card);
+
+                if (IsDisposed) return;
+
+                var reply = new ChatMessage
+                {
+                    role = "assistant",
+                    content = answer,
+                    date = DateTime.Now,
+                    RoleName = role.Name
+                };
+
+                if (messageIndex + 1 < chat.Messages.Count &&
+                    chat.Messages[messageIndex + 1].role == "assistant")
+                    chat.Messages[messageIndex + 1] = reply;
+                else
+                    chat.Messages.Insert(messageIndex + 1, reply);
+
+                chat.RoleName = role.Name;
+                _storage.SaveConversation(chat);
+
+                foreach (Control c in oldCards)
+                    c.Dispose();
+
+                SetCardText(card, role.Icon + " " + role.Name, answer);
+                AddCopyButton(card, answer);
+
+                lblStatus.Text = "● آماده";
+                lblStatus.ForeColor = Color.LightGreen;
+            }
+            catch (Exception ex)
+            {
+                if (IsDisposed) return;
+
+                // The old answer comes back; the error is shown after it.
+                card.Dispose();
+                int index = cardIndex + 1;
+
+                foreach (Control c in oldCards)
+                {
+                    flowLayoutPanel1.Controls.Add(c);
+                    flowLayoutPanel1.Controls.SetChildIndex(c, index++);
+                }
+
+                Panel error = AddCard("خطا", "❌ خطا در دریافت پاسخ جدید:\r\n\r\n" + ex.Message, false);
+                flowLayoutPanel1.Controls.SetChildIndex(error, index);
+                _scrollTarget = error;
+
+                lblStatus.Text = "● خطا";
+                lblStatus.ForeColor = Color.Red;
+            }
+            finally
+            {
+                if (!IsDisposed)
+                {
+                    LoadConversations();
+                    SelectChat(chat.Id); // still busy: the chat on screen is not rebuilt
+                    SetBusy(false);
+                    ScrollChatToBottom();
+                    _scrollTarget = null;
+                    txtMessage.Focus();
+                }
+            }
+        }
+
         private void SetBusy(bool busy)
         {
             _busy = busy;
@@ -398,14 +512,14 @@ namespace AiProjects
         // MODEL
         // =========================================
 
-        private async Task<string> AskModelAsync(ChatConversation chat, RolePrompt role, Panel card)
+        private async Task<string> AskModelAsync(List<ChatMessage> conversation, RolePrompt role, Panel card)
         {
             var messages = new List<KeyValuePair<string, string>>
             {
                 new KeyValuePair<string, string>("system", role.Text)
             };
 
-            var history = chat.Messages
+            var history = conversation
                 .Where(m => m != null && !string.IsNullOrWhiteSpace(m.content))
                 .ToList();
 
@@ -565,7 +679,7 @@ namespace AiProjects
                 {
                     if (message.role == "user")
                     {
-                        AddCopyButton(AddCard("شما", message.content, true), message.content);
+                        AddUserCard(message);
                     }
                     else if (message.role == "assistant")
                     {
@@ -643,7 +757,9 @@ namespace AiProjects
         {
             var box = card.Controls.OfType<RichTextBox>().First();
 
-            card.Width = Math.Max(200, flowLayoutPanel1.ClientSize.Width - 30);
+            // Room for the vertical scroll bar is always kept, so no horizontal bar appears with it.
+            card.Width = Math.Max(200,
+                flowLayoutPanel1.Width - SystemInformation.VerticalScrollBarWidth - 30);
             box.Width = card.Width - 20;
 
             // First estimate; ContentsResized corrects it once the box has a handle.
@@ -658,6 +774,32 @@ namespace AiProjects
                 box.Height = Math.Max(30, end.Y + box.Font.Height + 8);
                 card.Height = box.Height + 52;
             }
+        }
+
+        // A question card: copy + send again.
+        private void AddUserCard(ChatMessage question)
+        {
+            Panel card = AddCard("شما", question.content, true);
+            card.Tag = question;
+            AddCopyButton(card, question.content);
+
+            var button = new Button
+            {
+                Text = "🔃",
+                Width = 35,
+                Height = 30,
+                BackColor = ThemeSurface,
+                ForeColor = ThemeMuted,
+                Font = new Font("Segoe UI Emoji", 11),
+                TabStop = false,
+                Anchor = AnchorStyles.Bottom | AnchorStyles.Left
+            };
+            StyleActionButton(button, "ارسال دوباره و جایگزینی پاسخ");
+            button.Location = new Point(10 + button.Width + 4, card.Height - button.Height - 5);
+            button.Click += async (s, e) => await RegenerateAnswerAsync(question, card);
+
+            card.Controls.Add(button);
+            button.BringToFront();
         }
 
         private void AddCopyButton(Panel card, string text)
@@ -708,6 +850,8 @@ namespace AiProjects
         {
             if (flowLayoutPanel1.IsDisposed || !flowLayoutPanel1.IsHandleCreated) return;
 
+            Control target = _scrollTarget; // read now: the field is cleared before this runs
+
             flowLayoutPanel1.BeginInvoke(new Action(() =>
             {
                 if (flowLayoutPanel1.IsDisposed) return;
@@ -717,6 +861,12 @@ namespace AiProjects
                 if (count == 0) return;
 
                 flowLayoutPanel1.PerformLayout();
+
+                if (target != null && !target.IsDisposed)
+                {
+                    flowLayoutPanel1.ScrollControlIntoView(target);
+                    return;
+                }
 
                 int max = flowLayoutPanel1.VerticalScroll.Maximum
                         - flowLayoutPanel1.VerticalScroll.LargeChange + 1;
