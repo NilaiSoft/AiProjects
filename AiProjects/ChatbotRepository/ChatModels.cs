@@ -12,6 +12,9 @@ namespace AiProjects
         public DateTime date { get; set; }
 
         public string sources { get; set; }
+
+        /// <summary>Role that wrote this answer (role assistant only); null elsewhere.</summary>
+        public string RoleName { get; set; }
     }
 
 
@@ -26,6 +29,9 @@ namespace AiProjects
         public DateTime UpdatedAt { get; set; }
 
         public List<ChatMessage> Messages { get; set; }
+
+        /// <summary>Role chosen for this conversation (role assistant only).</summary>
+        public string RoleName { get; set; }
 
 
         public ChatConversation()

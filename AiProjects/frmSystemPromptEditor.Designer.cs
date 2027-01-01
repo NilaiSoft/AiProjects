@@ -15,6 +15,8 @@ namespace AiProjects
 
         private System.Windows.Forms.ComboBox cmbPrompts;
         private System.Windows.Forms.ComboBox cmbPromptType;
+        private System.Windows.Forms.Label lblScope;
+        private System.Windows.Forms.ComboBox cmbScope;
 
         private System.Windows.Forms.TextBox txtPromptKey;
         private System.Windows.Forms.RichTextBox txtPrompt;
@@ -44,6 +46,8 @@ namespace AiProjects
             this.lblActive = new System.Windows.Forms.Label();
             this.cmbPrompts = new System.Windows.Forms.ComboBox();
             this.cmbPromptType = new System.Windows.Forms.ComboBox();
+            this.lblScope = new System.Windows.Forms.Label();
+            this.cmbScope = new System.Windows.Forms.ComboBox();
             this.txtPromptKey = new System.Windows.Forms.TextBox();
             this.txtPrompt = new System.Windows.Forms.RichTextBox();
             this.btnNew = new System.Windows.Forms.Button();
@@ -69,6 +73,7 @@ namespace AiProjects
             // 
             // lblPromptList
             // 
+            this.lblPromptList.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.lblPromptList.Location = new System.Drawing.Point(1355, 75);
             this.lblPromptList.Name = "lblPromptList";
             this.lblPromptList.Size = new System.Drawing.Size(150, 25);
@@ -78,6 +83,7 @@ namespace AiProjects
             // 
             // lblKey
             // 
+            this.lblKey.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.lblKey.Location = new System.Drawing.Point(1355, 115);
             this.lblKey.Name = "lblKey";
             this.lblKey.Size = new System.Drawing.Size(150, 25);
@@ -87,7 +93,8 @@ namespace AiProjects
             // 
             // lblType
             // 
-            this.lblType.Location = new System.Drawing.Point(1355, 155);
+            this.lblType.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.lblType.Location = new System.Drawing.Point(1355, 195);
             this.lblType.Name = "lblType";
             this.lblType.Size = new System.Drawing.Size(150, 25);
             this.lblType.TabIndex = 5;
@@ -143,10 +150,35 @@ namespace AiProjects
             this.cmbPromptType.Items.AddRange(new object[] {
             "System",
             "Analyzer"});
-            this.cmbPromptType.Location = new System.Drawing.Point(30, 155);
+            this.cmbPromptType.Location = new System.Drawing.Point(30, 195);
             this.cmbPromptType.Name = "cmbPromptType";
             this.cmbPromptType.Size = new System.Drawing.Size(1315, 26);
             this.cmbPromptType.TabIndex = 6;
+            // 
+            // lblScope
+            // 
+            this.lblScope.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.lblScope.Location = new System.Drawing.Point(1355, 155);
+            this.lblScope.Name = "lblScope";
+            this.lblScope.Size = new System.Drawing.Size(150, 25);
+            this.lblScope.TabIndex = 17;
+            this.lblScope.Text = "کاربرد Prompt:";
+            this.lblScope.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
+            // 
+            // cmbScope
+            // 
+            this.cmbScope.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.cmbScope.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cmbScope.Items.AddRange(new object[] {
+            "دیتای RAG (چت با اسناد)",
+            "چت بات عمومی (نقش ربات)"});
+            this.cmbScope.Location = new System.Drawing.Point(30, 155);
+            this.cmbScope.Name = "cmbScope";
+            this.cmbScope.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
+            this.cmbScope.Size = new System.Drawing.Size(1315, 26);
+            this.cmbScope.TabIndex = 5;
+            this.cmbScope.SelectedIndexChanged += new System.EventHandler(this.cmbScope_SelectedIndexChanged);
             // 
             // txtPromptKey
             // 
@@ -166,11 +198,11 @@ namespace AiProjects
             | System.Windows.Forms.AnchorStyles.Right)));
             this.txtPrompt.DetectUrls = false;
             this.txtPrompt.Font = new System.Drawing.Font("Tahoma", 10F);
-            this.txtPrompt.Location = new System.Drawing.Point(30, 200);
+            this.txtPrompt.Location = new System.Drawing.Point(30, 240);
             this.txtPrompt.MaxLength = 0;
             this.txtPrompt.Name = "txtPrompt";
             this.txtPrompt.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
-            this.txtPrompt.Size = new System.Drawing.Size(1475, 420);
+            this.txtPrompt.Size = new System.Drawing.Size(1475, 380);
             this.txtPrompt.TabIndex = 7;
             this.txtPrompt.Text = "";
             // 
@@ -261,6 +293,8 @@ namespace AiProjects
             this.Controls.Add(this.txtPromptKey);
             this.Controls.Add(this.lblType);
             this.Controls.Add(this.cmbPromptType);
+            this.Controls.Add(this.lblScope);
+            this.Controls.Add(this.cmbScope);
             this.Controls.Add(this.txtPrompt);
             this.Controls.Add(this.lblUpdatedAt);
             this.Controls.Add(this.btnNew);

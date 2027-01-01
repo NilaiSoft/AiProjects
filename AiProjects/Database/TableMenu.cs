@@ -292,6 +292,18 @@ namespace AiProjects.Database
                 IsAllowed = true
             });
 
+            lst.Add(new ManuModel()
+            {
+                Id = 25,
+                ParentId = 21,
+                ButtonText = "Role Assistant",
+                ButtonImage = Properties.Resources.add,
+                SortOrder = 1,
+                FormName = "frmRoleAssistant",
+                ButtonName = "btnRoleAssistant",
+                IsAllowed = true
+            });
+
             return lst;
         }
     }

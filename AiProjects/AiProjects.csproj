@@ -276,6 +276,7 @@
     <Compile Include="ChatbotRepository\QdrantService.cs" />
     <Compile Include="ChatbotRepository\LlmSettings.cs" />
     <Compile Include="ChatbotRepository\LlmChatClient.cs" />
+    <Compile Include="ChatbotRepository\PromptStore.cs" />
     <Compile Include="ChatbotRepository\RagRepository\RagService.cs" />
     <Compile Include="ChatbotRepository\RagRepository\OllamaChat.cs" />
     <Compile Include="ChatbotRepository\RagRepository\KnowledgeIndexer.cs" />
@@ -373,6 +374,12 @@
     <Compile Include="frmAiChatbot.Designer.cs">
       <DependentUpon>frmAiChatbot.cs</DependentUpon>
     </Compile>
+    <Compile Include="frmRoleAssistant.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmRoleAssistant.Designer.cs">
+      <DependentUpon>frmRoleAssistant.cs</DependentUpon>
+    </Compile>
     <Compile Include="frmQdrantBrowser.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -466,6 +473,9 @@
     </EmbeddedResource>
     <EmbeddedResource Include="frmQdrantBrowser.resx">
       <DependentUpon>frmQdrantBrowser.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="frmRoleAssistant.resx">
+      <DependentUpon>frmRoleAssistant.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="frmRounder.resx">
       <DependentUpon>frmRounder.cs</DependentUpon>

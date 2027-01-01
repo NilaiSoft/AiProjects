@@ -17,13 +17,65 @@ namespace AiProjects
             public int Id { get; set; }
             public string PromptKey { get; set; }
             public string PromptType { get; set; }
+            public string Scope { get; set; }
             public bool IsActive { get; set; }
 
             public override string ToString()
             {
-                return PromptKey + " [" + PromptType + "] " +
+                if (Scope == PromptStore.ScopeGeneral)
+                {
+                    return "[چت عمومی] " + PromptKey +
+                        (IsActive ? " (نقش پیش‌فرض)" : "");
+                }
+
+                return "[دیتا RAG - " + PromptType + "] " + PromptKey + " " +
                     (IsActive ? "فعال" : "غیرفعال");
             }
+        }
+
+        // ترتیب آیتم‌های cmbScope
+        private const int ScopeIndexRag = 0;
+        private const int ScopeIndexGeneral = 1;
+
+        private string SelectedScope
+        {
+            get
+            {
+                return cmbScope.SelectedIndex == ScopeIndexGeneral
+                    ? PromptStore.ScopeGeneral
+                    : PromptStore.ScopeRag;
+            }
+        }
+
+        private void SetScope(string scope)
+        {
+            cmbScope.SelectedIndex = scope == PromptStore.ScopeGeneral
+                ? ScopeIndexGeneral
+                : ScopeIndexRag;
+
+            FillPromptTypes();
+        }
+
+        // پرامپت چت عمومی همیشه از نوع Role است؛ پرامپت RAG از نوع System یا Analyzer.
+        private void FillPromptTypes()
+        {
+            cmbPromptType.Items.Clear();
+
+            if (SelectedScope == PromptStore.ScopeGeneral)
+                cmbPromptType.Items.Add(PromptStore.RoleType);
+            else
+                cmbPromptType.Items.AddRange(new object[] { "System", "Analyzer" });
+
+            cmbPromptType.SelectedIndex = 0;
+        }
+
+        private void cmbScope_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            FillPromptTypes();
+
+            lblKey.Text = SelectedScope == PromptStore.ScopeGeneral
+                ? "نام نقش:"
+                : "کلید Prompt:";
         }
 
         public frmSystemPromptEditor()
@@ -36,6 +88,7 @@ namespace AiProjects
                 "knowledge.db");
 
             CreateTable();
+            PromptStore.EnsureSchema();
             LoadPromptList();
         }
 
@@ -205,9 +258,9 @@ namespace AiProjects
                     connection.Open();
 
                     string sql = @"
-                        SELECT Id, PromptKey, PromptType, IsActive
+                        SELECT Id, PromptKey, PromptType, Scope, IsActive
                         FROM SystemPrompts
-                        ORDER BY PromptType, Id DESC;";
+                        ORDER BY Scope, PromptType, Id DESC;";
 
                     using (SQLiteCommand command =
                         new SQLiteCommand(sql, connection))
@@ -222,6 +275,7 @@ namespace AiProjects
                                 Id = Convert.ToInt32(reader["Id"]),
                                 PromptKey = reader["PromptKey"].ToString(),
                                 PromptType = reader["PromptType"].ToString(),
+                                Scope = reader["Scope"].ToString(),
                                 IsActive = Convert.ToInt32(reader["IsActive"]) == 1
                             };
 
@@ -272,7 +326,7 @@ namespace AiProjects
 
                     string sql = @"
                         SELECT PromptKey, PromptText,
-                               PromptType, IsActive, UpdatedAt
+                               PromptType, Scope, IsActive, UpdatedAt
                         FROM SystemPrompts
                         WHERE Id = @id
                         LIMIT 1;";
@@ -294,10 +348,13 @@ namespace AiProjects
                                 txtPrompt.Text =
                                     reader["PromptText"].ToString();
 
+                                SetScope(reader["Scope"].ToString());
+
                                 cmbPromptType.SelectedItem =
                                     reader["PromptType"].ToString();
 
-                                // نوع Prompt ذخیره‌شده قابل تغییر نیست.
+                                // نوع و کاربرد Prompt ذخیره‌شده قابل تغییر نیست.
+                                cmbScope.Enabled = false;
                                 cmbPromptType.Enabled = false;
 
                                 bool isActive =
@@ -349,7 +406,8 @@ namespace AiProjects
             txtPromptKey.Clear();
             txtPrompt.Clear();
 
-            cmbPromptType.SelectedIndex = 0;
+            SetScope(PromptStore.ScopeRag);
+            cmbScope.Enabled = true;
             cmbPromptType.Enabled = true;
 
             lblUpdatedAt.Text = "Prompt جدید";
@@ -396,7 +454,13 @@ namespace AiProjects
 
             string promptType = cmbPromptType.SelectedItem.ToString();
 
-            if (promptType != "System" && promptType != "Analyzer")
+            string scope = SelectedScope;
+
+            bool validType = scope == PromptStore.ScopeGeneral
+                ? promptType == PromptStore.RoleType
+                : promptType == "System" || promptType == "Analyzer";
+
+            if (!validType)
             {
                 MessageBox.Show("نوع Prompt معتبر نیست.");
                 return;
@@ -419,6 +483,7 @@ namespace AiProjects
                                 PromptKey,
                                 PromptText,
                                 PromptType,
+                                Scope,
                                 IsActive,
                                 UpdatedAt
                             )
@@ -427,6 +492,7 @@ namespace AiProjects
                                 @key,
                                 @prompt,
                                 @type,
+                                @scope,
                                 0,
                                 @updatedAt
                             );";
@@ -437,6 +503,7 @@ namespace AiProjects
                             command.Parameters.AddWithValue("@key", promptKey);
                             command.Parameters.AddWithValue("@prompt", promptText);
                             command.Parameters.AddWithValue("@type", promptType);
+                            command.Parameters.AddWithValue("@scope", scope);
                             command.Parameters.AddWithValue("@updatedAt", updatedAt);
 
                             command.ExecuteNonQuery();
@@ -734,7 +801,8 @@ namespace AiProjects
             txtPromptKey.Clear();
             txtPrompt.Clear();
 
-            cmbPromptType.SelectedIndex = 0;
+            SetScope(PromptStore.ScopeRag);
+            cmbScope.Enabled = true;
             cmbPromptType.Enabled = true;
 
             lblUpdatedAt.Text = "";
